@@ -243,6 +243,47 @@ def _dimension_label(index, language):
     return names[index]
 
 
+EVALUATOR_STATUS_BY_RISK = {
+    # The report's own wording for each recorded risk level
+    # (EvaluationReportService's critical competency status).
+    "Low": ("Meets Standard", "يستوفي المعيار", "good"),
+    "Medium": ("Review Needed", "مراجعة مطلوبة", "warn"),
+    "High": ("Attention Required", "يتطلب اهتمامًا", "danger"),
+}
+
+
+def _evaluator_status_items(payload, language="en"):
+    """An evaluator-rated (scheduled) report stores its ratings in
+    competency_breakdown and their risk levels in risk_indicators, and has
+    no critical_competency_status. Restate those recorded values in the
+    critical_competency_status shape, in dimension order, so a scheduled
+    assessment shows its competency results in a comparison - including as
+    the original assessment of a Before & After. Nothing is re-scored."""
+    from api.reports.services import EvaluationReportService
+
+    breakdown = {
+        row.get("competency_code"): row
+        for row in payload.get("competency_breakdown") or []
+        if row.get("source") == "EVALUATOR_ASSESSMENT"
+    }
+    if not breakdown:
+        return []
+    risks = payload.get("risk_indicators") or {}
+    items = []
+    for dim_key in DIMENSION_KEYS_IN_ORDER:
+        row = breakdown.get(dim_key) or {}
+        value = row.get("percentage")
+        if value is None:
+            label = "غير مقيَّم" if language == "ar" else "Not Assessed"
+            items.append({"percentage": 0, "status_label": label, "tone": "neutral"})
+            continue
+        level = (risks.get(EvaluationReportService.EVALUATOR_RISK_KEYS[dim_key]) or {}).get("level")
+        en_label, ar_label, tone = EVALUATOR_STATUS_BY_RISK.get(level, ("", "", "good"))
+        status_label = ar_label if language == "ar" else en_label
+        items.append({"percentage": value, "status_label": status_label, "tone": tone})
+    return items
+
+
 def _competency_rows(report, role_code, language="en"):
     """Role-scoped competency rows for the comparison table/radar chart -
     reads ONLY report.report_payload (already computed, stored, immutable
@@ -263,7 +304,8 @@ def _competency_rows(report, role_code, language="en"):
         role_code, getattr(session, "question_set_version", ""), getattr(session, "evaluation_tier", "")
     )
     required = set(required_dimensions_for_role(role_code))
-    items = ((report.report_payload or {}).get("critical_competency_status")) or []
+    payload = report.report_payload or {}
+    items = payload.get("critical_competency_status") or _evaluator_status_items(payload, language)
 
     rows = []
     for index, (dim_key, item) in enumerate(zip(DIMENSION_KEYS_IN_ORDER, items)):

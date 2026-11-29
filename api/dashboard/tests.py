@@ -2073,3 +2073,62 @@ class GapPriorityTests(TestCase):
             _gap_priorities(payload, {"PRACTICAL_TASKS", "SAFETY", "BEHAVIORAL", "COMMUNICATION"}),
             {"PRACTICAL_TASKS": "Low", "SAFETY": "High", "BEHAVIORAL": "High", "COMMUNICATION": "Medium"},
         )
+
+
+class EvaluatorRatedComparisonRowsTests(TestCase):
+    """A scheduled (evaluator-rated) report has no critical_competency_status;
+    its competency results still reach the comparison - e.g. as the original
+    assessment of a Before & After - from the recorded ratings."""
+
+    PAYLOAD = {
+        "critical_competency_status": [],
+        "competency_breakdown": [
+            {"competency_code": code, "percentage": value, "source": "EVALUATOR_ASSESSMENT"}
+            for code, value in (
+                ("SAFETY", 35), ("HYGIENE", 50), ("COMMUNICATION", 75), ("PRACTICAL_TASKS", 75), ("BEHAVIORAL", None),
+            )
+        ],
+        "risk_indicators": {
+            "safety_risk": {"level": "High"}, "hygiene_risk": {"level": "Medium"},
+            "communication_risk": {"level": "Low"}, "practical_tasks_risk": {"level": "Low"},
+            "integrity_risk": {"level": "Not Assessed"},
+        },
+    }
+
+    def _rows(self, language="en"):
+        from types import SimpleNamespace
+
+        from api.dashboard.comparison_services import _competency_rows
+
+        report = SimpleNamespace(report_payload=self.PAYLOAD, session=None)
+        return {row["dimension_key"]: row for row in _competency_rows(report, "domestic_worker", language)}
+
+    def test_rows_restate_the_evaluator_ratings_and_risk_levels(self):
+        rows = self._rows()
+        self.assertEqual(rows["SAFETY"]["percentage"], 35.0)
+        self.assertEqual((rows["SAFETY"]["status_label"], rows["SAFETY"]["tone"]), ("Attention Required", "danger"))
+        self.assertEqual((rows["PRACTICAL_TASKS"]["status_label"], rows["PRACTICAL_TASKS"]["tone"]), ("Meets Standard", "good"))
+        self.assertTrue(rows["SAFETY"]["assessed"])
+        self.assertFalse(rows["BEHAVIORAL"]["assessed"])
+        self.assertEqual(self._rows("ar")["SAFETY"]["status_label"], "يتطلب اهتمامًا")
+
+    def test_before_after_shows_the_scheduled_original_results(self):
+        from api.dashboard.comparison_services import build_before_after
+
+        def entry(eid, date, readiness, rows, gaps):
+            return {
+                "evaluation_id": eid, "candidate_id": "c1", "candidate_name": "C", "evaluation_tier_display": "Full",
+                "assessment_date": date, "readiness_status": readiness, "readiness_display": readiness,
+                "overall_score": 0, "score_withheld": False, "competencies": list(rows.values()),
+                "gap_dimensions": gaps, "gap_priorities": {},
+            }
+
+        before = self._rows()
+        after = {key: {**row, "percentage": 100.0, "assessed": True} for key, row in before.items()}
+        result = build_before_after([
+            entry("e1", "2026-11-01", "PARTIALLY_READY", before, ["SAFETY", "HYGIENE"]),
+            entry("e2", "2026-11-20", "READY", after, []),
+        ])
+        safety = next(row for row in result["competencies"] if row["dimension_key"] == "SAFETY")
+        self.assertEqual((safety["before"], safety["after"], safety["change"], safety["direction"]), (35.0, 100.0, 65.0, "IMPROVED"))
+        self.assertEqual(result["remaining_gaps"], [])

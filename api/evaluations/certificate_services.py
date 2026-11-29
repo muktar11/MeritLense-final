@@ -131,7 +131,7 @@ READINESS_GAUGE = {
 # files. A role_code missing here (not yet translated) falls back to the
 # English role_name rather than failing certificate generation.
 ROLE_NAME_AR = {
-    "domestic_worker": "عامل منزلي (مدبرة منزل)",
+    "domestic_worker": "عاملة منزلية",  # approved Arabic term (29 Nov 2026)
     "child_caregiver": "مربية أطفال",
     "elderly_caregiver": "مرافق كبار السن",
     "special_needs_caregiver": "مرافق ذوي الاحتياجات الخاصة",

@@ -1,0 +1,33 @@
+{% comment %}One Improvement Plan card - field order per the Improvement Plan spec (28 Nov 2026), section 2. Older stored reports only carry competency/gap/recommended_action/priority, so every newer field is optional.{% endcomment %}
+<div class="plan-card">
+  <div class="plan-head">
+    <div class="plan-title">Competency: {{ item.competency }}</div>
+    {% if item.priority == "High" %}
+      <span class="tone-pill tone-danger"><span class="status-dot">!</span>High Priority</span>
+    {% elif item.priority == "Medium" %}
+      <span class="tone-pill tone-warn"><span class="status-dot">!</span>Medium Priority</span>
+    {% else %}
+      <span class="tone-pill tone-good"><span class="status-dot">!</span>Low Priority</span>
+    {% endif %}
+  </div>
+  <div class="plan-copy"><strong>Identified Gap:</strong> {{ item.gap }}</div>
+  {% if item.result or item.risk_score_display %}
+    <div class="plan-copy"><strong>Assessment Result:</strong></div>
+    <ul class="plan-list">
+      {% if item.result %}<li>Competency Result: {{ item.result }}</li>{% endif %}
+      {% if item.risk_score_display %}<li>Risk Indicator Score: {{ item.risk_score_display }}</li>{% endif %}
+    </ul>
+  {% endif %}
+  {% if item.evidence %}
+    <div class="plan-copy"><strong>Supporting Assessment Evidence:</strong></div>
+    <ul class="plan-list">{% for line in item.evidence %}<li>{{ line }}</li>{% endfor %}</ul>
+  {% elif item.finding %}
+    <div class="plan-copy"><strong>Supporting Assessment Evidence:</strong> {{ item.finding }}</div>
+  {% endif %}
+  {% if item.risk_level_display %}<div class="plan-copy"><strong>Risk Level:</strong> {{ item.risk_level_display }}</div>{% endif %}
+  <div class="plan-copy"><strong>Training Priority:</strong> {% firstof item.priority_display item.priority %}</div>
+  <div class="plan-copy"><strong>Recommended Training Area:</strong> {% firstof item.training_area item.recommended_action %}</div>
+  {% if item.rationale %}<div class="plan-copy"><strong>Why This Training?</strong> {{ item.rationale }}</div>{% endif %}
+  {% if item.reassessment %}<div class="plan-copy"><strong>Suggested Reassessment:</strong> {{ item.reassessment }}</div>{% endif %}
+  {% if item.status_display %}<div class="plan-copy"><strong>Recommendation Status:</strong> {{ item.status_display }}</div>{% endif %}
+</div>

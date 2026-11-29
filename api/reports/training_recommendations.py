@@ -1,0 +1,673 @@
+"""Training recommendations for the Assessment Report's Improvement Plan.
+
+Wording follows "MeritLense - Improvement Plan: Final Implementation
+Specification & Approved Wording" (28 Nov 2026). Each confirmed competency
+gap gets one card: the gap, the actual assessment result, the recorded
+evidence, the existing Risk Indicator level, a role-specific training area,
+why that training addresses the recorded evidence, and a reassessment step.
+
+These are recommendations only: nothing here records, implies or assumes
+that training has taken place. Nothing here scores, re-scores or sets a
+level - every value on a card is taken from the existing assessment output.
+"""
+
+SAFETY = "SAFETY"
+HYGIENE = "HYGIENE"
+COMMUNICATION = "COMMUNICATION"
+PRACTICAL_TASKS = "PRACTICAL_TASKS"
+BEHAVIORAL = "BEHAVIORAL"
+
+RISK_KEY_TO_DIMENSION = {
+    "safety_risk": SAFETY,
+    "hygiene_risk": HYGIENE,
+    "communication_risk": COMMUNICATION,
+    "practical_tasks_risk": PRACTICAL_TASKS,
+    "integrity_risk": BEHAVIORAL,
+}
+
+# Spec section 6: the 21 roles mapped to the 11 specialized role groups.
+ROLE_GROUPS = {
+    "child_caregiver": "child_care",
+    "elderly_caregiver": "elderly_care",
+    "elderly_medical_support": "elderly_care",
+    "home_care_assistant": "elderly_care",
+    "special_needs_caregiver": "special_needs_care",
+    "nursing_assistant": "patient_care",
+    "basic_patient_support": "patient_care",
+    "domestic_worker": "household",
+    "hotel_housekeeper": "hospitality",
+    "front_desk_agent": "hospitality",
+    "restaurant_staff": "hospitality",
+    "commercial_cleaner": "cleaning",
+    "industrial_cleaner": "cleaning",
+    "security_guard": "security",
+    "event_security": "security",
+    "driver": "driving",
+    "warehouse_staff": "industrial",
+    "general_labor": "industrial",
+    "skilled_trades": "industrial",
+    "farm_worker": "agriculture",
+    "livestock_support": "agriculture",
+}
+
+# Spec section 9: groups whose recommendations carry the healthcare and
+# care-related safeguard notice.
+CARE_ROLE_GROUPS = {"child_care", "elderly_care", "special_needs_care", "patient_care"}
+
+# Spec section 6.A - General: fallback only where a role group has no
+# specific wording for that competency. (English, Arabic).
+DEFAULT_TRAINING_AREAS = {
+    SAFETY: (
+        "Workplace safety and hazard-awareness training",
+        "تدريب على السلامة في مكان العمل والتعرّف على المخاطر",
+    ),
+    HYGIENE: (
+        "Hygiene and cleanliness standards training",
+        "تدريب على معايير النظافة والصحة العامة",
+    ),
+    COMMUNICATION: (
+        "Professional communication training",
+        "تدريب على التواصل المهني",
+    ),
+    PRACTICAL_TASKS: (
+        "Practical, hands-on training in the role's core tasks",
+        "تدريب عملي على المهام الأساسية للوظيفة",
+    ),
+    BEHAVIORAL: (
+        "Professional conduct and workplace ethics training",
+        "تدريب على السلوك المهني وأخلاقيات العمل",
+    ),
+}
+
+# Spec section 6.B-L.
+ROLE_GROUP_TRAINING_AREAS = {
+    "child_care": {
+        SAFETY: (
+            "Specialized child-safety training (supervision, home hazards and first aid for children)",
+            "تدريب متخصص على سلامة الأطفال (الإشراف، ومخاطر المنزل، والإسعافات الأولية للأطفال)",
+        ),
+        HYGIENE: (
+            "Child hygiene and safe food-handling training",
+            "تدريب على نظافة الأطفال والتعامل الآمن مع الطعام",
+        ),
+        COMMUNICATION: (
+            "Professional communication training, including communication with children and parents",
+            "تدريب على التواصل المهني، بما في ذلك التواصل مع الأطفال وأولياء الأمور",
+        ),
+        PRACTICAL_TASKS: (
+            "Practical training in daily childcare tasks (feeding, bathing and daily routines)",
+            "تدريب عملي على مهام رعاية الأطفال اليومية (الإطعام، والاستحمام، والروتين اليومي)",
+        ),
+        BEHAVIORAL: (
+            "Child-protection and professional conduct training",
+            "تدريب على حماية الطفل والسلوك المهني",
+        ),
+    },
+    "elderly_care": {
+        SAFETY: (
+            "Elderly-care safety training (fall prevention, safe moving and handling, and emergency response)",
+            "تدريب على السلامة في رعاية كبار السن (الوقاية من السقوط، والنقل والتحريك الآمن، والاستجابة للطوارئ)",
+        ),
+        HYGIENE: (
+            "Personal-care hygiene and infection-prevention training",
+            "تدريب على النظافة في الرعاية الشخصية والوقاية من العدوى",
+        ),
+        COMMUNICATION: (
+            "Professional communication training for elderly care (patient and respectful communication)",
+            "تدريب على التواصل المهني في رعاية كبار السن (التواصل بصبر واحترام)",
+        ),
+        PRACTICAL_TASKS: (
+            "Practical training in daily care tasks (personal care, mobility support and supporting "
+            "medication routines in accordance with care plans and qualified instructions)",
+            "تدريب عملي على مهام الرعاية اليومية (الرعاية الشخصية، ودعم الحركة، ومساندة إجراءات الأدوية "
+            "وفقاً لخطة الرعاية وتعليمات المختصين)",
+        ),
+        BEHAVIORAL: (
+            "Dignity, patience and professional conduct in care training",
+            "تدريب على صون الكرامة والصبر والسلوك المهني في الرعاية",
+        ),
+    },
+    "special_needs_care": {
+        SAFETY: (
+            "Special-needs care safety training (safe handling, supervision and emergency response)",
+            "تدريب على السلامة في رعاية ذوي الاحتياجات الخاصة (التعامل الآمن، والإشراف، والاستجابة للطوارئ)",
+        ),
+        HYGIENE: (
+            "Personal-care hygiene and infection-prevention training",
+            "تدريب على النظافة في الرعاية الشخصية والوقاية من العدوى",
+        ),
+        COMMUNICATION: (
+            "Communication training for supporting people with special needs",
+            "تدريب على التواصل في دعم ذوي الاحتياجات الخاصة",
+        ),
+        PRACTICAL_TASKS: (
+            "Practical training in daily care tasks for people with special needs",
+            "تدريب عملي على مهام الرعاية اليومية لذوي الاحتياجات الخاصة",
+        ),
+        BEHAVIORAL: (
+            "Dignity, patience and professional conduct in care training",
+            "تدريب على صون الكرامة والصبر والسلوك المهني في الرعاية",
+        ),
+    },
+    "patient_care": {
+        SAFETY: (
+            "Patient-safety training (safe handling, recognising warning signs and emergency response)",
+            "تدريب على سلامة المرضى (التعامل الآمن، والتعرّف على العلامات التحذيرية، والاستجابة للطوارئ)",
+        ),
+        HYGIENE: (
+            "Infection-prevention and clinical hygiene training",
+            "تدريب على الوقاية من العدوى والنظافة في بيئة الرعاية الصحية",
+        ),
+        COMMUNICATION: (
+            "Professional communication training with patients and medical staff",
+            "تدريب على التواصل المهني مع المرضى والطاقم الطبي",
+        ),
+        PRACTICAL_TASKS: (
+            "Practical training in basic patient-care tasks",
+            "تدريب عملي على مهام رعاية المرضى الأساسية",
+        ),
+    },
+    "household": {
+        SAFETY: (
+            "Household safety training (cleaning chemicals, electrical and kitchen safety)",
+            "تدريب على السلامة المنزلية (مواد التنظيف، والسلامة الكهربائية، وسلامة المطبخ)",
+        ),
+        PRACTICAL_TASKS: (
+            "Practical training in household tasks (cleaning, laundry and kitchen work)",
+            "تدريب عملي على المهام المنزلية (التنظيف، والغسيل، وأعمال المطبخ)",
+        ),
+        # Household behavioral wording (manager's final adjustments, 29 Nov
+        # 2026): specific to the Domestic Worker (عاملة منزلية) role.
+        BEHAVIORAL: (
+            "Professional conduct training for domestic workers (honesty and trustworthiness, respect for the "
+            "family's privacy and property, and following household rules and instructions)",
+            "تدريب على السلوك المهني للعاملة المنزلية (الأمانة والجدارة بالثقة، واحترام خصوصية الأسرة "
+            "وممتلكاتها، والالتزام بقواعد المنزل وتعليماته)",
+        ),
+    },
+    "hospitality": {
+        SAFETY: (
+            "Hospitality safety training (chemicals, slips and falls, and guest safety)",
+            "تدريب على السلامة في قطاع الضيافة (المواد الكيميائية، والانزلاق والسقوط، وسلامة الضيوف)",
+        ),
+        HYGIENE: (
+            "Hospitality hygiene standards training",
+            "تدريب على معايير النظافة في قطاع الضيافة",
+        ),
+        COMMUNICATION: (
+            "Guest-service communication training",
+            "تدريب على التواصل في خدمة الضيوف",
+        ),
+        PRACTICAL_TASKS: (
+            "Practical training in the role's service standards and procedures",
+            "تدريب عملي على معايير الخدمة وإجراءات العمل للوظيفة",
+        ),
+    },
+    "cleaning": {
+        SAFETY: (
+            "Cleaning chemicals and equipment safety training",
+            "تدريب على السلامة في استخدام مواد ومعدات التنظيف",
+        ),
+        PRACTICAL_TASKS: (
+            "Practical training in cleaning methods and equipment",
+            "تدريب عملي على أساليب ومعدات التنظيف",
+        ),
+    },
+    "security": {
+        SAFETY: (
+            "Security and emergency-response training",
+            "تدريب على الأمن والاستجابة للطوارئ",
+        ),
+        COMMUNICATION: (
+            "Incident reporting and professional communication training",
+            "تدريب على الإبلاغ عن الحوادث والتواصل المهني",
+        ),
+        PRACTICAL_TASKS: (
+            "Practical training in patrols, access control and incident handling",
+            "تدريب عملي على الدوريات وضبط الدخول والتعامل مع الحوادث",
+        ),
+        BEHAVIORAL: (
+            "Integrity and professional conduct training for security staff",
+            "تدريب على النزاهة والسلوك المهني لأفراد الأمن",
+        ),
+    },
+    "driving": {
+        SAFETY: (
+            "Defensive-driving and road-safety training",
+            "تدريب على القيادة الوقائية والسلامة على الطريق",
+        ),
+        PRACTICAL_TASKS: (
+            "Practical training in vehicle checks, route planning and passenger or cargo handling",
+            "تدريب عملي على فحص المركبة وتخطيط المسار والتعامل مع الركاب أو الحمولة",
+        ),
+        BEHAVIORAL: (
+            "Professional conduct and responsibility training for drivers",
+            "تدريب على السلوك المهني والمسؤولية للسائقين",
+        ),
+    },
+    "industrial": {
+        SAFETY: (
+            "Occupational health and safety training (PPE, manual handling and equipment safety)",
+            "تدريب على الصحة والسلامة المهنية (معدات الوقاية الشخصية، والمناولة اليدوية، وسلامة المعدات)",
+        ),
+        PRACTICAL_TASKS: (
+            "Practical training in the role's tools, equipment and work procedures",
+            "تدريب عملي على أدوات الوظيفة ومعداتها وإجراءات العمل",
+        ),
+    },
+    "agriculture": {
+        SAFETY: (
+            "Farm safety training (machinery, chemicals and animal handling)",
+            "تدريب على السلامة في المزارع (الآلات، والمواد الكيميائية، والتعامل مع الحيوانات)",
+        ),
+        HYGIENE: (
+            "Farm hygiene and animal-welfare standards training",
+            "تدريب على معايير النظافة ورعاية الحيوان في المزارع",
+        ),
+        PRACTICAL_TASKS: (
+            "Practical training in daily farm and animal-care tasks",
+            "تدريب عملي على مهام المزرعة ورعاية الحيوانات اليومية",
+        ),
+    },
+}
+
+# The "[relevant skill]" slot of the approved "Why This Training?" template:
+# the skill each approved training area focuses on, restated from that
+# area's own wording. Same keys as the training areas above.
+DEFAULT_TRAINING_FOCUS = {
+    SAFETY: ("workplace safety and hazard-awareness skills", "مهارات السلامة في مكان العمل والتعرّف على المخاطر"),
+    HYGIENE: ("the hygiene and cleanliness standards", "معايير النظافة والصحة العامة"),
+    COMMUNICATION: ("the professional communication skills", "مهارات التواصل المهني"),
+    PRACTICAL_TASKS: ("the practical skills in the role's core tasks", "المهارات العملية في المهام الأساسية للوظيفة"),
+    BEHAVIORAL: ("the professional conduct and workplace ethics", "مهارات السلوك المهني وأخلاقيات العمل"),
+}
+
+ROLE_GROUP_TRAINING_FOCUS = {
+    "child_care": {
+        SAFETY: (
+            "the child-safety skills (supervision, home hazards and first aid for children)",
+            "مهارات سلامة الأطفال (الإشراف، ومخاطر المنزل، والإسعافات الأولية للأطفال)",
+        ),
+        HYGIENE: ("the child hygiene and safe food-handling practices", "ممارسات نظافة الأطفال والتعامل الآمن مع الطعام"),
+        COMMUNICATION: (
+            "the professional communication skills with children and parents",
+            "مهارات التواصل المهني مع الأطفال وأولياء الأمور",
+        ),
+        PRACTICAL_TASKS: (
+            "the daily childcare skills (feeding, bathing and daily routines)",
+            "مهارات رعاية الأطفال اليومية (الإطعام، والاستحمام، والروتين اليومي)",
+        ),
+        BEHAVIORAL: ("the child-protection and professional conduct standards", "معايير حماية الطفل والسلوك المهني"),
+    },
+    "elderly_care": {
+        SAFETY: (
+            "the elderly-care safety skills (fall prevention, safe moving and handling, and emergency response)",
+            "مهارات السلامة في رعاية كبار السن (الوقاية من السقوط، والنقل والتحريك الآمن، والاستجابة للطوارئ)",
+        ),
+        HYGIENE: (
+            "the personal-care hygiene and infection-prevention practices",
+            "ممارسات النظافة في الرعاية الشخصية والوقاية من العدوى",
+        ),
+        COMMUNICATION: ("the patient and respectful communication skills", "مهارات التواصل بصبر واحترام"),
+        PRACTICAL_TASKS: (
+            "the daily care skills (personal care, mobility support and supporting medication routines in "
+            "accordance with care plans and qualified instructions)",
+            "مهارات الرعاية اليومية (الرعاية الشخصية، ودعم الحركة، ومساندة إجراءات الأدوية وفقاً لخطة الرعاية "
+            "وتعليمات المختصين)",
+        ),
+        BEHAVIORAL: (
+            "the dignity, patience and professional conduct standards in care",
+            "معايير صون الكرامة والصبر والسلوك المهني في الرعاية",
+        ),
+    },
+    "special_needs_care": {
+        SAFETY: (
+            "the special-needs care safety skills (safe handling, supervision and emergency response)",
+            "مهارات السلامة في رعاية ذوي الاحتياجات الخاصة (التعامل الآمن، والإشراف، والاستجابة للطوارئ)",
+        ),
+        HYGIENE: (
+            "the personal-care hygiene and infection-prevention practices",
+            "ممارسات النظافة في الرعاية الشخصية والوقاية من العدوى",
+        ),
+        COMMUNICATION: (
+            "the communication skills for supporting people with special needs",
+            "مهارات التواصل في دعم ذوي الاحتياجات الخاصة",
+        ),
+        PRACTICAL_TASKS: (
+            "the daily care skills for people with special needs",
+            "مهارات الرعاية اليومية لذوي الاحتياجات الخاصة",
+        ),
+        BEHAVIORAL: (
+            "the dignity, patience and professional conduct standards in care",
+            "معايير صون الكرامة والصبر والسلوك المهني في الرعاية",
+        ),
+    },
+    "patient_care": {
+        SAFETY: (
+            "the patient-safety skills (safe handling, recognising warning signs and emergency response)",
+            "مهارات سلامة المرضى (التعامل الآمن، والتعرّف على العلامات التحذيرية، والاستجابة للطوارئ)",
+        ),
+        HYGIENE: (
+            "the infection-prevention and clinical hygiene practices",
+            "ممارسات الوقاية من العدوى والنظافة في بيئة الرعاية الصحية",
+        ),
+        COMMUNICATION: (
+            "the professional communication skills with patients and medical staff",
+            "مهارات التواصل المهني مع المرضى والطاقم الطبي",
+        ),
+        PRACTICAL_TASKS: ("the basic patient-care skills", "مهارات رعاية المرضى الأساسية"),
+    },
+    "household": {
+        SAFETY: (
+            "the household safety skills (cleaning chemicals, electrical and kitchen safety)",
+            "مهارات السلامة المنزلية (مواد التنظيف، والسلامة الكهربائية، وسلامة المطبخ)",
+        ),
+        PRACTICAL_TASKS: (
+            "the household task skills (cleaning, laundry and kitchen work)",
+            "مهارات المهام المنزلية (التنظيف، والغسيل، وأعمال المطبخ)",
+        ),
+        BEHAVIORAL: (
+            "the professional conduct standards for domestic workers (honesty and trustworthiness, respect for "
+            "the family's privacy and property, and following household rules and instructions)",
+            "معايير السلوك المهني للعاملة المنزلية (الأمانة والجدارة بالثقة، واحترام خصوصية الأسرة وممتلكاتها، "
+            "والالتزام بقواعد المنزل وتعليماته)",
+        ),
+    },
+    "hospitality": {
+        SAFETY: (
+            "the hospitality safety skills (chemicals, slips and falls, and guest safety)",
+            "مهارات السلامة في قطاع الضيافة (المواد الكيميائية، والانزلاق والسقوط، وسلامة الضيوف)",
+        ),
+        HYGIENE: ("the hospitality hygiene standards", "معايير النظافة في قطاع الضيافة"),
+        COMMUNICATION: ("the guest-service communication skills", "مهارات التواصل في خدمة الضيوف"),
+        PRACTICAL_TASKS: ("the service standards and procedures", "معايير الخدمة وإجراءات العمل"),
+    },
+    "cleaning": {
+        SAFETY: ("the safe use of cleaning chemicals and equipment", "مهارات الاستخدام الآمن لمواد ومعدات التنظيف"),
+        PRACTICAL_TASKS: ("the cleaning methods and equipment skills", "مهارات أساليب ومعدات التنظيف"),
+    },
+    "security": {
+        SAFETY: ("the security and emergency-response skills", "مهارات الأمن والاستجابة للطوارئ"),
+        COMMUNICATION: (
+            "the incident-reporting and professional communication skills",
+            "مهارات الإبلاغ عن الحوادث والتواصل المهني",
+        ),
+        PRACTICAL_TASKS: (
+            "the patrol, access-control and incident-handling skills",
+            "مهارات الدوريات وضبط الدخول والتعامل مع الحوادث",
+        ),
+        BEHAVIORAL: (
+            "the integrity and professional conduct standards for security staff",
+            "معايير النزاهة والسلوك المهني لأفراد الأمن",
+        ),
+    },
+    "driving": {
+        SAFETY: ("the defensive-driving and road-safety skills", "مهارات القيادة الوقائية والسلامة على الطريق"),
+        PRACTICAL_TASKS: (
+            "the vehicle-check, route-planning and passenger or cargo handling skills",
+            "مهارات فحص المركبة وتخطيط المسار والتعامل مع الركاب أو الحمولة",
+        ),
+        BEHAVIORAL: (
+            "the professional conduct and responsibility standards for drivers",
+            "معايير السلوك المهني والمسؤولية للسائقين",
+        ),
+    },
+    "industrial": {
+        SAFETY: (
+            "the occupational health and safety skills (PPE, manual handling and equipment safety)",
+            "مهارات الصحة والسلامة المهنية (معدات الوقاية الشخصية، والمناولة اليدوية، وسلامة المعدات)",
+        ),
+        PRACTICAL_TASKS: (
+            "the skills in the role's tools, equipment and work procedures",
+            "مهارات استخدام أدوات الوظيفة ومعداتها وإجراءات العمل",
+        ),
+    },
+    "agriculture": {
+        SAFETY: (
+            "the farm safety skills (machinery, chemicals and animal handling)",
+            "مهارات السلامة في المزارع (الآلات، والمواد الكيميائية، والتعامل مع الحيوانات)",
+        ),
+        HYGIENE: ("the farm hygiene and animal-welfare standards", "معايير النظافة ورعاية الحيوان في المزارع"),
+        PRACTICAL_TASKS: ("the daily farm and animal-care skills", "مهارات المزرعة ورعاية الحيوانات اليومية"),
+    },
+}
+
+RISK_LEVEL_DISPLAY = {
+    "High": ("High", "مرتفع"),
+    "Medium": ("Medium", "متوسط"),
+    "Low": ("Low", "منخفض"),
+}
+PRIORITY_DISPLAY = {
+    "High": ("High", "مرتفعة"),
+    "Medium": ("Medium", "متوسطة"),
+    "Low": ("Low", "منخفضة"),
+}
+
+# Spec section 7: required competencies whose level could not be
+# determined. NOT skills gaps; never carry a training recommendation.
+INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE"
+NOT_ASSESSED = "NOT_ASSESSED"
+LOW_CONFIDENCE = "LOW_CONFIDENCE"
+
+EVIDENCE_LIMIT_STATUS_DISPLAY = {
+    INSUFFICIENT_EVIDENCE: ("Insufficient Evidence", "أدلة غير كافية"),
+    NOT_ASSESSED: ("Not Assessed", "لم يتم التقييم"),
+    LOW_CONFIDENCE: ("Evidence Not Conclusive", "أدلة غير حاسمة"),
+}
+
+EVIDENCE_LIMITS_HEADING = ("Not a Confirmed Gap – Insufficient Evidence", "ليست فجوة مؤكدة – أدلة غير كافية")
+
+EVIDENCE_LIMITS_NOTE = (
+    "The competencies below are required for this role, but this assessment did not provide enough "
+    "reliable evidence to determine the candidate's level. They are not confirmed skills gaps, so no "
+    "training is recommended at this stage.",
+    "الكفاءات أدناه مطلوبة لهذه الوظيفة، لكن هذا التقييم لم يوفر أدلة موثوقة كافية لتحديد مستوى المرشح "
+    "فيها. وهي ليست فجوات مهارية مؤكدة، لذلك لا يُوصى بتدريب بشأنها في هذه المرحلة.",
+)
+
+# Spec section 8.
+PLAN_NOTE = (
+    "These recommendations are based only on the results of this assessment. They do not mean that "
+    "any training has been completed or that the candidate's skills have changed. Any improvement "
+    "can only be confirmed through a new assessment after training.",
+    "تستند هذه التوصيات فقط إلى نتائج هذا التقييم، ولا تعني أن أي تدريب قد أُنجز أو أن مهارات المرشح "
+    "قد تغيّرت. ولا يمكن تأكيد أي تحسّن إلا من خلال تقييم جديد بعد التدريب.",
+)
+
+STATUS_DISPLAY = ("Recommended – Not Yet Completed", "موصى به – لم يُنفَّذ بعد")
+
+# Spec section 9.
+CARE_NOTICE = (
+    "These recommendations identify suggested development areas only. They do not constitute a "
+    "medical qualification, professional licence, or authorization to perform regulated healthcare "
+    "tasks. Any healthcare-related duties must follow applicable regulations, care plans and "
+    "instructions from qualified professionals.",
+    "تحدد هذه التوصيات مجالات تطوير مقترحة فقط، ولا تُعد مؤهلاً طبياً أو ترخيصاً مهنياً أو تصريحاً "
+    "بممارسة مهام الرعاية الصحية الخاضعة للتنظيم. ويجب أن تخضع أي مهام متعلقة بالرعاية الصحية للأنظمة "
+    "المعمول بها وخطط الرعاية وتعليمات المختصين المؤهلين.",
+)
+
+
+def _pick(pair, language):
+    return pair[1] if language == "ar" else pair[0]
+
+
+def dimension_for_risk_key(risk_key):
+    return RISK_KEY_TO_DIMENSION.get(risk_key)
+
+
+def role_group(role_code):
+    return ROLE_GROUPS.get((role_code or "").strip().lower())
+
+
+def training_area(dimension, role_code, language="en"):
+    pair = (ROLE_GROUP_TRAINING_AREAS.get(role_group(role_code)) or {}).get(dimension) or DEFAULT_TRAINING_AREAS.get(dimension)
+    return _pick(pair, language) if pair else ""
+
+
+def training_focus(dimension, role_code, language="en"):
+    pair = (ROLE_GROUP_TRAINING_FOCUS.get(role_group(role_code)) or {}).get(dimension) or DEFAULT_TRAINING_FOCUS.get(dimension)
+    return _pick(pair, language) if pair else ""
+
+
+def plan_note(language="en"):
+    return _pick(PLAN_NOTE, language)
+
+
+def care_notice(role_code, language="en"):
+    """Spec section 9 safeguard - only for care and healthcare role groups."""
+    return _pick(CARE_NOTICE, language) if role_group(role_code) in CARE_ROLE_GROUPS else ""
+
+
+def risk_level_display(level, language="en"):
+    return _pick(RISK_LEVEL_DISPLAY.get(level, (level, level)), language)
+
+
+def training_priority(*, critical, risk_level):
+    """Training Priority for a confirmed competency gap - always High,
+    Medium or Low, never blank. A recorded critical failure is High; any
+    other gap takes the competency's existing Risk Indicator level; a gap
+    whose risk level was not recorded (older reports) is Medium. Derived
+    from the existing assessment output only - nothing is re-scored."""
+    if critical:
+        return "High"
+    return risk_level if risk_level in PRIORITY_DISPLAY else "Medium"
+
+
+def priority_display(priority, language="en"):
+    return _pick(PRIORITY_DISPLAY.get(priority, (priority, priority)), language)
+
+
+def gap_statement(competency, *, critical=False, language="en"):
+    """Spec section 3 - standard or critical wording, chosen by the existing
+    assessment output (a recorded critical failure), never by a new rule."""
+    if critical:
+        return (
+            f"{competency}: لم يُستوفَ متطلب أساسي في هذا التقييم."
+            if language == "ar"
+            else f"{competency}: A critical requirement was not met in this assessment."
+        )
+    return (
+        f"{competency}: جاءت نتيجة تقييم المرشح دون المستوى المتوقع لهذه الوظيفة."
+        if language == "ar"
+        else f"{competency}: The candidate's assessment result was below the level expected for this role."
+    )
+
+
+def why_this_training(gap_detail, dimension, role_code, language="en"):
+    """Spec section 5 template. `gap_detail` states what the recorded
+    evidence shows was not demonstrated - built by the caller from the
+    assessment record only."""
+    focus = training_focus(dimension, role_code, language)
+    if language == "ar":
+        return (
+            f"تهدف هذه التوصية إلى معالجة الفجوة المحددة، وهي: {gap_detail}. "
+            f"ويركز التدريب المقترح على {focus} المطلوبة لهذه الوظيفة."
+        )
+    return (
+        f"This recommendation addresses the identified gap: {gap_detail}. "
+        f"The recommended training focuses on {focus} required for this role."
+    )
+
+
+def reassessment_text(competency, language="en"):
+    return (
+        f"إعادة تقييم {competency} بعد إتمام التدريب الموصى به لقياس أي تحسّن فعلي."
+        if language == "ar"
+        else f"Reassess {competency} after the recommended training is completed, to measure any actual improvement."
+    )
+
+
+def build_plan_item(
+    *, dimension, competency, priority, critical, result, risk_score_display, risk_level, evidence, gap_detail,
+    role_code, language="en",
+):
+    """One confirmed competency gap card (spec section 2 field order).
+    Every value comes from the existing assessment output: `result` is the
+    competency result, `risk_score_display`/`risk_level` the existing Risk
+    Indicator, `evidence` the recorded findings, `priority` the existing
+    level. Returns None when no approved training wording exists for the
+    competency - no recommendation is generated without one."""
+    area = training_area(dimension, role_code, language)
+    if not area:
+        return None
+    evidence = [line for line in (evidence or []) if line]
+    # Every confirmed gap shows a High / Medium / Low Training Priority.
+    priority = training_priority(critical=critical, risk_level=priority)
+    return {
+        "dimension": dimension,
+        "competency": competency,
+        "critical": bool(critical),
+        "gap": gap_statement(competency, critical=critical, language=language),
+        "result": result or "",
+        "risk_score_display": risk_score_display or "",
+        "risk_level": risk_level or "",
+        "risk_level_display": risk_level_display(risk_level, language) if risk_level else "",
+        "evidence": evidence,
+        # Single-string form kept for the PDF and older readers.
+        "finding": " ".join(evidence),
+        "priority": priority,
+        "priority_display": priority_display(priority, language),
+        "training_area": area,
+        "recommended_action": area,
+        "rationale": why_this_training(gap_detail, dimension, role_code, language),
+        "reassessment": reassessment_text(competency, language),
+        "status": "RECOMMENDED",
+        "status_display": _pick(STATUS_DISPLAY, language),
+    }
+
+
+def evidence_limits_heading(language="en"):
+    return _pick(EVIDENCE_LIMITS_HEADING, language)
+
+
+def evidence_limits_note(language="en"):
+    return _pick(EVIDENCE_LIMITS_NOTE, language)
+
+
+def build_evidence_limit_item(*, dimension, competency, status, language="en"):
+    """Spec section 7 statuses A/B/C - reported as such, never as a gap."""
+    ar = language == "ar"
+    if status == LOW_CONFIDENCE:
+        explanation = (
+            f"لم تُظهر نتيجة {competency} فجوة مؤكدة، لكن تعذّر تفسير أجزاء من الإجابات بثقة كافية لتأكيد "
+            "وجود فجوة أو نفيها."
+            if ar
+            else f"The {competency} result did not show a confirmed gap, but parts of the answers could not be "
+            "interpreted with enough confidence to confirm or rule one out."
+        )
+        next_step = (
+            "إجراء مراجعة بشرية لإجابات هذه الكفاءة قبل اتخاذ قرار بشأن التدريب."
+            if ar
+            else "Have a person review the answers for this competency before deciding on training."
+        )
+    elif status == INSUFFICIENT_EVIDENCE:
+        explanation = (
+            f"لم يوفر هذا التقييم أدلة مكتملة كافية لتحديد مستوى المرشح في {competency}."
+            if ar
+            else f"This assessment did not provide enough completed evidence to determine the candidate's level in {competency}."
+        )
+        next_step = (
+            f"استكمال تقييم {competency} قبل اتخاذ قرار بشأن الحاجة إلى التدريب."
+            if ar
+            else f"Complete the assessment of {competency} before deciding whether training is needed."
+        )
+    else:
+        explanation = (
+            f"لم يتم تقييم {competency} في هذا التقييم، مع أنها مطلوبة لهذه الوظيفة."
+            if ar
+            else f"{competency} was not assessed in this assessment, although it is required for this role."
+        )
+        next_step = (
+            "استكمال تقييم هذه الكفاءة قبل اتخاذ قرار بشأن الحاجة إلى التدريب."
+            if ar
+            else "Complete the assessment of this competency before deciding whether training is needed."
+        )
+    return {
+        "dimension": dimension,
+        "competency": competency,
+        "status": status,
+        "status_display": _pick(EVIDENCE_LIMIT_STATUS_DISPLAY[status], language),
+        "explanation": explanation,
+        "next_step": next_step,
+    }

@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from .comparison_pdf_services import render_comparison_pdf
 from .comparison_services import (
     ComparisonError,
+    build_before_after,
     build_full_comparison,
     comparison_limitations,
     compute_key_differences,
@@ -81,13 +82,15 @@ def comparison_response(request, *, owner_type, owner, role_name_for, pdf=False,
         role_name = ROLE_NAME_AR.get(role_code, role_name)
     key_differences = compute_key_differences(entries, language=language)
     limitations = comparison_limitations(entries, language=language)
+    before_after = build_before_after(entries, language=language)
     if pdf:
         pdf_bytes = render_comparison_pdf(
             role_name=role_name, entries=entries, key_differences=key_differences,
-            limitations=limitations, language=language,
+            limitations=limitations, language=language, before_after=before_after,
         )
+        filename = 'before-after-comparison.pdf' if before_after else 'candidate-comparison.pdf'
         response = HttpResponse(pdf_bytes, content_type='application/pdf')
-        response['Content-Disposition'] = 'attachment; filename="candidate-comparison.pdf"'
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
         return response
     return Response({
         'role_code': role_code,
@@ -96,4 +99,5 @@ def comparison_response(request, *, owner_type, owner, role_name_for, pdf=False,
         'candidates': entries,
         'key_differences': key_differences,
         'limitations': limitations,
+        'before_after': before_after,
     })

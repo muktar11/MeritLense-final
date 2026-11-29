@@ -279,8 +279,67 @@ def _competency_rows(report, role_code, language="en"):
             "percentage": float(item.get("percentage") or 0),
             "status_label": item.get("status_label"),
             "tone": item.get("tone"),
+            # Neutral tone is how the report marks Not Assessed /
+            # Insufficient Evidence (N/A rows are skipped above).
+            "assessed": item.get("tone") != "neutral",
         })
     return rows
+
+
+def _gap_dimensions(payload):
+    """The dimensions a stored report already records as competency gaps:
+    a competency BELOW_THRESHOLD, a critical failure, or (evaluator-rated
+    reports) a rating under 60 - the existing rule that report's own
+    Improvement Plan uses. Read from the report; nothing is re-scored."""
+    from api.reports.services import EvaluationReportService
+    from api.reports.training_recommendations import RISK_KEY_TO_DIMENSION
+
+    def dimension(code, name):
+        return RISK_KEY_TO_DIMENSION.get(EvaluationReportService._risk_key_for_competency(code, name))
+
+    dims = set()
+    for row in payload.get("competency_breakdown") or []:
+        dim = dimension(row.get("competency_code"), row.get("competency_name"))
+        if not dim:
+            continue
+        if "BELOW_THRESHOLD" in {row.get("status"), row.get("assessment_status")}:
+            dims.add(dim)
+        elif row.get("source") == "EVALUATOR_ASSESSMENT" and row.get("percentage") is not None:
+            if float(row["percentage"]) < 60:
+                dims.add(dim)
+    for failure in payload.get("critical_failures") or []:
+        dim = dimension(failure.get("competency_code"), failure.get("competency_name"))
+        if dim:
+            dims.add(dim)
+    return dims
+
+
+def _gap_priorities(payload, gap_dimensions):
+    """Training Priority (High / Medium / Low) for each recorded gap: the
+    priority the report's own Improvement Plan card gave it, else the same
+    rule that card uses (critical failure = High, otherwise the existing
+    Risk Indicator level, Medium when none was recorded)."""
+    from api.reports.services import EvaluationReportService
+    from api.reports.training_recommendations import RISK_KEY_TO_DIMENSION, training_priority
+
+    key_for_dim = {dim: key for key, dim in RISK_KEY_TO_DIMENSION.items()}
+    from_plan = {
+        item["dimension"]: item.get("priority")
+        for item in payload.get("improvement_plan") or []
+        if isinstance(item, dict) and item.get("dimension")
+    }
+    critical = {
+        RISK_KEY_TO_DIMENSION.get(
+            EvaluationReportService._risk_key_for_competency(f.get("competency_code"), f.get("competency_name"))
+        )
+        for f in payload.get("critical_failures") or []
+    }
+    risks = payload.get("risk_indicators") or {}
+    priorities = {}
+    for dim in gap_dimensions:
+        level = (risks.get(key_for_dim.get(dim)) or {}).get("level")
+        priorities[dim] = training_priority(critical=dim in critical, risk_level=from_plan.get(dim) or level)
+    return priorities
 
 
 def _ensure_active_report(evaluation, actor):
@@ -420,6 +479,10 @@ def _select_summaries_by_evaluation(owner_type, owner, role_code, evaluation_ids
     by_id = {str(s.evaluation.public_id): s for s in summaries if s.evaluation is not None}
     selected = [by_id[e] for e in evaluation_ids if e in by_id]
     candidate_ids = [s.candidate_id for s in selected]
+    if len(selected) == 2 and len(set(candidate_ids)) == 1:
+        # Before & After: two assessments of the same candidate, original
+        # first - ordered by the actual assessment records' dates.
+        return sorted(selected, key=lambda s: (_assessment_date(s), s.created_at))
     if len(set(candidate_ids)) != len(candidate_ids):
         raise ComparisonError("Select one assessment per candidate.")
     return selected
@@ -490,6 +553,7 @@ def build_full_comparison(*, owner_type, owner, role_code, language, actor, cand
             continue
 
         payload = report.report_payload or {}
+        gaps = _gap_dimensions(payload)
         assessment_context = payload.get("assessment_context") or {}
         executive = payload.get("executive_summary") or {}
         assessed = assessment_context.get("competencies_assessed_count") or 0
@@ -526,8 +590,132 @@ def build_full_comparison(*, owner_type, owner, role_code, language, actor, cand
                 "override_triggered": bool(executive.get("override_triggered")),
             },
             "competencies": _competency_rows(report, role_code, language),
+            "gap_dimensions": sorted(gaps),
+            "gap_priorities": _gap_priorities(payload, gaps),
         })
     return entries
+
+
+def is_before_after(entries):
+    """Two assessments of the same candidate (see _select_summaries_by_evaluation)."""
+    return len(entries) == 2 and entries[0]["candidate_id"] == entries[1]["candidate_id"]
+
+
+BEFORE_AFTER_TITLE = ("Before & After Assessment Comparison", "مقارنة التقييم قبل التدريب وبعده")
+BEFORE_AFTER_NOTE = (
+    "Improvement is reported only when supported by actual reassessment results. A training recommendation "
+    "alone does not indicate that improvement has occurred.",
+    "لا يتم الإبلاغ عن التحسّن إلا إذا أكدته نتائج إعادة تقييم فعلية. ولا تعني التوصية بالتدريب بحد ذاتها حدوث أي تحسّن.",
+)
+CHANGE_DISPLAY = {
+    "IMPROVED": ("Improved", "تحسّن"),
+    "DECLINED": ("Declined", "تراجع"),
+    "NO_CHANGE": ("No change", "دون تغيير"),
+    "NOT_COMPARABLE": ("Not comparable", "غير قابل للمقارنة"),
+}
+# Existing readiness outcomes in their existing order - used only to say
+# whether the recorded outcome moved up or down, never to decide one.
+READINESS_ORDER = {"NOT_READY": 0, "PARTIALLY_READY": 1, "READY": 2}
+
+
+def _change_direction(before, after):
+    if before is None or after is None:
+        return "NOT_COMPARABLE"
+    if after > before:
+        return "IMPROVED"
+    if after < before:
+        return "DECLINED"
+    return "NO_CHANGE"
+
+
+def build_before_after(entries, language="en"):
+    """Before & After Assessment Comparison (Improvement Plan spec, section
+    11): the same candidate's original assessment and reassessment, both
+    under the role's current assessment version and of the same type,
+    compared purely on their recorded results - dates, competency results
+    before and after with the actual change, the gaps the reassessment
+    still records, and the recorded readiness outcomes. It never assumes
+    that training took place between the two."""
+    if not is_before_after(entries):
+        return None
+    ar = language == "ar"
+    pick = (lambda pair: pair[1]) if ar else (lambda pair: pair[0])
+    original, reassessment = entries
+
+    def side(entry):
+        return {
+            "evaluation_id": entry["evaluation_id"],
+            "assessment_date": entry["assessment_date"],
+            "readiness_status": entry["readiness_status"],
+            "readiness_display": entry["readiness_display"],
+            "overall_score": entry["overall_score"],
+            "score_withheld": entry["score_withheld"],
+        }
+
+    before_rows = {row["dimension_key"]: row for row in original["competencies"]}
+    after_rows = {row["dimension_key"]: row for row in reassessment["competencies"]}
+    gaps_before = set(original.get("gap_dimensions") or [])
+    gaps_after = set(reassessment.get("gap_dimensions") or [])
+    priorities_after = reassessment.get("gap_priorities") or {}
+    from api.reports.training_recommendations import priority_display, training_priority
+
+    competencies = []
+    for key in DIMENSION_KEYS_IN_ORDER:
+        before_row, after_row = before_rows.get(key), after_rows.get(key)
+        if before_row is None and after_row is None:
+            continue
+        row = after_row or before_row
+        before = round(before_row["percentage"], 1) if before_row and before_row["assessed"] else None
+        after = round(after_row["percentage"], 1) if after_row and after_row["assessed"] else None
+        direction = _change_direction(before, after)
+        gap_after = key in gaps_after and after is not None
+        priority = (
+            training_priority(critical=False, risk_level=priorities_after.get(key)) if gap_after else None
+        )
+        competencies.append({
+            "dimension_key": key,
+            "label": row["label"],
+            "classification": row["classification"],
+            "before": before,
+            "after": after,
+            "change": round(after - before, 1) if direction != "NOT_COMPARABLE" else None,
+            "direction": direction,
+            "direction_display": pick(CHANGE_DISPLAY[direction]),
+            "gap_before": key in gaps_before,
+            "gap_after": gap_after,
+            # Training Priority of the gap the reassessment still records.
+            "gap_priority": priority,
+            "gap_priority_display": priority_display(priority, language) if priority else "",
+        })
+
+    before_rank = READINESS_ORDER.get(original["readiness_status"])
+    after_rank = READINESS_ORDER.get(reassessment["readiness_status"])
+    readiness_direction = _change_direction(before_rank, after_rank)
+    from datetime import date
+
+    days = (date.fromisoformat(reassessment["assessment_date"]) - date.fromisoformat(original["assessment_date"])).days
+    return {
+        "title": pick(BEFORE_AFTER_TITLE),
+        "note": pick(BEFORE_AFTER_NOTE),
+        "candidate_id": original["candidate_id"],
+        "candidate_name": original["candidate_name"],
+        "evaluation_tier_display": original["evaluation_tier_display"],
+        "original": side(original),
+        "reassessment": side(reassessment),
+        "days_between": days,
+        "competencies": competencies,
+        "remaining_gaps": [row["label"] for row in competencies if row["gap_after"]],
+        "remaining_gap_details": [
+            {"label": row["label"], "priority": row["gap_priority"], "priority_display": row["gap_priority_display"]}
+            for row in competencies if row["gap_after"]
+        ],
+        "readiness_change": {
+            "before_display": original["readiness_display"],
+            "after_display": reassessment["readiness_display"],
+            "direction": readiness_direction,
+            "direction_display": pick(CHANGE_DISPLAY[readiness_direction]),
+        },
+    }
 
 
 def comparison_limitations(entries, language="en"):
@@ -535,6 +723,23 @@ def comparison_limitations(entries, language="en"):
     displayed on screen and printed in the PDF."""
     ar = language == "ar"
     tier = entries[0]["evaluation_tier_display"] if entries else ""
+    if is_before_after(entries):
+        items = [
+            (f"يُقارَن تقييمان من نوع «{tier}» للمرشح نفسه، وكلاهما وفق نسخة التقييم الحالية لهذه الوظيفة." if ar else
+             f"Two {tier} assessments of the same candidate are compared, both scored under this role's current "
+             "assessment version."),
+            ("لا يعني وجود إعادة تقييم بحد ذاته أنه تم إتمام أي تدريب، ولا تُنسب أي تغييرات إلى التدريب." if ar else
+             "A reassessment does not by itself mean that any training was completed, and no change is "
+             "attributed to training."),
+            ("تعرض هذه المقارنة نتائج التقييم المسجلة كما هي، ولا تُصدر قرار جاهزية جديدًا." if ar else
+             "This comparison restates recorded assessment results. It does not make a new readiness decision."),
+        ]
+        if any(e["requires_human_review"] for e in entries):
+            items.append("بعض النتائج تتطلب مراجعة بشرية؛ راجع التقرير الكامل قبل اتخاذ أي قرار." if ar else
+                         "Some results require human review. Read the full report before making any decision.")
+        items.append("الكفاءات غير المقيّمة في أحد التقييمين تظهر بالرمز «—» ولا تُحسب لها نسبة تغيير." if ar else
+                     "Competencies not assessed in either assessment are shown as — and have no change figure.")
+        return items
     items = [
         (f"تُقارَن نتائج «{tier}» المسجلة وفق نسخة التقييم الحالية لهذه الوظيفة فقط." if ar else
          f"Only {tier} results scored under this role's current assessment version are compared."),
@@ -558,7 +763,8 @@ def compute_key_differences(entries, language="en", max_items=3):
     candidates overall, never picks a "winner" - purely restates the same
     numbers already in the comparison table, prioritizing Critical/
     Required competencies and the largest spreads, per spec item 5."""
-    if len(entries) < 2:
+    if len(entries) < 2 or is_before_after(entries):
+        # Before & After has its own per-competency change rows instead.
         return []
 
     by_label = {}

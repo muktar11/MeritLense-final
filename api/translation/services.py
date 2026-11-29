@@ -434,22 +434,34 @@ class TranslationService:
         if re.search(r"[؀-ۿ]", phrase_en):
             return phrase_en
 
+        arabic = re.compile(r"[؀-ۿ]")
         cached = IndicatorPhraseTranslation.objects.filter(phrase_en=phrase_en).first()
-        if cached:
+        # A cached row that holds no Arabic (a provider that echoed the
+        # English back, e.g. during the Oct 2026 billing outage) is not a
+        # translation: retry it instead of serving English as Arabic.
+        if cached and arabic.search(cached.phrase_ar or ""):
             return cached.phrase_ar
 
         try:
             result = cls.translate(text=phrase_en, source_language="en", target_language="ar")
-            translated = result.get("translated_text") or phrase_en
+            translated = result.get("translated_text") or ""
         except Exception:
+            return phrase_en
+        if not arabic.search(translated):
+            # Never cache a non-Arabic result as the Arabic phrase.
             return phrase_en
 
         try:
-            IndicatorPhraseTranslation.objects.create(
-                phrase_en=phrase_en,
-                phrase_ar=translated,
-                provider=result.get("provider", ""),
-            )
+            if cached:
+                cached.phrase_ar = translated
+                cached.provider = result.get("provider", "")
+                cached.save(update_fields=["phrase_ar", "provider"])
+            else:
+                IndicatorPhraseTranslation.objects.create(
+                    phrase_en=phrase_en,
+                    phrase_ar=translated,
+                    provider=result.get("provider", ""),
+                )
         except IntegrityError:
             # Another concurrent report render already cached this exact
             # phrase - fine, the freshly-translated text is still correct

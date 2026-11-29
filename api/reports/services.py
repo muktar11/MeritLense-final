@@ -29,6 +29,7 @@ from api.evaluations.models import (
     SessionEvaluationSummary,
 )
 from api.evaluations.scoring_services import localize_scoring_explanation
+from api.reports import training_recommendations as training
 from api.reports.models import EvaluationReport
 from api.sessions.models import CandidateResponse
 
@@ -480,7 +481,24 @@ class EvaluationReportService:
             'status': 'EVALUATOR_RATED' if value is not None else 'NOT_ASSESSED',
             'explanation': cls._evaluator_rating_explanation(code, value, language),
         } for code, name, value in dimensions]
-        risk_indicators, improvement_plan = cls._evaluator_risks_and_plan(dimensions, language=language)
+        role_code = getattr(session, "role_code", "") or ""
+        notes = {
+            code: (rating.competency_notes or {}).get(EVALUATOR_NOTE_FIELDS[code], '')
+            for code, _, _ in dimensions if code in EVALUATOR_NOTE_FIELDS
+        }
+        from api.evaluations.certificate_services import required_dimensions_for_role
+
+        required = set(required_dimensions_for_role(role_code))
+        risk_indicators, improvement_plan = cls._evaluator_risks_and_plan(
+            dimensions, language=language, role_code=role_code, notes=notes, required=required,
+        )
+        evidence_limits = [
+            training.build_evidence_limit_item(
+                dimension=code, competency=name, status=training.NOT_ASSESSED, language=language,
+            )
+            for code, name, value in dimensions
+            if value is None and code in required and not (code == 'SAFETY' and rating.critical_safety_failure)
+        ]
         critical_failures = []
         if rating.critical_safety_failure:
             # Decision B (20 Oct 2026): the evaluator's confirmed critical
@@ -498,12 +516,33 @@ class EvaluationReportService:
                 'evidence': [critical_failures[0]['reason'], *(safety.get('evidence') or [])],
             })
             risk_indicators['safety_risk'] = safety
-            if not any(item.get('competency') == breakdown[0]['competency_name'] for item in improvement_plan):
-                improvement_plan.insert(0, {
-                    'competency': breakdown[0]['competency_name'], 'priority': 'High',
-                    'gap': critical_failures[0]['reason'],
-                    'recommended_action': 'تدريب موجّه ثم إعادة التقييم' if language == 'ar' else 'Targeted training, then re-assessment',
-                })
+            safety_name = breakdown[0]['competency_name']
+            existing = next((item for item in improvement_plan if item.get('competency') == safety_name), None)
+            # The confirmed critical failure is the Safety gap card: critical
+            # wording, High priority, the evaluator's note as its evidence.
+            if existing is not None:
+                improvement_plan.remove(existing)
+            critical_item = training.build_plan_item(
+                dimension=training.SAFETY, competency=safety_name, priority='High', critical=True,
+                result=(
+                    (f'{rating.safety_awareness}/100 (تقييم المقيّم)' if language == 'ar'
+                     else f'{rating.safety_awareness}/100 (evaluator rating)')
+                    if rating.safety_awareness is not None else ''
+                ),
+                risk_score_display=(
+                    f"{safety['risk_score']}/100" if isinstance(safety.get('risk_score'), int) else ''
+                ),
+                risk_level='High',
+                evidence=[critical_failures[0]['reason'], *((existing or {}).get('evidence') or [])],
+                gap_detail=(
+                    f'أكد المقيّم إخفاقاً حرجاً في السلامة ({rating.critical_safety_failure_note})'
+                    if language == 'ar'
+                    else f'the evaluator confirmed a critical safety failure ({rating.critical_safety_failure_note})'
+                ),
+                role_code=role_code, language=language,
+            )
+            if critical_item is not None:
+                improvement_plan.insert(0, critical_item)
         payload['critical_failures'] = critical_failures
         readiness = {
             'code': payload['readiness_status'], 'display': payload['readiness_label'],
@@ -546,6 +585,10 @@ class EvaluationReportService:
                 'source': 'المقيّم' if language == 'ar' else 'Evaluator',
             }] if rating.comments else []),
             'improvement_plan': improvement_plan,
+            'improvement_plan_note': training.plan_note(language) if improvement_plan else '',
+            'improvement_care_notice': training.care_notice(role_code, language) if improvement_plan else '',
+            'improvement_evidence_limits': evidence_limits,
+            'improvement_evidence_limits_note': training.evidence_limits_note(language) if evidence_limits else '',
             'verification_status': cls._derive_qr_verification_status(EvaluationReport.STATUS_ACTIVE, language=language),
             'qr_verification_url': cls._build_qr_verification_url(report_number=payload['report_number']),
         })
@@ -595,10 +638,11 @@ class EvaluationReportService:
         return 'تقييم أدخله المقيّم.' if language == 'ar' else 'Evaluator-entered rating.'
 
     @classmethod
-    def _evaluator_risks_and_plan(cls, dimensions, *, language="en"):
+    def _evaluator_risks_and_plan(cls, dimensions, *, language="en", role_code="", notes=None, required=None):
         """DOC-03 / DOC-04: each rated competency gets a risk block and, when
         rated below 60, an improvement item, so a weak rating is never shown
-        as "no risk" whatever the overall average."""
+        as "no risk" whatever the overall average. `required` limits plan
+        items to the role's required competencies."""
         risks = {
             'note': (
                 'مستوى المخاطر مشتق من تقييم المقيّم لكل كفاءة: أقل من 40 مرتفع، وأقل من 60 متوسط.'
@@ -628,16 +672,24 @@ class EvaluationReportService:
                 evidence.append(
                     f'قيّم المقيّم {name} بدرجة {value}/100.' if language == 'ar' else f'The evaluator rated {name} {value}/100.'
                 )
-                plan.append({
-                    'competency': name,
-                    'priority': priority,
-                    'gap': f'{name}: {value}/100' if language == 'ar' else f'{name} rated {value}/100.',
-                    'recommended_action': (
-                        ('تدريب موجّه ثم إعادة التقييم' if priority == 'High' else 'تدريب مركّز')
-                        if language == 'ar'
-                        else ('Targeted training, then re-assessment' if priority == 'High' else 'Focused training')
-                    ),
-                })
+                # The evaluator's own evidence note is the recorded finding
+                # when one was written; the rating itself always is.
+                note = ((notes or {}).get(code) or '').strip()
+                if required is None or code in required:
+                    item = training.build_plan_item(
+                        dimension=code, competency=name, priority=priority, critical=False,
+                        result=f'{value}/100 (تقييم المقيّم)' if language == 'ar' else f'{value}/100 (evaluator rating)',
+                        risk_score_display=f'{100 - value}/100', risk_level=level,
+                        evidence=[evidence[0], *([note] if note else [])],
+                        gap_detail=(
+                            f'قيّم المقيّم {name} بدرجة {value}/100، وهي دون المستوى المتوقع لهذه الوظيفة'
+                            if language == 'ar'
+                            else f'the evaluator rated {name} {value}/100, below the level expected for this role'
+                        ),
+                        role_code=role_code, language=language,
+                    )
+                    if item is not None:
+                        plan.append(item)
             risks[key] = {
                 'level': level, 'risk_score': 100 - value, 'risk_score_display': str(100 - value), 'evidence': evidence,
             }
@@ -667,6 +719,10 @@ class EvaluationReportService:
             "risk_indicators",
             "evidence_summary",
             "improvement_plan",
+            "improvement_plan_note",
+            "improvement_care_notice",
+            "improvement_evidence_limits",
+            "improvement_evidence_limits_note",
             "data_processing_consent",
             "candidate_snapshot",
             "identity_verification",
@@ -1193,6 +1249,26 @@ class EvaluationReportService:
         lowered = text.lower()
         return replacements.get(lowered, lowered or text)
 
+    _ARABIC_SCRIPT_RE = re.compile(r"[؀-ۿ]")
+
+    @classmethod
+    def _arabic_indicator_phrases(cls, phrases):
+        """Arabic renderings of indicator phrases, for Arabic reports. A
+        phrase the translation service could not put into Arabic is left
+        out rather than shown in English (manager's rule, 29 Nov 2026: no
+        English fallback in Arabic reports). Returns (translated, dropped)."""
+        from api.translation.services import TranslationService
+
+        translated, dropped = [], 0
+        for phrase in phrases:
+            text = TranslationService.translate_indicator_phrase(phrase)
+            if text and cls._ARABIC_SCRIPT_RE.search(text):
+                if text not in translated:
+                    translated.append(text)
+            else:
+                dropped += 1
+        return translated, dropped
+
     @classmethod
     def _format_indicator_list(cls, items, language="en"):
         cleaned = []
@@ -1203,9 +1279,11 @@ class EvaluationReportService:
                 seen.add(phrase)
                 cleaned.append(phrase)
         if language == "ar":
-            from api.translation.services import TranslationService
-
-            cleaned = [TranslationService.translate_indicator_phrase(phrase) for phrase in cleaned]
+            cleaned, dropped = cls._arabic_indicator_phrases(cleaned)
+            if not cleaned:
+                return "بعض النقاط المتوقعة" if dropped else ""
+            if dropped:
+                cleaned.append("نقاط أخرى")
         if not cleaned:
             return ""
         if len(cleaned) == 1:
@@ -1248,8 +1326,11 @@ class EvaluationReportService:
             if language == "ar":
                 return f"أظهر المرشح: {cls._format_indicator_list(matched, language)}."
             return f"Candidate demonstrated {cls._format_indicator_list(matched, language)}."
-        if item.get("explanation"):
-            return cls._normalize_text(item.get("explanation"))
+        explanation = cls._normalize_text(item.get("explanation"))
+        # The scoring explanation embeds indicator phrases in English; an
+        # Arabic report uses the Arabic sentence below instead.
+        if explanation and not (language == "ar" and re.search(r"[A-Za-z]{3,}", explanation)):
+            return explanation
         return "تم تحديد فجوة في الجاهزية بناءً على إجابة المرشح." if language == "ar" else "Readiness gap identified from the candidate response."
 
     @classmethod
@@ -1547,6 +1628,9 @@ class EvaluationReportService:
                     "missing_indicators": result.missing_indicators,
                     "required_indicators_passed": result.passed_required_indicators,
                     "critical_failure": result.critical_failure,
+                    "critical_indicators_detected": (
+                        cls._critical_hits_from_explanation(result.explanation) if result.critical_failure else []
+                    ),
                     "requires_human_review": result.requires_human_review,
                     "explanation": localize_scoring_explanation(result.explanation, language),
                     "rule_set_version": result.rule_set.version,
@@ -1758,6 +1842,15 @@ class EvaluationReportService:
             risk_indicators=risk_indicators,
             critical_failures=summary.critical_failures,
             language=language,
+            role_code=getattr(session, "role_code", "") or "",
+            response_evidence_summary=response_evidence_summary,
+        )
+        improvement_evidence_limits = cls._build_improvement_evidence_limits(
+            competency_breakdown=competency_breakdown,
+            risk_indicators=risk_indicators,
+            critical_failures=summary.critical_failures,
+            language=language,
+            role_code=getattr(session, "role_code", "") or "",
         )
         # The rule engine also overrides when a non-critical competency is
         # below its pass mark (READY -> PARTIALLY_READY). Only an actual
@@ -1916,6 +2009,14 @@ class EvaluationReportService:
             "risk_indicators": risk_indicators,
             "evidence_summary": evidence_summary,
             "improvement_plan": improvement_plan,
+            "improvement_plan_note": training.plan_note(language) if improvement_plan else "",
+            "improvement_care_notice": (
+                training.care_notice(getattr(session, "role_code", "") or "", language) if improvement_plan else ""
+            ),
+            "improvement_evidence_limits": improvement_evidence_limits,
+            "improvement_evidence_limits_note": (
+                training.evidence_limits_note(language) if improvement_evidence_limits else ""
+            ),
             "data_processing_consent": consent_summary,
             "candidate_snapshot": candidate_snapshot,
             "identity_verification": identity_verification,
@@ -2441,53 +2542,247 @@ class EvaluationReportService:
         }
 
     @classmethod
-    def _build_improvement_plan(cls, *, readiness_indicator, competency_breakdown, risk_indicators, critical_failures, language="en"):
+    def _build_improvement_plan(
+        cls, *, readiness_indicator, competency_breakdown, risk_indicators, critical_failures, language="en", role_code="",
+        response_evidence_summary=None,
+    ):
+        """One card per confirmed competency gap (Improvement Plan spec, 28
+        Nov 2026). A confirmed gap is what the existing scoring already
+        records: the competency is BELOW_THRESHOLD, or one of its answers
+        has a critical failure. Risk level, risk score and priority are the
+        existing Risk Indicator values; the evidence is the per-question
+        record. Only competencies required for the role are included.
+        Recommendations only - see api/reports/training_recommendations.py."""
         if readiness_indicator["code"] == "READY":
             return []
+        from api.evaluations.certificate_services import required_dimensions_for_role
+
+        required = set(required_dimensions_for_role(role_code))
+        failed_keys = {
+            cls._risk_key_for_competency(f.get("competency_code"), f.get("competency_name")) for f in critical_failures
+        }
+
+        def breakdown_row(risk_key):
+            for row in competency_breakdown:
+                if cls._risk_key_for_competency(row.get("competency_code"), row.get("competency_name")) != risk_key:
+                    continue
+                if row.get("assessment_status") in {"NOT_ASSESSED", "INSUFFICIENT_EVIDENCE"}:
+                    continue
+                return row
+            return None
+
         items = []
-        priority_map = {"High": "High", "Medium": "Medium", "Low": "Low"}
-        for block_name, risk in risk_indicators.items():
-            if block_name == "note" or risk["level"] not in {"High", "Medium"}:
+        for risk_key, dimension in training.RISK_KEY_TO_DIMENSION.items():
+            if dimension not in required:
                 continue
-            competency = cls._friendly_competency_name(block_name.replace("_risk", ""), language=language)
-            default_gap = (
-                f"تم تحديد فجوة في جاهزية {competency}." if language == "ar" else f"{competency} readiness gap identified."
-            )
-            gap = cls._join_evidence_sentences(risk.get("evidence") or []) or default_gap
-            if language == "ar":
-                recommended_action = "تدريب حرج موجّه" if risk["level"] == "High" else "تدريب مركّز"
-            else:
-                recommended_action = "Targeted critical training" if risk["level"] == "High" else "Focused training"
-            items.append(
-                {
-                    "competency": competency,
-                    "gap": gap,
-                    "recommended_action": recommended_action,
-                    "priority": priority_map[risk["level"]],
-                }
-            )
-        for failure in critical_failures:
-            competency = cls._friendly_competency_name(
-                failure.get("competency_code"),
-                failure.get("competency_name"),
+            row = breakdown_row(risk_key)
+            critical = risk_key in failed_keys
+            below = bool(row) and CompetencyEvaluationResult.STATUS_BELOW_THRESHOLD in {
+                row.get("status"), row.get("assessment_status"),
+            }
+            if not (critical or below):
+                continue
+            risk = risk_indicators.get(risk_key) or {}
+            level = risk.get("level") if risk.get("level") in {"High", "Medium", "Low"} else ""
+            competency = cls._friendly_competency_name(risk_key.replace("_risk", ""), language=language)
+            evidence, gap_detail = cls._plan_evidence(
+                risk_key=risk_key,
+                competency=competency,
+                response_evidence_summary=response_evidence_summary or [],
+                critical_failures=critical_failures,
+                risk=risk,
                 language=language,
             )
-            if any(item["competency"] == competency for item in items):
-                continue
-            gap_fallback = "لم يتم استيفاء متطلب جاهزية أساسي." if language == "ar" else "Critical readiness requirement not met."
-            if language == "ar":
-                recommended_action = "تدريب أساسي على السلامة" if "safety" in competency.lower() else "تدريب علاجي موجّه"
-            else:
-                recommended_action = "Basic safety training" if "safety" in competency.lower() else "Targeted remedial training"
-            items.append(
-                {
-                    "competency": competency,
-                    "gap": cls._normalize_text(failure.get("reason")) or gap_fallback,
-                    "recommended_action": recommended_action,
-                    "priority": "High",
-                }
+            item = training.build_plan_item(
+                dimension=dimension,
+                competency=competency,
+                priority=training.training_priority(critical=critical, risk_level=level),
+                critical=critical,
+                result=(row or {}).get("score_display") or "",
+                risk_score_display=f"{risk['risk_score']}/100" if isinstance(risk.get("risk_score"), int) else "",
+                risk_level=level,
+                evidence=evidence,
+                gap_detail=gap_detail,
+                role_code=role_code,
+                language=language,
             )
-        return items[:5]
+            if item is not None:
+                items.append(item)
+        # High-priority gaps first; otherwise the report's dimension order.
+        order = {"High": 0, "Medium": 1, "Low": 2}
+        items.sort(key=lambda item: order.get(item["priority"], 3))
+        return items
+
+    _CRITICAL_HITS_RE = re.compile(r"Critical failure indicators detected: (.+?)\.(?:\s|$)")
+
+    @classmethod
+    def _critical_hits_from_explanation(cls, explanation):
+        """The critical-failure indicators the scoring engine recorded for an
+        answer (it writes them only into its English explanation)."""
+        match = cls._CRITICAL_HITS_RE.search(explanation or "")
+        if not match:
+            return []
+        return [part.strip() for part in match.group(1).split(", ") if part.strip()]
+
+    @classmethod
+    def _quoted_points(cls, phrases, language="en", limit=4):
+        cleaned = []
+        for phrase in phrases:
+            text = cls._humanize_indicator_phrase(phrase)
+            if text and text not in cleaned:
+                cleaned.append(text)
+        cleaned = cleaned[:limit]
+        if language == "ar":
+            # Only real Arabic renderings are quoted; an untranslated phrase
+            # is never shown in English. "" when none could be translated -
+            # callers then use their Arabic wording without quoted points.
+            cleaned, dropped = cls._arabic_indicator_phrases(cleaned)
+            quoted = "، ".join(f"«{text}»" for text in cleaned)
+            return f"{quoted} وغيرها" if quoted and dropped else quoted
+        return ", ".join(f'"{text}"' for text in cleaned)
+
+    @classmethod
+    def _plan_evidence(cls, *, risk_key, competency, response_evidence_summary, critical_failures, risk, language="en"):
+        """Supporting Assessment Evidence for one gap card, and the gap
+        detail for its "Why This Training?" - both built only from what the
+        assessment recorded for this competency's answers: the expected
+        points each answer did not include, and any critical-failure points
+        the scoring engine detected. Nothing is inferred or invented."""
+        ar = language == "ar"
+        lines, all_missing, all_critical = [], [], []
+        rows = sorted(
+            (
+                item for item in response_evidence_summary
+                if cls._risk_key_for_competency(item.get("competency_code"), item.get("competency_name")) == risk_key
+            ),
+            key=lambda item: item.get("question_order") or 0,
+        )
+        for item in rows:
+            number = item.get("question_order")
+            hits = item.get("critical_indicators_detected") or []
+            if item.get("critical_failure"):
+                all_critical.extend(hits)
+                points = cls._quoted_points(hits, language) if hits else ""
+                if points:
+                    lines.append(
+                        f"السؤال {number}: تضمّنت الإجابة نقطة إخفاق حرجة: {points}." if ar
+                        else f"Question {number}: the answer included a critical failure point: {points}."
+                    )
+                else:
+                    lines.append(
+                        f"السؤال {number}: لم يُستوفَ متطلب أساسي في هذه الإجابة." if ar
+                        else f"Question {number}: a critical requirement was not met in this answer."
+                    )
+            missing = cls._normalize_text_list(item.get("missing_indicators") or [])
+            if missing:
+                all_missing.extend(missing)
+                points = cls._quoted_points(missing, language)
+                if points:
+                    lines.append(
+                        f"السؤال {number}: لم تتضمن الإجابة النقاط المتوقعة التالية: {points}." if ar
+                        else f"Question {number}: the answer did not include these expected points: {points}."
+                    )
+                else:
+                    # Arabic report where no phrase could be put into Arabic.
+                    lines.append(
+                        f"السؤال {number}: لم تتضمن الإجابة بعض النقاط المتوقعة." if ar
+                        else f"Question {number}: the answer did not include some expected points."
+                    )
+        if not lines:
+            # No per-question record (e.g. an older report): fall back to
+            # the existing Risk Indicator evidence for this competency.
+            lines = cls._normalize_text_list(risk.get("evidence") or [])
+            reasons = [
+                cls._normalize_text(f.get("reason")) for f in critical_failures
+                if cls._risk_key_for_competency(f.get("competency_code"), f.get("competency_name")) == risk_key
+            ]
+            lines = [reason for reason in reasons if reason and reason not in lines] + lines
+
+        parts = []
+        if all_critical:
+            points = cls._quoted_points(all_critical, language)
+            if ar:
+                parts.append(
+                    f"تضمّنت إجابات المرشح نقطة إخفاق حرجة ({points})" if points
+                    else "تضمّنت إجابات المرشح نقطة إخفاق حرجة"
+                )
+            else:
+                parts.append(f"the candidate's answers included a critical failure point ({points})")
+        if all_missing:
+            points = cls._quoted_points(all_missing, language)
+            if ar and not points:
+                points = "بعض النقاط المتوقعة"
+            if parts:
+                parts.append(f"ولم تتضمن {points}" if ar else f"did not include {points}")
+            else:
+                parts.append(
+                    f"لم تتضمن إجابات المرشح {points}" if ar
+                    else f"the candidate's answers did not include {points}"
+                )
+        if parts:
+            gap_detail = "، ".join(parts) if ar else " and ".join(parts)
+        else:
+            gap_detail = (
+                f"جاءت نتيجة {competency} دون المستوى المتوقع لهذه الوظيفة" if ar
+                else f"the {competency} result was below the level expected for this role"
+            )
+        return lines[:6], gap_detail
+
+    @staticmethod
+    def _is_low_confidence_only(risk_key, row):
+        """Communication can read Medium/High from low answer-interpretation
+        confidence alone, while the competency result itself shows no gap
+        (same 70 / below-threshold boundary _communication_risk_block uses).
+        That is an evidence problem, not a confirmed skills gap."""
+        if risk_key != "communication_risk" or row is None:
+            return False
+        return row.get("status") != "BELOW_THRESHOLD" and float(row.get("percentage") or 0) > 70
+
+    @classmethod
+    def _build_improvement_evidence_limits(
+        cls, *, competency_breakdown, risk_indicators, critical_failures=(), language="en", role_code="",
+    ):
+        """Required competencies whose level this assessment could not
+        determine. Reported alongside the Improvement Plan so they are never
+        mistaken for skills gaps; no training is recommended for them."""
+        from api.evaluations.certificate_services import required_dimensions_for_role
+
+        required = set(required_dimensions_for_role(role_code))
+        failed_keys = {
+            cls._risk_key_for_competency(f.get("competency_code"), f.get("competency_name")) for f in critical_failures
+        }
+        limits = []
+        for risk_key, dimension in training.RISK_KEY_TO_DIMENSION.items():
+            if dimension not in required or risk_key in failed_keys:
+                continue
+            risk = risk_indicators.get(risk_key) or {}
+            rows = [
+                row for row in competency_breakdown
+                if cls._risk_key_for_competency(row.get("competency_code"), row.get("competency_name")) == risk_key
+            ]
+            assessed = next(
+                (row for row in rows if row.get("assessment_status") not in {"NOT_ASSESSED", "INSUFFICIENT_EVIDENCE"}),
+                None,
+            )
+            if risk.get("level") == "Not Assessed":
+                status = (
+                    training.INSUFFICIENT_EVIDENCE
+                    if any(row.get("assessment_status") == "INSUFFICIENT_EVIDENCE" for row in rows)
+                    else training.NOT_ASSESSED
+                )
+            elif risk.get("level") in {"High", "Medium"} and cls._is_low_confidence_only(risk_key, assessed):
+                status = training.LOW_CONFIDENCE
+            else:
+                continue
+            limits.append(
+                training.build_evidence_limit_item(
+                    dimension=dimension,
+                    competency=cls._friendly_competency_name(risk_key.replace("_risk", ""), language=language),
+                    status=status,
+                    language=language,
+                )
+            )
+        return limits
 
     @classmethod
     def _build_employer_readiness_message(cls, *, readiness_indicator, risk_indicators, override_triggered, language="en"):
@@ -3947,15 +4242,41 @@ class EvaluationReportService:
         lines.extend(["", "Improvement Plan"])
         if improvement_plan:
             for item in improvement_plan:
-                lines.extend(
-                    [
-                        f"- {item.get('priority', 'Priority')} | {item.get('competency', '')}",
-                        f"  Gap: {item.get('gap', '')}",
-                        f"  Recommendation: {item.get('recommended_action', '')}",
-                    ]
+                lines.append(f"- Competency: {item.get('competency', '')}")
+                lines.append(f"  Identified Gap: {item.get('gap', '')}")
+                if item.get("result"):
+                    lines.append(f"  Competency Result: {item['result']}")
+                if item.get("risk_score_display"):
+                    lines.append(f"  Risk Indicator Score: {item['risk_score_display']}")
+                for evidence_line in item.get("evidence") or ([item["finding"]] if item.get("finding") else []):
+                    lines.append(f"  Supporting Assessment Evidence: {evidence_line}")
+                if item.get("risk_level_display"):
+                    lines.append(f"  Risk Level: {item['risk_level_display']}")
+                lines.append(f"  Training Priority: {item.get('priority_display') or item.get('priority', '')}")
+                lines.append(
+                    f"  Recommended Training Area: {item.get('training_area') or item.get('recommended_action', '')}"
                 )
+                for label, key in (
+                    ("Why This Training?", "rationale"), ("Suggested Reassessment", "reassessment"),
+                    ("Recommendation Status", "status_display"),
+                ):
+                    if item.get(key):
+                        lines.append(f"  {label}: {item[key]}")
+            if report_payload.get("improvement_plan_note"):
+                lines.append(f"Note: {report_payload['improvement_plan_note']}")
+            if report_payload.get("improvement_care_notice"):
+                lines.append(f"Note: {report_payload['improvement_care_notice']}")
         else:
             lines.append("- No improvement actions were recommended.")
+        evidence_limits = report_payload.get("improvement_evidence_limits") or []
+        if evidence_limits:
+            lines.extend(["", "Not a Confirmed Gap – Insufficient Evidence", report_payload.get("improvement_evidence_limits_note", "")])
+            for item in evidence_limits:
+                lines.extend([
+                    f"- {item.get('competency', '')}: {item.get('status_display', '')}",
+                    f"  {item.get('explanation', '')}",
+                    f"  Next Step: {item.get('next_step', '')}",
+                ])
 
         lines.extend(
             [

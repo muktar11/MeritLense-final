@@ -115,9 +115,12 @@ def _radar_chart_svg(entries, radius=110, label_margin=92):
     return {"svg": svg, "size": round(size), "labels": label_texts, "label_width": LABEL_BOX_WIDTH}
 
 
-def _legend_items(entries):
+def _legend_items(entries, series_names=None):
     return [
-        {"name": entry["candidate_name"], "color": CANDIDATE_COLORS[idx % len(CANDIDATE_COLORS)]}
+        {
+            "name": series_names[idx] if series_names else entry["candidate_name"],
+            "color": CANDIDATE_COLORS[idx % len(CANDIDATE_COLORS)],
+        }
         for idx, entry in enumerate(entries)
     ]
 
@@ -146,16 +149,23 @@ def _competency_table_rows(entries):
     return rows
 
 
-def render_comparison_pdf(*, role_name, entries, key_differences, limitations=(), language="en"):
+def render_comparison_pdf(*, role_name, entries, key_differences, limitations=(), language="en", before_after=None):
     from weasyprint import HTML
     from api.core.pdf_fonts import arabic_font_context
     from api.evaluations.certificate_services import _icon_data_uri
 
     radar = _radar_chart_svg(entries)
+    series_names = None
+    if before_after:
+        # Same candidate twice: name each series by its assessment instead.
+        labels = ("التقييم الأصلي", "إعادة التقييم") if language == "ar" else ("Original assessment", "Reassessment")
+        series_names = [f"{label} ({entry['assessment_date']})" for label, entry in zip(labels, entries)]
     context = {
         "role_name": role_name,
         "entries": entries,
-        "legend": _legend_items(entries),
+        "before_after": before_after,
+        "series_names": series_names,
+        "legend": _legend_items(entries, series_names),
         "competency_rows": _competency_table_rows(entries),
         "key_differences": key_differences,
         "limitations": list(limitations),

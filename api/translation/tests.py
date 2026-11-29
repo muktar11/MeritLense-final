@@ -43,6 +43,30 @@ class IndicatorPhraseReverseLookupTests(TestCase):
         )
 
 
+class IndicatorPhraseTranslationCacheTests(TestCase):
+    """Arabic reports must never show English evidence (29 Nov 2026): a
+    provider result with no Arabic is not cached as the Arabic phrase, and
+    such a cached row is retried rather than served."""
+
+    def test_an_english_echo_is_returned_but_never_cached(self):
+        with patch.object(TranslationService, "translate", return_value={"translated_text": "lock the gate", "provider": "X"}):
+            self.assertEqual(TranslationService.translate_indicator_phrase("lock the gate"), "lock the gate")
+        self.assertFalse(IndicatorPhraseTranslation.objects.filter(phrase_en="lock the gate").exists())
+
+    def test_a_cached_english_row_is_retried_and_replaced(self):
+        IndicatorPhraseTranslation.objects.create(phrase_en="lock the gate", phrase_ar="lock the gate", provider="OPENAI")
+        with patch.object(TranslationService, "translate", return_value={"translated_text": "أغلق البوابة", "provider": "GOOGLE"}):
+            self.assertEqual(TranslationService.translate_indicator_phrase("lock the gate"), "أغلق البوابة")
+        row = IndicatorPhraseTranslation.objects.get(phrase_en="lock the gate")
+        self.assertEqual((row.phrase_ar, row.provider), ("أغلق البوابة", "GOOGLE"))
+
+    def test_a_cached_arabic_row_is_served_without_calling_the_provider(self):
+        IndicatorPhraseTranslation.objects.create(phrase_en="lock the gate", phrase_ar="أغلق البوابة", provider="GOOGLE")
+        with patch.object(TranslationService, "translate") as translate:
+            self.assertEqual(TranslationService.translate_indicator_phrase("lock the gate"), "أغلق البوابة")
+        translate.assert_not_called()
+
+
 class EvaluationInputBuilderLanguageNormalizationTests(TestCase):
     def _build(self, *, mentioned_steps, missing_steps, input_language):
         response = SimpleNamespace(

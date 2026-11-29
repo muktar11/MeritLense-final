@@ -1801,7 +1801,8 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
         )
 
     def _assessment(self, candidate, *, tier=InterviewEvaluationTier.FULL, ended_days_ago=1, score=80,
-                    held=False, critical_failures=None, owner=None):
+                    held=False, critical_failures=None, owner=None, readiness="READY", dim_scores=None, gaps=()):
+        dim_scores = dim_scores or {}
         self._seq += 1
         owner = owner or self.user
         rule_set = self.full_rules if tier == InterviewEvaluationTier.FULL else self.screening_rules
@@ -1819,7 +1820,7 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
         )
         evaluation = Evaluation.objects.create(
             session=session, candidate=candidate, evaluation_type=EvaluationType.INTERVIEW,
-            scheduled_date=timezone.now(), duration_minutes=45, created_by=owner, readiness_status="READY",
+            scheduled_date=timezone.now(), duration_minutes=45, created_by=owner, readiness_status=readiness,
             review_status=Evaluation.REVIEW_REQUIRED if held else Evaluation.REVIEW_NOT_REQUIRED,
         )
         SessionEvaluationSummary.objects.create(
@@ -1830,15 +1831,19 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
         EvaluationReport.objects.create(
             evaluation=evaluation, session=session, candidate=candidate,
             report_number=f"RPT-PAGE-{self._seq}", report_status=EvaluationReport.STATUS_ACTIVE,
-            readiness_status="READY", requires_human_review=held,
+            readiness_status=readiness, requires_human_review=held,
             report_payload={
                 "assessment_context": {"competencies_assessed_count": 3, "competencies_required_count": 3},
                 "executive_summary": {"overall_score": score, "overall_score_available": True,
                                       "override_triggered": bool(critical_failures)},
                 "critical_failures": critical_failures or [],
+                "competency_breakdown": [
+                    {"competency_code": code, "competency_name": code, "status": "BELOW_THRESHOLD"} for code in gaps
+                ],
                 "critical_competency_status": [
-                    {"label": DIMENSION_LABELS[dim], "status_label": "Evaluated", "tone": "positive",
-                     "not_applicable": False, "percentage": score}
+                    {"label": DIMENSION_LABELS[dim], "status_label": "Evaluated",
+                     "tone": "neutral" if dim_scores.get(dim, score) is None else "positive",
+                     "not_applicable": False, "percentage": dim_scores.get(dim, score) or 0}
                     for dim in DIMENSION_ORDER
                 ],
             },
@@ -1887,21 +1892,101 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
         self.assertEqual(response.data["evaluation_tier"], "FULL")
         self.assertTrue(response.data["limitations"])
 
-    def test_rejects_mixing_screening_and_full_or_two_attempts_of_one_candidate(self):
+    def test_rejects_mixing_screening_and_full_or_repeating_a_candidate_among_several(self):
         amal = self._candidate("Amal")
         full = self._assessment(amal)
         second = self._assessment(amal, ended_days_ago=3)
+        amal_screening = self._assessment(amal, tier=InterviewEvaluationTier.SCREENING)
         screening = self._assessment(self._candidate("Badr"), tier=InterviewEvaluationTier.SCREENING)
+        chen = self._assessment(self._candidate("Chen"))
 
         mixed = self._get("full", role_code="driver", evaluation_ids=f"{full.public_id},{screening.public_id}")
         self.assertEqual(mixed.status_code, 400)
         self.assertEqual(mixed.data["code"], "INCOMPATIBLE_SELECTION")
 
-        same_candidate = self._get("full", role_code="driver", evaluation_ids=f"{full.public_id},{second.public_id}")
-        self.assertEqual(same_candidate.status_code, 400)
+        # Two attempts of one candidate are a Before & After comparison,
+        # but only of the same assessment type and never among others.
+        same_type_mixed = self._get(
+            "full", role_code="driver", evaluation_ids=f"{full.public_id},{amal_screening.public_id}",
+        )
+        self.assertEqual(same_type_mixed.status_code, 400)
+        repeated = self._get(
+            "full", role_code="driver", evaluation_ids=f"{full.public_id},{second.public_id},{chen.public_id}",
+        )
+        self.assertEqual(repeated.status_code, 400)
 
         pdf = self._get("pdf", role_code="driver", evaluation_ids=f"{full.public_id},{screening.public_id}")
         self.assertEqual(pdf.status_code, 400)
+
+    def test_two_attempts_of_one_candidate_give_a_before_and_after_comparison(self):
+        amal = self._candidate("Amal")
+        original = self._assessment(
+            amal, ended_days_ago=40, score=50, readiness="NOT_READY",
+            dim_scores={"SAFETY": 35, "PRACTICAL_TASKS": 60, "BEHAVIORAL": None}, gaps=("safety_awareness",),
+        )
+        reassessment = self._assessment(
+            amal, ended_days_ago=5, score=75, readiness="PARTIALLY_READY",
+            dim_scores={"SAFETY": 80, "PRACTICAL_TASKS": 55, "BEHAVIORAL": 70}, gaps=("practical_tasks",),
+        )
+        badr = self._assessment(self._candidate("Badr"))
+
+        # Picked newest first - still ordered by the actual assessment dates.
+        ids = f"{reassessment.public_id},{original.public_id}"
+        response = self._get("full", role_code="driver", evaluation_ids=ids)
+        self.assertEqual(response.status_code, 200)
+        before_after = response.data["before_after"]
+        self.assertEqual(before_after["title"], "Before & After Assessment Comparison")
+        self.assertEqual(
+            before_after["note"],
+            "Improvement is reported only when supported by actual reassessment results. A training "
+            "recommendation alone does not indicate that improvement has occurred.",
+        )
+        self.assertEqual(before_after["original"]["evaluation_id"], str(original.public_id))
+        self.assertEqual(before_after["reassessment"]["evaluation_id"], str(reassessment.public_id))
+        self.assertEqual(before_after["days_between"], 35)
+        rows = {row["dimension_key"]: row for row in before_after["competencies"]}
+        safety, practical, behavioral = rows["SAFETY"], rows["PRACTICAL_TASKS"], rows["BEHAVIORAL"]
+        self.assertEqual((safety["before"], safety["after"], safety["change"]), (35.0, 80.0, 45.0))
+        self.assertEqual(safety["direction"], "IMPROVED")
+        self.assertTrue(safety["gap_before"])
+        self.assertFalse(safety["gap_after"])
+        self.assertEqual((practical["change"], practical["direction"]), (-5.0, "DECLINED"))
+        self.assertTrue(practical["gap_after"])
+        # Not assessed in the original: no change figure is invented.
+        self.assertEqual((behavioral["before"], behavioral["change"]), (None, None))
+        self.assertEqual(behavioral["direction"], "NOT_COMPARABLE")
+        self.assertEqual(before_after["remaining_gaps"], [practical["label"]])
+        # Every remaining gap carries a Training Priority (no recorded risk
+        # level in this fixture, so the plan's Medium default applies).
+        self.assertEqual((practical["gap_priority"], practical["gap_priority_display"]), ("Medium", "Medium"))
+        self.assertIsNone(safety["gap_priority"])
+        self.assertEqual(
+            before_after["remaining_gap_details"],
+            [{"label": practical["label"], "priority": "Medium", "priority_display": "Medium"}],
+        )
+        self.assertEqual(before_after["readiness_change"]["before_display"], "Not Ready")
+        self.assertEqual(before_after["readiness_change"]["after_display"], "Partially Ready")
+        self.assertEqual(before_after["readiness_change"]["direction"], "IMPROVED")
+        self.assertEqual(response.data["key_differences"], [])
+        self.assertTrue(any("any training was completed" in item for item in response.data["limitations"]))
+
+        # An ordinary comparison of two candidates carries no Before & After.
+        other = self._get("full", role_code="driver", evaluation_ids=f"{original.public_id},{badr.public_id}")
+        self.assertIsNone(other.data["before_after"])
+
+        arabic = self._get("full", role_code="driver", evaluation_ids=ids, lang="ar").data["before_after"]
+        self.assertEqual(arabic["title"], "مقارنة التقييم قبل التدريب وبعده")
+        self.assertEqual(
+            arabic["note"],
+            "لا يتم الإبلاغ عن التحسّن إلا إذا أكدته نتائج إعادة تقييم فعلية. ولا تعني التوصية بالتدريب بحد ذاتها حدوث أي تحسّن.",
+        )
+        self.assertEqual({row["dimension_key"]: row for row in arabic["competencies"]}["SAFETY"]["direction_display"], "تحسّن")
+        self.assertEqual(arabic["remaining_gap_details"][0]["priority_display"], "متوسطة")
+
+        for lang in ("en", "ar"):
+            pdf = self._get("pdf", role_code="driver", evaluation_ids=ids, lang=lang)
+            self.assertEqual(pdf.status_code, 200)
+            self.assertIn("before-after-comparison.pdf", pdf["Content-Disposition"])
 
     def test_candidate_level_selection_uses_a_shared_type_or_refuses(self):
         amal, badr, chen = self._candidate("Amal"), self._candidate("Badr"), self._candidate("Chen")
@@ -1970,3 +2055,21 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
                                          {"role_code": "driver"}).status_code, 403)
         self.assertEqual(self.client.get("/api/v1/dashboard/admin/candidate-comparison/assessments",
                                          {"role_code": "driver"}).status_code, 403)
+
+
+class GapPriorityTests(TestCase):
+    """Before & After: each recorded gap's Training Priority comes from the
+    report's own Improvement Plan, else the same rule the plan uses."""
+
+    def test_priorities_follow_the_report_plan_and_the_plan_rule(self):
+        from api.dashboard.comparison_services import _gap_priorities
+
+        payload = {
+            "improvement_plan": [{"dimension": "PRACTICAL_TASKS", "priority": "Low"}],
+            "critical_failures": [{"competency_code": "safety_awareness", "competency_name": "Safety Awareness"}],
+            "risk_indicators": {"integrity_risk": {"level": "High"}, "safety_risk": {"level": "Low"}},
+        }
+        self.assertEqual(
+            _gap_priorities(payload, {"PRACTICAL_TASKS", "SAFETY", "BEHAVIORAL", "COMMUNICATION"}),
+            {"PRACTICAL_TASKS": "Low", "SAFETY": "High", "BEHAVIORAL": "High", "COMMUNICATION": "Medium"},
+        )

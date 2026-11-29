@@ -1,10 +1,12 @@
 import copy
 import hashlib
+import re
 import shutil
 import tempfile
 import zipfile
 from io import BytesIO
 from unittest import mock
+from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError
@@ -1852,4 +1854,379 @@ class EvaluatorReportViewerLanguageTests(ReportViewerLanguageTests):
         # Task execution was rated 55: its improvement item is in Arabic.
         plan = {item["competency"]: item for item in payload["improvement_plan"]}
         self.assertIn("تنفيذ المهام العملية", plan)
-        self.assertEqual(plan["تنفيذ المهام العملية"]["recommended_action"], "تدريب مركّز")
+        item = plan["تنفيذ المهام العملية"]
+        from api.reports import training_recommendations as training
+
+        expected_area = training.training_area("PRACTICAL_TASKS", self.session.role_code, "ar")
+        self.assertEqual(item["training_area"], expected_area)
+        self.assertEqual(item["recommended_action"], expected_area)
+        self.assertEqual(item["finding"], "قيّم المقيّم تنفيذ المهام العملية بدرجة 55/100.")
+        self.assertIn("إعادة تقييم", item["reassessment"])
+        self.assertEqual(item["status"], "RECOMMENDED")
+        self.assertTrue(payload["improvement_plan_note"])
+
+
+class ImprovementPlanTrainingRecommendationTests(TestCase):
+    """Improvement Plan spec (28 Nov 2026), section 12 test cases: one card
+    per confirmed gap, built only from the recorded assessment output, with
+    the approved wording - and never a claim that training was completed."""
+
+    STANDARD_EN = ": The candidate's assessment result was below the level expected for this role."
+    CRITICAL_EN = ": A critical requirement was not met in this assessment."
+
+    def _risks(self, **levels):
+        risks = {"note": "n"}
+        for key in ("safety_risk", "hygiene_risk", "communication_risk", "practical_tasks_risk", "integrity_risk"):
+            risks[key] = {"level": levels.get(key, "Low"), "evidence": [], "risk_score": 20, "risk_score_display": "20"}
+        return risks
+
+    def _row(self, code, name, status="PASS", score_display="8/10 (80.0%)", percentage=80.0):
+        return {"competency_code": code, "competency_name": name, "status": status,
+                "assessment_status": status, "score_display": score_display, "percentage": percentage}
+
+    def _breakdown(self, safety="BELOW_THRESHOLD"):
+        return [
+            self._row("safety_awareness", "Safety Awareness", safety, "7/20 (35.0%)", 35.0),
+            self._row("communication", "Communication"),
+            self._row("practical_tasks", "Practical Tasks"),
+            self._row("behavior_integrity", "Behavior Integrity"),
+        ]
+
+    def _evidence(self, **extra):
+        item = {"competency_code": "safety_awareness", "competency_name": "Safety Awareness", "question_order": 4,
+                "missing_indicators": ["keep child away from pool"], "critical_failure": False,
+                "critical_indicators_detected": []}
+        item.update(extra)
+        return [item]
+
+    def _plan(self, *, role_code="child_caregiver", language="en", readiness="PARTIALLY_READY", breakdown=None,
+              risks=None, critical_failures=(), evidence=None):
+        if risks is None:
+            risks = self._risks(safety_risk="High")
+            risks["safety_risk"].update({"risk_score": 65, "risk_score_display": "65"})
+        return EvaluationReportService._build_improvement_plan(
+            readiness_indicator={"code": readiness},
+            competency_breakdown=self._breakdown() if breakdown is None else breakdown,
+            risk_indicators=risks,
+            critical_failures=list(critical_failures),
+            language=language,
+            role_code=role_code,
+            response_evidence_summary=self._evidence() if evidence is None else evidence,
+        )
+
+    # Case 1 - confirmed standard gap with evidence and a relevant recommendation.
+    def test_standard_gap_card_follows_the_approved_structure(self):
+        (card,) = self._plan()
+        self.assertTrue(card["gap"].endswith(self.STANDARD_EN))
+        self.assertFalse(card["critical"])
+        self.assertEqual(card["result"], "7/20 (35.0%)")
+        self.assertEqual(card["risk_score_display"], "65/100")
+        self.assertEqual(card["risk_level_display"], "High")
+        self.assertEqual(card["priority_display"], "High")
+        self.assertEqual(
+            card["evidence"],
+            ['Question 4: the answer did not include these expected points: "keep child away from pool".'],
+        )
+        self.assertEqual(
+            card["training_area"],
+            "Specialized child-safety training (supervision, home hazards and first aid for children)",
+        )
+        self.assertEqual(
+            card["rationale"],
+            'This recommendation addresses the identified gap: the candidate\'s answers did not include '
+            '"keep child away from pool". The recommended training focuses on the child-safety skills '
+            "(supervision, home hazards and first aid for children) required for this role.",
+        )
+        self.assertTrue(card["reassessment"].startswith("Reassess "))
+        self.assertTrue(card["reassessment"].endswith(
+            "after the recommended training is completed, to measure any actual improvement."
+        ))
+        self.assertEqual(card["status_display"], "Recommended – Not Yet Completed")
+
+    # Case 2 - critical failure: critical wording, its evidence, risk level, High priority.
+    def test_critical_failure_card(self):
+        risks = self._risks(safety_risk="High")
+        risks["safety_risk"].update({"risk_score": 10, "risk_score_display": "10"})
+        (card,) = self._plan(
+            breakdown=self._breakdown(safety="PASS"),
+            risks=risks,
+            critical_failures=[{"competency_code": "safety_awareness", "competency_name": "Safety Awareness"}],
+            evidence=self._evidence(critical_failure=True, critical_indicators_detected=["leaves child alone"],
+                                    missing_indicators=[]),
+        )
+        self.assertTrue(card["critical"])
+        self.assertTrue(card["gap"].endswith(self.CRITICAL_EN))
+        self.assertEqual(card["priority"], "High")
+        self.assertEqual(card["risk_level_display"], "High")
+        self.assertEqual(card["risk_score_display"], "10/100")
+        self.assertEqual(
+            card["evidence"], ['Question 4: the answer included a critical failure point: "leaves child alone".'],
+        )
+        self.assertIn('critical failure point ("leaves child alone")', card["rationale"])
+
+    def test_critical_hits_are_read_from_the_scoring_explanation(self):
+        self.assertEqual(
+            EvaluationReportService._critical_hits_from_explanation(
+                "Matched indicators: a. Critical failure indicators detected: leaves child alone, ignores fire. "
+                "Human review is still required for this response."
+            ),
+            ["leaves child alone", "ignores fire"],
+        )
+
+    def _limits(self, breakdown, risks, role_code="child_caregiver", critical_failures=(), language="en"):
+        return EvaluationReportService._build_improvement_evidence_limits(
+            competency_breakdown=breakdown, risk_indicators=risks,
+            critical_failures=list(critical_failures), role_code=role_code, language=language,
+        )
+
+    # Cases 3 and 4 - insufficient evidence / not assessed: no recommendation.
+    def test_insufficient_evidence_and_not_assessed_are_not_gaps(self):
+        breakdown = [self._row("safety_awareness", "Safety Awareness", "INSUFFICIENT_EVIDENCE", "Insufficient Evidence")]
+        risks = self._risks()
+        for key in ("safety_risk", "practical_tasks_risk", "hygiene_risk"):
+            risks[key]["level"] = "Not Assessed"
+        plan = self._plan(readiness="INCOMPLETE", breakdown=breakdown, risks=risks, evidence=[])
+        self.assertEqual(plan, [])
+        limits = {item["dimension"]: item for item in self._limits(breakdown, risks)}
+        # Hygiene is not required for child_caregiver, so it is not listed.
+        self.assertEqual(set(limits), {"SAFETY", "PRACTICAL_TASKS"})
+        self.assertEqual(limits["SAFETY"]["status_display"], "Insufficient Evidence")
+        self.assertTrue(limits["SAFETY"]["explanation"].startswith(
+            "This assessment did not provide enough completed evidence to determine the candidate's level in "
+        ))
+        self.assertEqual(limits["PRACTICAL_TASKS"]["status_display"], "Not Assessed")
+        self.assertTrue(limits["PRACTICAL_TASKS"]["explanation"].endswith(
+            "was not assessed in this assessment, although it is required for this role."
+        ))
+        self.assertEqual(
+            limits["PRACTICAL_TASKS"]["next_step"],
+            "Complete the assessment of this competency before deciding whether training is needed.",
+        )
+        for item in limits.values():
+            self.assertNotIn("training_area", item)
+        self.assertTrue(training_limits_note("en").endswith("so no training is recommended at this stage."))
+
+    # Case 5 - inconclusive evidence that needs human review.
+    def test_low_interpretation_confidence_alone_is_evidence_not_conclusive(self):
+        breakdown = [self._row("communication", "Communication", "PASS", "17/20 (85.0%)", 85.0)]
+        risks = self._risks(communication_risk="Medium")
+        self.assertEqual(self._plan(breakdown=breakdown, risks=risks, evidence=[]), [])
+        (limit,) = self._limits(breakdown, risks)
+        self.assertEqual(limit["status_display"], "Evidence Not Conclusive")
+        self.assertEqual(
+            limit["next_step"], "Have a person review the answers for this competency before deciding on training.",
+        )
+
+    def test_communication_below_threshold_stays_a_gap(self):
+        breakdown = [self._row("communication", "Communication", "BELOW_THRESHOLD", "10/20 (50.0%)", 50.0)]
+        risks = self._risks(communication_risk="Medium")
+        plan = self._plan(breakdown=breakdown, risks=risks, evidence=[])
+        self.assertEqual([item["dimension"] for item in plan], ["COMMUNICATION"])
+        self.assertEqual(self._limits(breakdown, risks), [])
+
+    # Case 6 - role-specific wording, and General only as a fallback.
+    def test_role_group_wording_and_general_fallback(self):
+        breakdown = [self._row("behavior_integrity", "Behavior Integrity", "BELOW_THRESHOLD", "5/20 (25.0%)", 25.0)]
+        risks = self._risks(integrity_risk="High")
+        evidence = [{"competency_code": "behavior_integrity", "question_order": 7, "missing_indicators": ["reports to supervisor"]}]
+        (security,) = self._plan(role_code="security_guard", breakdown=breakdown, risks=risks, evidence=evidence)
+        self.assertEqual(security["training_area"], "Integrity and professional conduct training for security staff")
+        # General applies only where a group has no wording (driver: no Hygiene wording).
+        from api.reports import training_recommendations as training
+
+        self.assertEqual(training.training_area("HYGIENE", "driver"), "Hygiene and cleanliness standards training")
+
+    # Final adjustment 3 (29 Nov 2026): Household has its own Behavioral wording.
+    def test_household_behavioral_wording_is_specific_to_domestic_workers(self):
+        breakdown = [self._row("behavior_integrity", "Behavior Integrity", "BELOW_THRESHOLD", "5/20 (25.0%)", 25.0)]
+        risks = self._risks(integrity_risk="High")
+        evidence = [{"competency_code": "behavior_integrity", "question_order": 7, "missing_indicators": ["reports to supervisor"]}]
+        (card,) = self._plan(role_code="domestic_worker", breakdown=breakdown, risks=risks, evidence=evidence)
+        self.assertEqual(
+            card["training_area"],
+            "Professional conduct training for domestic workers (honesty and trustworthiness, respect for the "
+            "family's privacy and property, and following household rules and instructions)",
+        )
+        self.assertIn("the professional conduct standards for domestic workers", card["rationale"])
+        with patch(
+            "api.translation.services.TranslationService.translate_indicator_phrase",
+            side_effect=lambda phrase: {"reports to supervisor": "إبلاغ صاحب العمل"}.get(phrase, phrase),
+        ):
+            (card_ar,) = self._plan(
+                role_code="domestic_worker", breakdown=breakdown, risks=risks, evidence=evidence, language="ar",
+            )
+        self.assertTrue(card_ar["training_area"].startswith("تدريب على السلوك المهني للعاملة المنزلية"))
+        self.assertIn("معايير السلوك المهني للعاملة المنزلية", card_ar["rationale"])
+        for key in ("training_area", "rationale", "evidence", "gap"):
+            self.assertIsNone(re.search(r"[A-Za-z]", str(card_ar[key])), key)
+
+    # Final adjustment 2: approved Arabic role term.
+    def test_domestic_worker_arabic_role_name(self):
+        from api.evaluations.certificate_services import ROLE_NAME_AR
+
+        self.assertEqual(ROLE_NAME_AR["domestic_worker"], "عاملة منزلية")
+
+    # Final adjustment 1: every confirmed gap shows High, Medium or Low priority.
+    def test_every_confirmed_gap_has_a_training_priority(self):
+        from api.reports import training_recommendations as training
+
+        for level, expected in (("High", "High"), ("Medium", "Medium"), ("Low", "Low"), ("", "Medium"),
+                                ("Not Assessed", "Medium")):
+            breakdown = [self._row("practical_tasks", "Practical Tasks", "BELOW_THRESHOLD", "9/20 (45.0%)", 45.0)]
+            risks = self._risks(practical_tasks_risk=level)
+            (card,) = self._plan(breakdown=breakdown, risks=risks, evidence=[])
+            self.assertFalse(card["critical"])
+            self.assertEqual(card["priority"], expected, level)
+            self.assertEqual(card["priority_display"], expected)
+            (card_ar,) = self._plan(breakdown=breakdown, risks=risks, evidence=[], language="ar")
+            self.assertEqual(card_ar["priority_display"], training.priority_display(expected, "ar"))
+        self.assertEqual(training.training_priority(critical=True, risk_level="Low"), "High")
+
+    def test_low_priority_card_renders_a_priority_label(self):
+        from django.template.loader import render_to_string
+
+        breakdown = [self._row("practical_tasks", "Practical Tasks", "BELOW_THRESHOLD", "9/20 (45.0%)", 45.0)]
+        for language, template, label in (
+            ("en", "reports/_improvement_plan_card.html", "Low Priority"),
+            ("ar", "reports/_improvement_plan_card_ar.html", "أولوية منخفضة"),
+        ):
+            (card,) = self._plan(breakdown=breakdown, risks=self._risks(practical_tasks_risk="Low"), evidence=[],
+                                 language=language)
+            html = render_to_string(template, {"item": card})
+            self.assertIn(label, html)
+            self.assertNotIn("&#10003;", html)
+
+    # Final adjustment 2: an Arabic report never falls back to English
+    # evidence when the translation service cannot translate a phrase.
+    def test_arabic_evidence_never_falls_back_to_english(self):
+        with patch(
+            "api.translation.services.TranslationService.translate_indicator_phrase",
+            side_effect=lambda phrase: phrase,  # translation unavailable
+        ):
+            (card,) = self._plan(language="ar")
+            critical_risks = self._risks(safety_risk="High")
+            (critical,) = self._plan(
+                language="ar", breakdown=self._breakdown(safety="PASS"), risks=critical_risks,
+                critical_failures=[{"competency_code": "safety_awareness", "competency_name": "Safety Awareness"}],
+                evidence=self._evidence(critical_failure=True, critical_indicators_detected=["leaves child alone"]),
+            )
+            finding = EvaluationReportService._employer_evidence_finding(
+                {"missing_indicators": ["keep child away from pool"], "matched_indicators": ["checks the gate"]},
+                language="ar",
+            )
+            explanation_only = EvaluationReportService._employer_evidence_finding(
+                {"explanation": "مؤشرات إخفاق حرج مرصودة: leaves child alone."}, language="ar",
+            )
+        self.assertEqual(card["evidence"], ["السؤال 4: لم تتضمن الإجابة بعض النقاط المتوقعة."])
+        self.assertEqual(
+            critical["evidence"],
+            ["السؤال 4: لم يُستوفَ متطلب أساسي في هذه الإجابة.", "السؤال 4: لم تتضمن الإجابة بعض النقاط المتوقعة."],
+        )
+        for item in (card, critical):
+            for key in ("gap", "rationale", "evidence", "training_area", "reassessment"):
+                self.assertIsNone(re.search(r"[A-Za-z]", str(item[key])), key)
+        self.assertIsNone(re.search(r"[A-Za-z]", finding))
+        self.assertIsNone(re.search(r"[A-Za-z]", explanation_only))
+
+    def test_partially_translated_evidence_keeps_only_arabic(self):
+        with patch(
+            "api.translation.services.TranslationService.translate_indicator_phrase",
+            side_effect=lambda phrase: {"keep child away from pool": "إبعاد الطفل عن المسبح"}.get(phrase, phrase),
+        ):
+            (card,) = self._plan(language="ar", evidence=self._evidence(
+                missing_indicators=["keep child away from pool", "lock the gate"],
+            ))
+        self.assertEqual(
+            card["evidence"], ["السؤال 4: لم تتضمن الإجابة النقاط المتوقعة التالية: «إبعاد الطفل عن المسبح» وغيرها."],
+        )
+
+    def test_no_card_for_a_competency_the_role_does_not_require(self):
+        breakdown = [self._row("hygiene", "Hygiene", "BELOW_THRESHOLD", "3/10 (30.0%)", 30.0)]
+        risks = self._risks(hygiene_risk="High")
+        self.assertEqual(self._plan(role_code="child_caregiver", breakdown=breakdown, risks=risks, evidence=[]), [])
+        self.assertEqual(len(self._plan(role_code="restaurant_staff", breakdown=breakdown, risks=risks, evidence=[])), 1)
+
+    def test_all_21_roles_map_to_the_11_role_groups(self):
+        from api.evaluations.certificate_services import REQUIRED_DIMENSIONS_BY_ROLE
+        from api.reports import training_recommendations as training
+
+        self.assertEqual(set(training.ROLE_GROUPS), set(REQUIRED_DIMENSIONS_BY_ROLE))
+        self.assertEqual(len(training.ROLE_GROUPS), 21)
+        self.assertEqual(len(set(training.ROLE_GROUPS.values())), 11)
+        self.assertEqual(set(training.ROLE_GROUP_TRAINING_AREAS), set(training.ROLE_GROUPS.values()))
+        self.assertEqual(set(training.ROLE_GROUP_TRAINING_FOCUS), set(training.ROLE_GROUPS.values()))
+        for group, areas in training.ROLE_GROUP_TRAINING_AREAS.items():
+            self.assertEqual(set(areas), set(training.ROLE_GROUP_TRAINING_FOCUS[group]), group)
+        for role_code in REQUIRED_DIMENSIONS_BY_ROLE:
+            for dimension in training.DEFAULT_TRAINING_AREAS:
+                for language in ("en", "ar"):
+                    self.assertTrue(training.training_area(dimension, role_code, language))
+                    self.assertTrue(training.training_focus(dimension, role_code, language))
+
+    # Case 7 - Arabic: every fixed and dynamic line is Arabic.
+    def test_arabic_card(self):
+        with patch(
+            "api.translation.services.TranslationService.translate_indicator_phrase",
+            side_effect=lambda phrase: {"keep child away from pool": "إبعاد الطفل عن المسبح"}.get(phrase, phrase),
+        ):
+            (card,) = self._plan(language="ar")
+        self.assertTrue(card["gap"].endswith(": جاءت نتيجة تقييم المرشح دون المستوى المتوقع لهذه الوظيفة."))
+        self.assertEqual(card["evidence"], ["السؤال 4: لم تتضمن الإجابة النقاط المتوقعة التالية: «إبعاد الطفل عن المسبح»."])
+        self.assertEqual(card["risk_level_display"], "مرتفع")
+        self.assertEqual(card["priority_display"], "مرتفعة")
+        self.assertEqual(
+            card["training_area"],
+            "تدريب متخصص على سلامة الأطفال (الإشراف، ومخاطر المنزل، والإسعافات الأولية للأطفال)",
+        )
+        self.assertTrue(card["rationale"].startswith("تهدف هذه التوصية إلى معالجة الفجوة المحددة، وهي: "))
+        self.assertTrue(card["reassessment"].startswith("إعادة تقييم "))
+        self.assertEqual(card["status_display"], "موصى به – لم يُنفَّذ بعد")
+        for key in ("gap", "rationale", "reassessment", "status_display", "training_area", "risk_level_display",
+                    "priority_display", "evidence"):
+            self.assertIsNone(re.search(r"[A-Za-z]", str(card[key])), key)
+
+    # Case 8 - healthcare and care roles carry the safeguard notice.
+    def test_care_notice_only_for_care_role_groups(self):
+        from api.reports import training_recommendations as training
+
+        for role_code in ("child_caregiver", "elderly_caregiver", "special_needs_caregiver", "nursing_assistant"):
+            self.assertTrue(training.care_notice(role_code, "en").startswith(
+                "These recommendations identify suggested development areas only."
+            ))
+            self.assertTrue(training.care_notice(role_code, "ar"))
+        for role_code in ("driver", "security_guard", "farm_worker"):
+            self.assertEqual(training.care_notice(role_code, "en"), "")
+        medication = training.training_area("PRACTICAL_TASKS", "elderly_medical_support", "en")
+        self.assertIn("supporting medication routines in accordance with care plans", medication)
+
+    # Case 10 - no confirmed gap: no recommendations at all.
+    def test_no_confirmed_gap_means_no_recommendations(self):
+        breakdown = self._breakdown(safety="PASS")
+        risks = self._risks(safety_risk="Medium")  # risk level alone is not a confirmed gap
+        self.assertEqual(self._plan(breakdown=breakdown, risks=risks, evidence=[]), [])
+        self.assertEqual(self._plan(readiness="READY"), [])
+
+    def test_no_wording_claims_training_completed_or_skills_improved(self):
+        for language in ("en", "ar"):
+            for item in self._plan(language=language):
+                text = " ".join(str(value) for value in item.values()).lower()
+                for phrase in ("has completed", "completed training", "has improved", "now ready", "certified"):
+                    self.assertNotIn(phrase, text)
+        self.assertEqual(
+            training_note("en"),
+            "These recommendations are based only on the results of this assessment. They do not mean that any "
+            "training has been completed or that the candidate's skills have changed. Any improvement can only "
+            "be confirmed through a new assessment after training.",
+        )
+
+
+def training_note(language):
+    from api.reports import training_recommendations as training
+
+    return training.plan_note(language)
+
+
+def training_limits_note(language):
+    from api.reports import training_recommendations as training
+
+    return training.evidence_limits_note(language)

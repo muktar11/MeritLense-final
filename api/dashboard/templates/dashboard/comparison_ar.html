@@ -7,7 +7,7 @@
     size: A4;
     margin: 0 0 16mm 0;
     @bottom-center {
-      content: "MeritLense \2014 \0645\0642\0627\0631\0646\0629 \0627\0644\0645\0631\0634\062d\064a\0646 \00B7 \0635\0641\062d\0629 " counter(page) " \0645\0646 " counter(pages);
+      content: "MeritLense \2014 {% if before_after %}مقارنة التقييم قبل التدريب وبعده{% else %}\0645\0642\0627\0631\0646\0629 \0627\0644\0645\0631\0634\062d\064a\0646{% endif %} \00B7 \0635\0641\062d\0629 " counter(page) " \0645\0646 " counter(pages);
       font-size: 7pt; color: #8a97ad;
     }
   }
@@ -97,7 +97,7 @@
         </div>
       </div>
       <div class="header-cell title-cell">
-        <div class="title">مقارنة المرشحين</div>
+        <div class="title">{% if before_after %}{{ before_after.title }}{% else %}مقارنة المرشحين{% endif %}</div>
         <div class="subtitle">الدور الوظيفي: {{ role_name }}</div>
       </div>
     </div>
@@ -106,7 +106,7 @@
     <div class="summary-row">
       {% for entry in entries %}
       <div class="summary-card">
-        <div class="summary-name">{{ entry.candidate_name }}</div>
+        <div class="summary-name">{% if before_after %}{% if forloop.first %}التقييم الأصلي{% else %}إعادة التقييم{% endif %}: {% endif %}{{ entry.candidate_name }}</div>
         <div class="meta-line">{{ entry.evaluation_tier_display }} &middot; <span class="ltr-isolate">{{ entry.assessment_date }}</span></div>
         <div class="summary-line">الدرجة الإجمالية</div>
         <div class="score-big">{% if entry.overall_score is not None %}<span class="ltr-isolate">{{ entry.overall_score|floatformat:0 }}%</span>{% elif entry.score_withheld %}<span class="meta-line">محجوبة حتى اكتمال المراجعة البشرية</span>{% else %}&mdash;{% endif %}</div>
@@ -126,6 +126,37 @@
       {% endfor %}
     </div>
 
+    {% if before_after %}
+    <div class="section-title">{{ before_after.title }}</div>
+    <div class="summary-line">تاريخ التقييم الأصلي: <b class="ltr-isolate">{{ before_after.original.assessment_date }}</b> &middot; تاريخ إعادة التقييم: <b class="ltr-isolate">{{ before_after.reassessment.assessment_date }}</b> (بعد <span class="ltr-isolate">{{ before_after.days_between }}</span> يومًا)</div>
+    <table class="comp">
+      <thead>
+        <tr>
+          <th>الكفاءة</th>
+          <th class="num">قبل</th>
+          <th class="num">بعد</th>
+          <th class="num">التغيّر</th>
+          <th>النتيجة</th>
+          <th>فجوة متبقية</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in before_after.competencies %}
+        <tr>
+          <td>{{ row.label }}</td>
+          <td class="num">{% if row.before is not None %}<span class="ltr-isolate">{{ row.before|floatformat:0 }}%</span>{% else %}&mdash;{% endif %}</td>
+          <td class="num">{% if row.after is not None %}<span class="ltr-isolate">{{ row.after|floatformat:0 }}%</span>{% else %}&mdash;{% endif %}</td>
+          <td class="num">{% if row.change is not None %}<span class="ltr-isolate">{% if row.change > 0 %}+{% endif %}{{ row.change|floatformat:0 }}</span> نقطة{% else %}&mdash;{% endif %}</td>
+          <td>{{ row.direction_display }}</td>
+          <td>{% if row.gap_after %}نعم &middot; أولوية {{ row.gap_priority_display }}{% elif row.after is not None %}لا{% else %}&mdash;{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="summary-line" style="margin-top:2mm;">فجوات الكفاءة المتبقية: <b>{% if before_after.remaining_gap_details %}{% for gap in before_after.remaining_gap_details %}{{ gap.label }} (أولوية {{ gap.priority_display }}){% if not forloop.last %}، {% endif %}{% endfor %}{% else %}لا توجد فجوات مسجلة في إعادة التقييم{% endif %}</b></div>
+    <div class="summary-line">الجاهزية العامة: <b>{{ before_after.readiness_change.before_display }} &larr; {{ before_after.readiness_change.after_display }}</b> ({{ before_after.readiness_change.direction_display }})</div>
+    <div class="disclaimer" style="margin-top:3mm;">{{ before_after.note }}</div>
+    {% else %}
     <div class="section-title">مقارنة الكفاءات</div>
     <table class="comp">
       <thead>
@@ -153,6 +184,7 @@
         {% endfor %}
       </tbody>
     </table>
+    {% endif %}
 
     {% if key_differences %}
     <div class="section-title">أبرز الفروقات</div>

@@ -1,0 +1,33 @@
+{% comment %}Arabic Improvement Plan card - field order per the Improvement Plan spec (28 Nov 2026), section 2. Older stored reports only carry competency/gap/recommended_action/priority, so every newer field is optional.{% endcomment %}
+<div class="plan-card">
+  <div class="plan-head">
+    <div class="plan-title">الكفاءة: {{ item.competency }}</div>
+    {% if item.priority == "High" %}
+      <span class="tone-pill tone-danger"><span class="status-dot">!</span>أولوية مرتفعة</span>
+    {% elif item.priority == "Medium" %}
+      <span class="tone-pill tone-warn"><span class="status-dot">!</span>أولوية متوسطة</span>
+    {% else %}
+      <span class="tone-pill tone-good"><span class="status-dot">!</span>أولوية منخفضة</span>
+    {% endif %}
+  </div>
+  <div class="plan-copy"><strong>الفجوة المحددة:</strong> {{ item.gap }}</div>
+  {% if item.result or item.risk_score_display %}
+    <div class="plan-copy"><strong>نتيجة التقييم:</strong></div>
+    <ul class="plan-list">
+      {% if item.result %}<li>نتيجة الكفاءة: <span class="plan-ltr" dir="ltr">{{ item.result }}</span></li>{% endif %}
+      {% if item.risk_score_display %}<li>درجة مؤشر المخاطر: <span class="plan-ltr" dir="ltr">{{ item.risk_score_display }}</span></li>{% endif %}
+    </ul>
+  {% endif %}
+  {% if item.evidence %}
+    <div class="plan-copy"><strong>دليل التقييم:</strong></div>
+    <ul class="plan-list">{% for line in item.evidence %}<li>{{ line }}</li>{% endfor %}</ul>
+  {% elif item.finding %}
+    <div class="plan-copy"><strong>دليل التقييم:</strong> {{ item.finding }}</div>
+  {% endif %}
+  {% if item.risk_level_display %}<div class="plan-copy"><strong>مستوى المخاطر:</strong> {{ item.risk_level_display }}</div>{% endif %}
+  <div class="plan-copy"><strong>أولوية التدريب:</strong> {% if item.priority_display %}{{ item.priority_display }}{% elif item.priority == "High" %}مرتفعة{% elif item.priority == "Medium" %}متوسطة{% else %}منخفضة{% endif %}</div>
+  <div class="plan-copy"><strong>مجال التدريب الموصى به:</strong> {% firstof item.training_area item.recommended_action %}</div>
+  {% if item.rationale %}<div class="plan-copy"><strong>لماذا هذا التدريب؟</strong> {{ item.rationale }}</div>{% endif %}
+  {% if item.reassessment %}<div class="plan-copy"><strong>إعادة التقييم المقترحة:</strong> {{ item.reassessment }}</div>{% endif %}
+  {% if item.status_display %}<div class="plan-copy"><strong>حالة التوصية:</strong> {{ item.status_display }}</div>{% endif %}
+</div>

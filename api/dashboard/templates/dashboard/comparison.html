@@ -7,7 +7,7 @@
     size: A4;
     margin: 0 0 16mm 0;
     @bottom-center {
-      content: "MeritLense \2014 Candidate Comparison \00B7 Page " counter(page) " of " counter(pages);
+      content: "MeritLense \2014 {% if before_after %}Before & After Assessment Comparison{% else %}Candidate Comparison{% endif %} \00B7 Page " counter(page) " of " counter(pages);
       font-size: 7pt; color: #8a97ad;
     }
   }
@@ -80,7 +80,7 @@
         </div>
       </div>
       <div class="header-cell title-cell">
-        <div class="title">Candidate Comparison</div>
+        <div class="title">{% if before_after %}{{ before_after.title }}{% else %}Candidate Comparison{% endif %}</div>
         <div class="subtitle">Role Profile: {{ role_name }}</div>
       </div>
     </div>
@@ -89,7 +89,7 @@
     <div class="summary-row">
       {% for entry in entries %}
       <div class="summary-card">
-        <div class="summary-name">{{ entry.candidate_name }}</div>
+        <div class="summary-name">{% if before_after %}{% if forloop.first %}Original assessment{% else %}Reassessment{% endif %}: {% endif %}{{ entry.candidate_name }}</div>
         <div class="meta-line">{{ entry.evaluation_tier_display }} &middot; {{ entry.assessment_date }}</div>
         <div class="summary-line">Overall Score</div>
         <div class="score-big">{% if entry.overall_score is not None %}{{ entry.overall_score|floatformat:0 }}%{% elif entry.score_withheld %}<span class="meta-line">Withheld pending human review</span>{% else %}&mdash;{% endif %}</div>
@@ -109,6 +109,37 @@
       {% endfor %}
     </div>
 
+    {% if before_after %}
+    <div class="section-title">{{ before_after.title }}</div>
+    <div class="summary-line">Original assessment date: <b>{{ before_after.original.assessment_date }}</b> &middot; Reassessment date: <b>{{ before_after.reassessment.assessment_date }}</b> ({{ before_after.days_between }} days later)</div>
+    <table class="comp">
+      <thead>
+        <tr>
+          <th>Competency</th>
+          <th class="num">Before</th>
+          <th class="num">After</th>
+          <th class="num">Change</th>
+          <th>Result</th>
+          <th>Remaining Gap</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in before_after.competencies %}
+        <tr>
+          <td>{{ row.label }}</td>
+          <td class="num">{% if row.before is not None %}{{ row.before|floatformat:0 }}%{% else %}&mdash;{% endif %}</td>
+          <td class="num">{% if row.after is not None %}{{ row.after|floatformat:0 }}%{% else %}&mdash;{% endif %}</td>
+          <td class="num">{% if row.change is not None %}{% if row.change > 0 %}+{% endif %}{{ row.change|floatformat:0 }} pts{% else %}&mdash;{% endif %}</td>
+          <td>{{ row.direction_display }}</td>
+          <td>{% if row.gap_after %}Yes &middot; {{ row.gap_priority_display }} priority{% elif row.after is not None %}No{% else %}&mdash;{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="summary-line" style="margin-top:2mm;">Remaining competency gaps: <b>{% if before_after.remaining_gap_details %}{% for gap in before_after.remaining_gap_details %}{{ gap.label }} ({{ gap.priority_display }} priority){% if not forloop.last %}, {% endif %}{% endfor %}{% else %}None recorded in the reassessment{% endif %}</b></div>
+    <div class="summary-line">Overall readiness: <b>{{ before_after.readiness_change.before_display }} &rarr; {{ before_after.readiness_change.after_display }}</b> ({{ before_after.readiness_change.direction_display }})</div>
+    <div class="disclaimer" style="margin-top:3mm;">{{ before_after.note }}</div>
+    {% else %}
     <div class="section-title">Competency Comparison</div>
     <table class="comp">
       <thead>
@@ -136,6 +167,7 @@
         {% endfor %}
       </tbody>
     </table>
+    {% endif %}
 
     {% if key_differences %}
     <div class="section-title">Key Differences</div>

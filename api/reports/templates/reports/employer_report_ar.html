@@ -984,6 +984,8 @@
     }
 
     .plan-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
       padding: 8px 9px;
       border-radius: 14px;
       border: 1px solid #dcebff;
@@ -1007,6 +1009,21 @@
       margin-top: 3px;
       font-size: 6.2px;
       line-height: 1.6;
+      color: #607298;
+    }
+
+    .plan-ltr {
+      display: inline-block;
+      direction: ltr;
+      unicode-bidi: embed;
+    }
+
+    .plan-list {
+      margin: 1px 0 2px;
+      padding: 0 10px 0 0;
+      list-style-position: outside;
+      font-size: 6.2px;
+      line-height: 1.5;
       color: #607298;
     }
 
@@ -1563,10 +1580,10 @@
         <div class="section-heading">
           <div>
             <div class="section-kicker">الصفحة 4</div>
-            <div class="section-title">مؤشرات الخطر + ملخص الأدلة + خطة التحسين</div>
+            <div class="section-title">مؤشرات الخطر + ملخص الأدلة</div>
           </div>
           <div class="section-note">
-            تجمع هذه الصفحة دعم قرار صاحب العمل في مكان واحد: المخاطر المحددة، والأدلة الداعمة، وتوصيات الخطوات العملية التالية.
+            المخاطر المحددة والأدلة الداعمة لها. تستند خطة التحسين في الصفحة التالية إلى هذه النتائج.
           </div>
         </div>
 
@@ -1651,12 +1668,26 @@
           </table>
         </div>
       </div>
+    </div>
 
+    <div class="footer">
+      <strong>{{ report.classification }}</strong> | تقرير {{ report_number }} | v{{ report.report_version }} | {{ report.generated_at|slice:":10" }} | {{ report.legal_disclaimer }}
+    </div>
+  </div>
+
+  <div class="page">
+    <div class="page-body">
       <div class="card section-shell">
+        <div class="section-heading">
+          <div>
+            <div class="section-kicker">الصفحة 5</div>
+            <div class="section-title">خطة التحسين</div>
+          </div>
+        </div>
         <div class="subsection-head">
           <div class="list-card-title">خطة التحسين وتوصية صاحب العمل</div>
           <div class="tiny-copy subsection-note">
-            يحوّل هذا القسم فجوات الجاهزية المحددة إلى إجراءات علاجية عملية وإرشادات لقرار صاحب العمل.
+            دورة الجاهزية: التقييم &larr; تحديد فجوات الكفاءات &larr; التوصية بتدريب موجّه &larr; إعادة التقييم &larr; قياس التحسّن. لكل فجوة كفاءة مؤكدة: نتيجة التقييم، ودليل التقييم، ومستوى المخاطر وأولوية التدريب، ومجال تدريب خاص بالوظيفة وسبب التوصية به.
           </div>
         </div>
 
@@ -1672,46 +1703,40 @@
           </div>
           <div class="plan-grid">
             {% for item in report.improvement_plan %}
-              <div class="plan-card">
-                <div class="plan-head">
-                  <div class="plan-title">{{ item.competency }}</div>
-                  {% if item.priority == "High" %}
-                    <span class="tone-pill tone-danger"><span class="status-dot">!</span>أولوية مرتفعة</span>
-                  {% elif item.priority == "Medium" %}
-                    <span class="tone-pill tone-warn"><span class="status-dot">!</span>أولوية متوسطة</span>
-                  {% else %}
-                    <span class="tone-pill tone-good"><span class="status-dot">&#10003;</span>أولوية منخفضة</span>
-                  {% endif %}
-                </div>
-                <div class="plan-copy"><strong>الفجوة:</strong> {{ item.gap }}</div>
-                <div class="plan-copy"><strong>الإجراء الموصى به:</strong> {{ item.recommended_action }}</div>
-              </div>
+              {% include "reports/_improvement_plan_card_ar.html" %}
             {% endfor %}
           </div>
         {% else %}
           <div class="plan-grid">
             {% for item in report.improvement_plan %}
-              <div class="plan-card">
-                <div class="plan-head">
-                  <div class="plan-title">{{ item.competency }}</div>
-                  {% if item.priority == "High" %}
-                    <span class="tone-pill tone-danger"><span class="status-dot">!</span>أولوية مرتفعة</span>
-                  {% elif item.priority == "Medium" %}
-                    <span class="tone-pill tone-warn"><span class="status-dot">!</span>أولوية متوسطة</span>
-                  {% else %}
-                    <span class="tone-pill tone-good"><span class="status-dot">&#10003;</span>أولوية منخفضة</span>
-                  {% endif %}
-                </div>
-                <div class="plan-copy"><strong>الفجوة:</strong> {{ item.gap }}</div>
-                <div class="plan-copy"><strong>الإجراء الموصى به:</strong> {{ item.recommended_action }}</div>
-              </div>
+              {% include "reports/_improvement_plan_card_ar.html" %}
             {% empty %}
               <div class="plan-card">
-                <div class="empty-copy">لا تتوفر إجراءات تحسين منظَّمة لهذا التقرير.</div>
+                <div class="empty-copy">لم تُحدَّد فجوة كفاءة مؤكدة في هذا التقييم، لذلك لا يُوصى بأي تدريب.</div>
               </div>
             {% endfor %}
           </div>
         {% endif %}
+
+        {% if report.improvement_evidence_limits %}
+          <div class="list-card-title" style="margin-top: 8px;">ليست فجوة مؤكدة – أدلة غير كافية</div>
+          <p class="tiny-copy">{{ report.improvement_evidence_limits_note }}</p>
+          <div class="plan-grid">
+            {% for item in report.improvement_evidence_limits %}
+              <div class="plan-card">
+                <div class="plan-head">
+                  <div class="plan-title">{{ item.competency }}</div>
+                  <span class="tone-pill tone-neutral"><span class="status-dot">-</span>{{ item.status_display }}</span>
+                </div>
+                <div class="plan-copy">{{ item.explanation }}</div>
+                <div class="plan-copy"><strong>الخطوة التالية:</strong> {{ item.next_step }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if report.improvement_plan_note %}<p class="tiny-copy" style="margin-top: 6px;"><strong>ملاحظة:</strong> {{ report.improvement_plan_note }}</p>{% endif %}
+        {% if report.improvement_care_notice %}<p class="tiny-copy" style="margin-top: 4px;"><strong>ملاحظة:</strong> {{ report.improvement_care_notice }}</p>{% endif %}
 
         <div class="summary-grid" style="margin-top: 8px;">
           <div class="card section-shell">

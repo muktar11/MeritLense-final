@@ -976,6 +976,8 @@
     }
 
     .plan-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
       padding: 8px 9px;
       border-radius: 14px;
       border: 1px solid #dcebff;
@@ -997,6 +999,15 @@
 
     .plan-copy {
       margin-top: 3px;
+      font-size: 6.2px;
+      line-height: 1.5;
+      color: #607298;
+    }
+
+    .plan-list {
+      margin: 1px 0 2px;
+      padding: 0 0 0 10px;
+      list-style-position: outside;
       font-size: 6.2px;
       line-height: 1.5;
       color: #607298;
@@ -1551,10 +1562,10 @@
         <div class="section-heading">
           <div>
             <div class="section-kicker">Page 4</div>
-            <div class="section-title">Risk Indicators + Evidence Summary + Improvement Plan</div>
+            <div class="section-title">Risk Indicators + Evidence Summary</div>
           </div>
           <div class="section-note">
-            This page consolidates employer decision support into one place: identified risks, supporting evidence, and practical next-step recommendations.
+            Identified risks and the supporting evidence behind them. The Improvement Plan on the next page builds on these results.
           </div>
         </div>
 
@@ -1635,12 +1646,26 @@
           </table>
         </div>
       </div>
+    </div>
 
+    <div class="footer">
+      <strong>{{ report.classification }}</strong> | Report {{ report_number }} | v{{ report.report_version }} | {{ report.generated_at|slice:":10" }} | {{ report.legal_disclaimer }}
+    </div>
+  </div>
+
+  <div class="page">
+    <div class="page-body">
       <div class="card section-shell">
+        <div class="section-heading">
+          <div>
+            <div class="section-kicker">Page 5</div>
+            <div class="section-title">Improvement Plan</div>
+          </div>
+        </div>
         <div class="subsection-head">
           <div class="list-card-title">Improvement Plan &amp; Employer Recommendation</div>
           <div class="tiny-copy subsection-note">
-            This section turns the identified readiness gaps into practical remediation and employer decision guidance.
+            Readiness Cycle: Assess &rarr; Identify Competency Gaps &rarr; Recommend Targeted Training &rarr; Reassess &rarr; Measure Improvement. For each confirmed competency gap: the assessment result, the supporting assessment evidence, the risk level and training priority, a role-specific training area and why it is recommended.
           </div>
         </div>
 
@@ -1656,46 +1681,40 @@
           </div>
           <div class="plan-grid">
             {% for item in report.improvement_plan %}
-              <div class="plan-card">
-                <div class="plan-head">
-                  <div class="plan-title">{{ item.competency }}</div>
-                  {% if item.priority == "High" %}
-                    <span class="tone-pill tone-danger"><span class="status-dot">!</span>{{ item.priority }} Priority</span>
-                  {% elif item.priority == "Medium" %}
-                    <span class="tone-pill tone-warn"><span class="status-dot">!</span>{{ item.priority }} Priority</span>
-                  {% else %}
-                    <span class="tone-pill tone-good"><span class="status-dot">&#10003;</span>{{ item.priority }} Priority</span>
-                  {% endif %}
-                </div>
-                <div class="plan-copy"><strong>Gap:</strong> {{ item.gap }}</div>
-                <div class="plan-copy"><strong>Recommended Action:</strong> {{ item.recommended_action }}</div>
-              </div>
+              {% include "reports/_improvement_plan_card.html" %}
             {% endfor %}
           </div>
         {% else %}
           <div class="plan-grid">
             {% for item in report.improvement_plan %}
-              <div class="plan-card">
-                <div class="plan-head">
-                  <div class="plan-title">{{ item.competency }}</div>
-                  {% if item.priority == "High" %}
-                    <span class="tone-pill tone-danger"><span class="status-dot">!</span>{{ item.priority }} Priority</span>
-                  {% elif item.priority == "Medium" %}
-                    <span class="tone-pill tone-warn"><span class="status-dot">!</span>{{ item.priority }} Priority</span>
-                  {% else %}
-                    <span class="tone-pill tone-good"><span class="status-dot">&#10003;</span>{{ item.priority }} Priority</span>
-                  {% endif %}
-                </div>
-                <div class="plan-copy"><strong>Gap:</strong> {{ item.gap }}</div>
-                <div class="plan-copy"><strong>Recommended Action:</strong> {{ item.recommended_action }}</div>
-              </div>
+              {% include "reports/_improvement_plan_card.html" %}
             {% empty %}
               <div class="plan-card">
-                <div class="empty-copy">No structured improvement actions were available for this report.</div>
+                <div class="empty-copy">No confirmed competency gap was identified in this assessment, so no training is recommended.</div>
               </div>
             {% endfor %}
           </div>
         {% endif %}
+
+        {% if report.improvement_evidence_limits %}
+          <div class="list-card-title" style="margin-top: 8px;">Not a Confirmed Gap – Insufficient Evidence</div>
+          <p class="tiny-copy">{{ report.improvement_evidence_limits_note }}</p>
+          <div class="plan-grid">
+            {% for item in report.improvement_evidence_limits %}
+              <div class="plan-card">
+                <div class="plan-head">
+                  <div class="plan-title">{{ item.competency }}</div>
+                  <span class="tone-pill tone-neutral"><span class="status-dot">-</span>{{ item.status_display }}</span>
+                </div>
+                <div class="plan-copy">{{ item.explanation }}</div>
+                <div class="plan-copy"><strong>Next Step:</strong> {{ item.next_step }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if report.improvement_plan_note %}<p class="tiny-copy" style="margin-top: 6px;"><strong>Note:</strong> {{ report.improvement_plan_note }}</p>{% endif %}
+        {% if report.improvement_care_notice %}<p class="tiny-copy" style="margin-top: 4px;"><strong>Note:</strong> {{ report.improvement_care_notice }}</p>{% endif %}
 
         <div class="summary-grid" style="margin-top: 8px;">
           <div class="card section-shell">

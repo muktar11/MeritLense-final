@@ -69,11 +69,16 @@
       page-break-after: auto;
     }
 
+    /* Block flow with margins instead of a flex column: under direction:rtl
+       WeasyPrint laid the flex column out with inflated section heights and
+       pushed page 1's last row onto an extra, nearly empty page. */
     .page-body {
       flex: 1 1 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      display: block;
+    }
+
+    .page-body > * + * {
+      margin-top: 6px;
     }
 
     .card,
@@ -430,9 +435,11 @@
       gap: 6px;
     }
 
+    /* No fixed minimum: Arabic line heights already make these cards taller
+       than the English ones, and page 1 must keep to one page when the
+       evaluator-rated report adds its AI reference score card. */
     .metric-card {
-      padding: 8px;
-      min-height: 64px;
+      padding: 6px 8px;
     }
 
     .metric-title {

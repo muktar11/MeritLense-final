@@ -2071,6 +2071,10 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
         pdf = self._get("pdf", role_code="driver", evaluation_ids=f"{rated.public_id},{other.public_id}")
         self.assertEqual(pdf.status_code, 200)
 
+        # The Arabic card names the competency in Arabic.
+        arabic = self._get("full", role_code="driver", evaluation_ids=f"{rated.public_id},{other.public_id}", lang="ar")
+        self.assertEqual(arabic.data["candidates"][0]["critical_indicators"]["high_risk_topics"], ["الوعي بالسلامة"])
+
     def test_other_accounts_assessments_are_never_listed_or_compared(self):
         mine = self._assessment(self._candidate("Amal"))
         other = User.objects.create_user(

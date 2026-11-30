@@ -574,6 +574,24 @@ def _select_summaries_by_candidate(owner_type, owner, role_code, candidate_ids):
     )
 
 
+def _high_risk_topics(payload, failed_topics, language):
+    """Competency labels at High risk without a recorded critical failure,
+    in the viewer's language (the stored payload carries English labels)."""
+    from api.reports.services import EvaluationReportService as reports
+
+    to_ar = dict(zip(reports.CANONICAL_COMPETENCY_DIMENSIONS, reports.CANONICAL_COMPETENCY_DIMENSIONS_AR))
+    topics = []
+    for item in payload.get("critical_competency_status") or []:
+        if item.get("tone") != "danger":
+            continue
+        label = item.get("label") or ""
+        if language == "ar":
+            label = to_ar.get(label, label)
+        if label and label not in failed_topics and label not in topics:
+            topics.append(label)
+    return topics
+
+
 def build_full_comparison(*, owner_type, owner, role_code, language, actor, candidate_ids=None, evaluation_ids=None):
     """Steps 3+4 of Candidate Comparison: Candidate Summary + role-scoped
     Competency Comparison, for 2-4 already-eligible assessments - built
@@ -642,10 +660,7 @@ def build_full_comparison(*, owner_type, owner, role_code, language, actor, cand
                 # Competencies at High risk without a recorded critical
                 # failure (e.g. an evaluator's Safety rating below 40), so
                 # the card never reads "All met" beside a High-risk result.
-                "high_risk_topics": [
-                    item.get("label") for item in (payload.get("critical_competency_status") or [])
-                    if item.get("tone") == "danger" and item.get("label") not in failed_topics
-                ],
+                "high_risk_topics": _high_risk_topics(payload, failed_topics, language),
                 "override_triggered": bool(executive.get("override_triggered")),
             },
             # How the result was produced: an evaluator's ratings or the AI

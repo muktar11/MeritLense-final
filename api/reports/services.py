@@ -482,15 +482,17 @@ class EvaluationReportService:
             'explanation': cls._evaluator_rating_explanation(code, value, language),
         } for code, name, value in dimensions]
         role_code = getattr(session, "role_code", "") or ""
+        note_text = cls._evaluator_note_renderer(language)
         notes = {
-            code: (rating.competency_notes or {}).get(EVALUATOR_NOTE_FIELDS[code], '')
+            code: note_text((rating.competency_notes or {}).get(EVALUATOR_NOTE_FIELDS[code], ''))
             for code, _, _ in dimensions if code in EVALUATOR_NOTE_FIELDS
         }
-        from api.evaluations.certificate_services import required_dimensions_for_role
-
-        required = set(required_dimensions_for_role(role_code))
+        comments = note_text(rating.comments)
+        failure_note = note_text(rating.critical_safety_failure_note)
+        required = cls._role_dimensions(session)
         risk_indicators, improvement_plan = cls._evaluator_risks_and_plan(
-            dimensions, language=language, role_code=role_code, notes=notes, required=required,
+            dimensions, language=language, role_code=role_code, notes=notes,
+            required=cls._plan_dimensions(session),
         )
         evidence_limits = [
             training.build_evidence_limit_item(
@@ -507,7 +509,7 @@ class EvaluationReportService:
             critical_failures = [{
                 'competency_code': 'safety_awareness', 'competency_name': breakdown[0]['competency_name'],
                 'topic': breakdown[0]['competency_name'], 'source': 'EVALUATOR_ASSESSMENT',
-                'reason': f"{label}: {rating.critical_safety_failure_note}",
+                'reason': f"{label}: {failure_note}",
             }]
             safety = dict(risk_indicators.get('safety_risk') or {})
             safety.update({
@@ -535,15 +537,21 @@ class EvaluationReportService:
                 risk_level='High',
                 evidence=[critical_failures[0]['reason'], *((existing or {}).get('evidence') or [])],
                 gap_detail=(
-                    f'أكد المقيّم إخفاقاً حرجاً في السلامة ({rating.critical_safety_failure_note})'
+                    f'أكد المقيّم إخفاقاً حرجاً في السلامة ({failure_note})'
                     if language == 'ar'
-                    else f'the evaluator confirmed a critical safety failure ({rating.critical_safety_failure_note})'
+                    else f'the evaluator confirmed a critical safety failure ({failure_note})'
                 ),
                 role_code=role_code, language=language,
             )
             if critical_item is not None:
                 improvement_plan.insert(0, critical_item)
         payload['critical_failures'] = critical_failures
+        if language == 'ar':
+            # The Arabic report's evaluator section shows the same rendering.
+            payload['comments'] = comments
+            if isinstance(payload.get('evaluator_rating'), dict):
+                payload['evaluator_rating']['comments'] = comments
+                payload['evaluator_rating']['critical_safety_failure_note'] = failure_note
         readiness = {
             'code': payload['readiness_status'], 'display': payload['readiness_label'],
             'value': payload['readiness_label'],
@@ -553,6 +561,20 @@ class EvaluationReportService:
             readiness['value'] = EvaluationReadinessRecordService._map_indicator(payload['readiness_status'])
         action, action_display = cls._derive_suggested_action(
             readiness_indicator=readiness, override_triggered=False, language=language,
+        )
+        critical_status = cls._evaluator_competency_status(dimensions, risk_indicators, language=language)
+        top_strengths, top_risks = cls._evaluator_top_strengths_and_risks(
+            dimensions, critical_failures=critical_failures, language=language,
+        )
+        rated_count = sum(value is not None for _, _, value in dimensions)
+        # Session completeness is the share of the session's responses that
+        # were scored, as on the AI path; without a scored summary it is the
+        # share of competencies the evaluator rated.
+        summary = evaluation.session_summaries.first()
+        completeness = (
+            cls._derive_assessment_completeness(summary)
+            if summary is not None and summary.total_response_count
+            else int(round(rated_count / len(dimensions) * 100))
         )
         generated_at = timezone.now()
         payload.update({
@@ -572,17 +594,24 @@ class EvaluationReportService:
                 'domain': name, 'evaluated': 'تقييمات المقيّم وتعليقاته' if language == 'ar' else 'Evaluator ratings and comments',
                 'method': 'بقيادة صاحب العمل / تقييم المقيّم' if language == 'ar' else 'Employer-led / Evaluator-rated',
             } for _, name, _ in dimensions],
-            'critical_competency_status': [],
+            'critical_competency_status': critical_status,
             'risk_indicators': risk_indicators,
-            # SCH-04: the evaluator's evidence note for each rated competency.
+            # SCH-04: the evaluator's evidence note for each rated competency,
+            # with that competency's rating band as its severity. General
+            # comments carry no severity of their own.
             'evidence_summary': [
-                {'category': name, 'finding': note, 'source': 'المقيّم' if language == 'ar' else 'Evaluator'}
-                for code, name, _ in dimensions
-                if (note := (rating.competency_notes or {}).get(EVALUATOR_NOTE_FIELDS[code], '').strip())
+                {
+                    'category': name, 'finding': note, 'source': 'المقيّم' if language == 'ar' else 'Evaluator',
+                    'severity': (risk_indicators.get(cls.EVALUATOR_RISK_KEYS[code]) or {}).get('level')
+                    if value is not None else '',
+                }
+                for code, name, value in dimensions
+                if (note := (notes.get(code) or '').strip())
             ] + ([{
                 'category': 'تعليقات المقيّم' if language == 'ar' else 'Evaluator comments',
-                'finding': rating.comments,
+                'finding': comments,
                 'source': 'المقيّم' if language == 'ar' else 'Evaluator',
+                'severity': '',
             }] if rating.comments else []),
             'improvement_plan': improvement_plan,
             'improvement_plan_note': training.plan_note(language) if improvement_plan else '',
@@ -600,8 +629,14 @@ class EvaluationReportService:
             'assessment_language': cls._display_language(session.candidate_language, language=language),
             'assessment_duration_minutes': cls._derive_assessment_duration_minutes(session),
             'assessment_coverage': [{'label': name, 'covered': value is not None} for _, name, value in dimensions],
-            'competencies_assessed_count': sum(value is not None for _, _, value in dimensions),
+            'competencies_assessed_count': rated_count,
             'competencies_required_count': len(dimensions),
+            'assessment_type': 'تقييم ما قبل التوظيف' if language == 'ar' else 'Pre-Employment Readiness',
+            'assessment_completeness': completeness,
+            'assessment_date': (
+                (session.ended_at or evaluation.completed_at).date().isoformat()
+                if (session.ended_at or evaluation.completed_at) else ''
+            ),
         })
         payload['executive_summary'].update({
             'readiness_indicator': readiness,
@@ -613,7 +648,135 @@ class EvaluationReportService:
             'assessment_scope': 'بقيادة صاحب العمل / تقييم المقيّم' if language == 'ar' else 'Employer-led / Evaluator-rated',
             'evaluation_reliability': 'أدلة أدخلها المقيّم' if language == 'ar' else 'Evaluator-entered evidence',
             'reliability_factors': ['تقييمات وتعليقات قدمها المقيّم المسجل.' if language == 'ar' else 'Ratings and comments supplied by the recorded evaluator.'],
+            'top_strengths': top_strengths,
+            'top_risks': top_risks,
         })
+
+    EVALUATOR_NOTE_TRANSLATED_AR = "(ترجمة آلية لملاحظة المقيّم؛ النص الأصلي في التقرير الإنجليزي)"
+    EVALUATOR_NOTE_ORIGINAL_AR = "ملاحظة المقيّم كما كتبها:"
+
+    @classmethod
+    def _evaluator_note_renderer(cls, language):
+        """How an evaluator's own note reads in this report language. English
+        reports keep it exactly as written. An Arabic report shows an Arabic
+        machine translation, labelled as one (the original stays in the
+        English report); a note already in Arabic is shown as written; if no
+        translation is available the original is shown with a label, never
+        presented as Arabic text. Each distinct note is translated once."""
+        if language != "ar":
+            return lambda text: (text or "")
+        arabic = re.compile(r"[؀-ۿ]")
+        cache = {}
+
+        def render(text):
+            text = (text or "").strip()
+            if not text or arabic.search(text):
+                return text
+            if text not in cache:
+                translated = ""
+                try:
+                    from api.translation.services import TranslationService
+
+                    result = TranslationService.translate(text=text, source_language="en", target_language="ar")
+                    translated = (result or {}).get("translated_text") or ""
+                except Exception:
+                    translated = ""
+                if arabic.search(translated):
+                    cache[text] = f"{translated.strip()} {cls.EVALUATOR_NOTE_TRANSLATED_AR}"
+                else:
+                    cache[text] = f"{cls.EVALUATOR_NOTE_ORIGINAL_AR} {text}"
+            return cache[text]
+
+        return render
+
+    @classmethod
+    def _role_profile_dimensions(cls, session):
+        """The competencies the session's own role profile assesses
+        (Critical or Non-Critical), or None when its question bank carries
+        no profile (GOV1.2 and older sessions)."""
+        from api.evaluations.certificate_services import role_competency_config
+
+        config = role_competency_config(
+            getattr(session, "role_code", "") or "",
+            getattr(session, "question_set_version", "") or "",
+            getattr(session, "evaluation_tier", "") or "",
+        )
+        return set(config) if config else None
+
+    @classmethod
+    def _role_dimensions(cls, session):
+        """Competencies the role is expected to cover, for "Not Assessed"
+        evidence limits: the session's role profile, else the legacy list."""
+        from api.evaluations.certificate_services import required_dimensions_for_role
+
+        profile = cls._role_profile_dimensions(session)
+        return profile if profile is not None else set(required_dimensions_for_role(getattr(session, "role_code", "")))
+
+    @classmethod
+    def _plan_dimensions(cls, session):
+        """Competencies an Improvement Plan card may be given for. Every
+        confirmed gap - a competency actually measured below the expected
+        level - gets a card (manager's requirement, 30 Nov 2026), except a
+        competency the role profile marks Not Applicable. Without a profile
+        (older sessions) no measured gap is excluded: None means all."""
+        return cls._role_profile_dimensions(session)
+
+    @classmethod
+    def _evaluator_competency_status(cls, dimensions, risk_indicators, *, language="en"):
+        """Competency Overview cards from the evaluator's ratings, using the
+        same rating bands as the risk blocks (below 40 High, below 60 Medium)."""
+        ar = language == 'ar'
+        labels = {
+            'Low': ('يستوفي المعيار' if ar else 'Meets Standard', 'good'),
+            'Medium': ('مراجعة مطلوبة' if ar else 'Review Needed', 'warn'),
+            'High': ('يتطلب اهتمامًا' if ar else 'Attention Required', 'danger'),
+        }
+        items = []
+        for code, name, value in dimensions:
+            risk = risk_indicators.get(cls.EVALUATOR_RISK_KEYS[code]) or {}
+            if value is None:
+                status_label, tone = ('غير مقيَّم' if ar else 'Not Assessed'), 'neutral'
+                score_display = status_label
+            else:
+                status_label, tone = labels.get(risk.get('level'), labels['Low'])
+                score_display = f'{int(value)}/100'
+            items.append({
+                'label': name, 'status_label': status_label, 'tone': tone, 'not_applicable': False,
+                'risk_level': risk.get('level', 'Low'), 'risk_score': risk.get('risk_score') or 0,
+                'score_display': score_display,
+                'percentage': value or 0, 'score': value or 0, 'max_score': 100, 'pass_threshold': 60,
+                'summary': cls._join_evidence_sentences(risk.get('evidence') or []) or cls._evaluator_rating_explanation(
+                    code, value, language,
+                ),
+            })
+        return items
+
+    @classmethod
+    def _evaluator_top_strengths_and_risks(cls, dimensions, *, critical_failures, language="en"):
+        """Top Strengths: the highest ratings of 60 or more. Top Risks: a
+        confirmed critical failure first, then ratings below 60, lowest first."""
+        rated = [(code, name, int(value)) for code, name, value in dimensions if value is not None]
+        risks = []
+        if critical_failures:
+            risks.append(cls._risk_statement(critical_failures[0]['competency_name'], language=language))
+        for _, name, value in sorted(rated, key=lambda item: item[2]):
+            statement = cls._risk_statement(name, language=language)
+            if value < 60 and statement not in risks:
+                risks.append(statement)
+        risk_names = {name for _, name, value in rated if value < 60}
+        if critical_failures:
+            risk_names.add(critical_failures[0]['competency_name'])
+        strengths = [
+            cls._strength_statement(name, language=language)
+            for _, name, value in sorted(rated, key=lambda item: -item[2])
+            if value >= 60 and name not in risk_names
+        ]
+        if not strengths:
+            strengths = [
+                'لم يتم تحديد نقاط قوة جوهرية في هذا التقييم.' if language == 'ar'
+                else 'No significant strengths identified in this assessment.'
+            ]
+        return strengths[:3], risks[:3]
 
     # Rating bands reuse the OUT-01 boundaries (below 40, below 60). They
     # describe each rating in the report only; the readiness outcome is
@@ -1844,6 +2007,7 @@ class EvaluationReportService:
             language=language,
             role_code=getattr(session, "role_code", "") or "",
             response_evidence_summary=response_evidence_summary,
+            session=session,
         )
         improvement_evidence_limits = cls._build_improvement_evidence_limits(
             competency_breakdown=competency_breakdown,
@@ -1851,6 +2015,7 @@ class EvaluationReportService:
             critical_failures=summary.critical_failures,
             language=language,
             role_code=getattr(session, "role_code", "") or "",
+            session=session,
         )
         # The rule engine also overrides when a non-critical competency is
         # below its pass mark (READY -> PARTIALLY_READY). Only an actual
@@ -2544,20 +2709,19 @@ class EvaluationReportService:
     @classmethod
     def _build_improvement_plan(
         cls, *, readiness_indicator, competency_breakdown, risk_indicators, critical_failures, language="en", role_code="",
-        response_evidence_summary=None,
+        response_evidence_summary=None, session=None,
     ):
         """One card per confirmed competency gap (Improvement Plan spec, 28
         Nov 2026). A confirmed gap is what the existing scoring already
         records: the competency is BELOW_THRESHOLD, or one of its answers
         has a critical failure. Risk level, risk score and priority are the
         existing Risk Indicator values; the evidence is the per-question
-        record. Only competencies required for the role are included.
+        record. Every confirmed gap gets a card unless the role profile marks
+        the competency Not Applicable (see _plan_dimensions).
         Recommendations only - see api/reports/training_recommendations.py."""
         if readiness_indicator["code"] == "READY":
             return []
-        from api.evaluations.certificate_services import required_dimensions_for_role
-
-        required = set(required_dimensions_for_role(role_code))
+        required = cls._plan_dimensions(session) if session is not None else None
         failed_keys = {
             cls._risk_key_for_competency(f.get("competency_code"), f.get("competency_name")) for f in critical_failures
         }
@@ -2573,7 +2737,7 @@ class EvaluationReportService:
 
         items = []
         for risk_key, dimension in training.RISK_KEY_TO_DIMENSION.items():
-            if dimension not in required:
+            if required is not None and dimension not in required:
                 continue
             row = breakdown_row(risk_key)
             critical = risk_key in failed_keys
@@ -2740,14 +2904,18 @@ class EvaluationReportService:
 
     @classmethod
     def _build_improvement_evidence_limits(
-        cls, *, competency_breakdown, risk_indicators, critical_failures=(), language="en", role_code="",
+        cls, *, competency_breakdown, risk_indicators, critical_failures=(), language="en", role_code="", session=None,
     ):
         """Required competencies whose level this assessment could not
         determine. Reported alongside the Improvement Plan so they are never
-        mistaken for skills gaps; no training is recommended for them."""
+        mistaken for skills gaps; no training is recommended for them.
+        "Required" follows the session's role profile where it has one."""
         from api.evaluations.certificate_services import required_dimensions_for_role
 
-        required = set(required_dimensions_for_role(role_code))
+        required = (
+            cls._role_dimensions(session) if session is not None
+            else set(required_dimensions_for_role(role_code))
+        )
         failed_keys = {
             cls._risk_key_for_competency(f.get("competency_code"), f.get("competency_name")) for f in critical_failures
         }

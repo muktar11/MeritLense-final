@@ -165,18 +165,28 @@ def get_comparable_roles(*, owner_type, owner):
     candidates, not evaluations - a candidate re-assessed twice under the
     same role still counts once."""
     summaries = _scored_summaries_for_owner(owner_type, owner)
-    rows = list(summaries.values("session__role_code", "candidate_id", "rule_set_id"))
+    rows = list(summaries.values("session__role_code", "session__role_name", "candidate_id", "rule_set_id"))
     role_codes = {row["session__role_code"] for row in rows}
     current_rule_set_by_role = _current_rule_set_ids_by_role(owner_type, owner, role_codes)
 
     by_role = {}
+    # The role's display name is the one its sessions carry (the name the
+    # report and certificate print, e.g. "Housekeeper" for domestic_worker),
+    # so the comparison never names the same role differently.
+    names = {}
     for row in rows:
         role_code = row["session__role_code"]
+        if row["session__role_name"]:
+            names.setdefault(role_code, row["session__role_name"])
         if row["rule_set_id"] not in current_rule_set_by_role.get(role_code, set()):
             continue
         by_role.setdefault(role_code, set()).add(row["candidate_id"])
     return [
-        {"role_code": role_code, "role_name": _role_display_name(role_code), "candidate_count": len(ids)}
+        {
+            "role_code": role_code,
+            "role_name": names.get(role_code) or _role_display_name(role_code),
+            "candidate_count": len(ids),
+        }
         for role_code, ids in sorted(by_role.items(), key=lambda kv: kv[0])
     ]
 
@@ -629,8 +639,18 @@ def build_full_comparison(*, owner_type, owner, role_code, language, actor, cand
             "critical_indicators": {
                 "failed_count": len(critical_failures),
                 "failed_topics": failed_topics,
+                # Competencies at High risk without a recorded critical
+                # failure (e.g. an evaluator's Safety rating below 40), so
+                # the card never reads "All met" beside a High-risk result.
+                "high_risk_topics": [
+                    item.get("label") for item in (payload.get("critical_competency_status") or [])
+                    if item.get("tone") == "danger" and item.get("label") not in failed_topics
+                ],
                 "override_triggered": bool(executive.get("override_triggered")),
             },
+            # How the result was produced: an evaluator's ratings or the AI
+            # assessment's scoring (Before & After says when they differ).
+            "evaluator_rated": executive.get("score_source") == "EVALUATOR_ASSESSMENT",
             "competencies": _competency_rows(report, role_code, language),
             "gap_dimensions": sorted(gaps),
             "gap_priorities": _gap_priorities(payload, gaps),
@@ -643,11 +663,19 @@ def is_before_after(entries):
     return len(entries) == 2 and entries[0]["candidate_id"] == entries[1]["candidate_id"]
 
 
-BEFORE_AFTER_TITLE = ("Before & After Assessment Comparison", "مقارنة التقييم قبل التدريب وبعده")
+# The Arabic title names the two assessments, not training: a comparison
+# reports measured change only and never attributes it to training.
+BEFORE_AFTER_TITLE = ("Before & After Assessment Comparison", "مقارنة التقييم الأصلي وإعادة التقييم")
 BEFORE_AFTER_NOTE = (
     "Improvement is reported only when supported by actual reassessment results. A training recommendation "
     "alone does not indicate that improvement has occurred.",
     "لا يتم الإبلاغ عن التحسّن إلا إذا أكدته نتائج إعادة تقييم فعلية. ولا تعني التوصية بالتدريب بحد ذاتها حدوث أي تحسّن.",
+)
+BEFORE_AFTER_METHOD_NOTE = (
+    "The two assessments used different methods: one was rated by an evaluator and the other was scored by "
+    "the AI assessment. Each change is the difference between the two recorded results.",
+    "استخدم التقييمان طريقتين مختلفتين: أحدهما قيّمه مقيّم والآخر قيّمه تقييم الذكاء الاصطناعي. "
+    "ويمثل كل تغيّر الفرق بين النتيجتين المسجلتين.",
 )
 CHANGE_DISPLAY = {
     "IMPROVED": ("Improved", "تحسّن"),
@@ -739,6 +767,10 @@ def build_before_after(entries, language="en"):
     return {
         "title": pick(BEFORE_AFTER_TITLE),
         "note": pick(BEFORE_AFTER_NOTE),
+        "method_note": (
+            pick(BEFORE_AFTER_METHOD_NOTE)
+            if bool(original.get("evaluator_rated")) != bool(reassessment.get("evaluator_rated")) else ""
+        ),
         "candidate_id": original["candidate_id"],
         "candidate_name": original["candidate_name"],
         "evaluation_tier_display": original["evaluation_tier_display"],

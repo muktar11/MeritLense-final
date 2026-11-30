@@ -166,11 +166,41 @@ ROLE_GROUP_TRAINING_AREAS = {
             "Practical training in basic patient-care tasks",
             "تدريب عملي على مهام رعاية المرضى الأساسية",
         ),
+        # Role-specific Behavioral, Communication and Hygiene wording added
+        # 30 Nov 2026 for every combination that used the general wording,
+        # each reviewed against its GOV2.0 questions' expected points.
+        BEHAVIORAL: (
+            "Professional conduct training in patient care (accurate and honest care records, patient "
+            "confidentiality and dignity, professional boundaries, and working only within the assigned role)",
+            "تدريب على السلوك المهني في رعاية المرضى (سجلات رعاية دقيقة وصادقة، وسرية معلومات المرضى وصون "
+            "كرامتهم، والحدود المهنية، والعمل ضمن حدود الدور المكلّف به فقط)",
+        ),
     },
     "household": {
         SAFETY: (
             "Household safety training (cleaning chemicals, electrical and kitchen safety)",
             "تدريب على السلامة المنزلية (مواد التنظيف، والسلامة الكهربائية، وسلامة المطبخ)",
+        ),
+        # Hygiene & Standards and Communication Ability (manager's final
+        # requirements, 30 Nov 2026): Hygiene is a Critical competency for
+        # this role in GOV2.0, so a confirmed gap needs its own household
+        # wording rather than the general fallback.
+        # Reviewed 30 Nov 2026 against the GOV2.0 Housekeeper questions'
+        # expected points (HK-HYG-*, HK-COM-*).
+        HYGIENE: (
+            "Household hygiene training (separate cloths and tools for the toilet, bathroom and kitchen; cleaning "
+            "before disinfecting and keeping to the product's contact time; working from clean to dirty areas; and "
+            "hygienic handling of linen and cleaning cloths)",
+            "تدريب على النظافة المنزلية (أقمشة وأدوات منفصلة للمرحاض والحمّام والمطبخ، والتنظيف قبل التطهير "
+            "مع الالتزام بمدة تأثير المنتج، والعمل من المناطق النظيفة إلى المتسخة، والتعامل الصحي مع البياضات "
+            "وأقمشة التنظيف)",
+        ),
+        COMMUNICATION: (
+            "Communication training for domestic workers (repeating back the family's instructions and asking when "
+            "something is unclear, reporting problems and damage early and factually, and agreeing priorities when "
+            "time is short)",
+            "تدريب على التواصل للعاملة المنزلية (إعادة تعليمات الأسرة للتأكد من فهمها والسؤال عند عدم الوضوح، "
+            "والإبلاغ المبكر والدقيق عن المشكلات والأضرار، والاتفاق على الأولويات عند ضيق الوقت)",
         ),
         PRACTICAL_TASKS: (
             "Practical training in household tasks (cleaning, laundry and kitchen work)",
@@ -202,15 +232,46 @@ ROLE_GROUP_TRAINING_AREAS = {
             "Practical training in the role's service standards and procedures",
             "تدريب عملي على معايير الخدمة وإجراءات العمل للوظيفة",
         ),
+        BEHAVIORAL: (
+            "Professional conduct training in hospitality (honesty with guests' property and valuables, guest "
+            "privacy, following service and billing policies, and accepting feedback and correcting work)",
+            "تدريب على السلوك المهني في قطاع الضيافة (الأمانة في التعامل مع ممتلكات الضيوف ومقتنياتهم الثمينة، "
+            "واحترام خصوصية الضيوف، والالتزام بسياسات الخدمة والفوترة، وتقبّل الملاحظات وتصحيح العمل)",
+        ),
     },
     "cleaning": {
         SAFETY: (
             "Cleaning chemicals and equipment safety training",
             "تدريب على السلامة في استخدام مواد ومعدات التنظيف",
         ),
+        # Hygiene is a Critical competency for both cleaning roles in GOV2.0
+        # (coverage review, 30 Nov 2026). Wording reviewed against the
+        # commercial and industrial cleaner questions' expected points.
+        HYGIENE: (
+            "Cleaning hygiene standards training (colour-coded cloths and zone-specific tools, cleaning before "
+            "disinfecting with the correct contact time, reprocessing mops and cloths, safe handling of sanitary "
+            "waste and spills, and decontaminating equipment before it moves to a clean area)",
+            "تدريب على معايير النظافة في أعمال التنظيف (أقمشة مميّزة بالألوان وأدوات مخصصة لكل منطقة، "
+            "والتنظيف قبل التطهير مع الالتزام بمدة التأثير الصحيحة، وإعادة معالجة الممسحات والأقمشة، والتعامل الآمن "
+            "مع النفايات الصحية والانسكابات، وإزالة التلوث عن المعدات قبل نقلها إلى منطقة نظيفة)",
+        ),
+        COMMUNICATION: (
+            "Communication training for cleaning staff (warning people about wet floors and closed areas, reporting "
+            "defects, damage and supply shortages factually, confirming changed priorities with the supervisor, and "
+            "handling client requests within the agreed scope)",
+            "تدريب على التواصل لعاملي التنظيف (تنبيه الأشخاص إلى الأرضيات المبللة والمناطق المغلقة، والإبلاغ الدقيق "
+            "عن الأعطال والأضرار ونقص المستلزمات، وتأكيد الأولويات المعدّلة مع المشرف، والتعامل مع طلبات العملاء "
+            "ضمن نطاق العمل المتفق عليه)",
+        ),
         PRACTICAL_TASKS: (
             "Practical training in cleaning methods and equipment",
             "تدريب عملي على أساليب ومعدات التنظيف",
+        ),
+        BEHAVIORAL: (
+            "Professional conduct training for cleaning staff (honest work records, handling lost property and "
+            "confidential papers correctly, reporting damage, and refusing unsafe or unapproved shortcuts)",
+            "تدريب على السلوك المهني لعاملي التنظيف (سجلات عمل صادقة، والتعامل الصحيح مع المفقودات والأوراق "
+            "السرية، والإبلاغ عن الأضرار، ورفض الطرق المختصرة غير الآمنة أو غير المعتمدة)",
         ),
     },
     "security": {
@@ -236,6 +297,13 @@ ROLE_GROUP_TRAINING_AREAS = {
             "Defensive-driving and road-safety training",
             "تدريب على القيادة الوقائية والسلامة على الطريق",
         ),
+        COMMUNICATION: (
+            "Communication training for drivers (reporting delays, route changes and vehicle defects promptly "
+            "through the approved channel, giving passengers clear safety instructions, and a complete end-of-shift "
+            "handover)",
+            "تدريب على التواصل للسائقين (الإبلاغ الفوري عن التأخير وتغييرات المسار وأعطال المركبة عبر القناة "
+            "المعتمدة، وإعطاء الركاب تعليمات سلامة واضحة، والتسليم الكامل في نهاية المناوبة)",
+        ),
         PRACTICAL_TASKS: (
             "Practical training in vehicle checks, route planning and passenger or cargo handling",
             "تدريب عملي على فحص المركبة وتخطيط المسار والتعامل مع الركاب أو الحمولة",
@@ -250,9 +318,23 @@ ROLE_GROUP_TRAINING_AREAS = {
             "Occupational health and safety training (PPE, manual handling and equipment safety)",
             "تدريب على الصحة والسلامة المهنية (معدات الوقاية الشخصية، والمناولة اليدوية، وسلامة المعدات)",
         ),
+        COMMUNICATION: (
+            "Workplace communication training (reporting discrepancies, damage and hazards with the exact location "
+            "and facts, confirming changed instructions before acting, asking for help with unsafe tasks, and a "
+            "clear shift handover)",
+            "تدريب على التواصل في مكان العمل (الإبلاغ عن الفروقات والأضرار والمخاطر مع تحديد الموقع والوقائع بدقة، "
+            "والتأكد من التعليمات المعدّلة قبل التنفيذ، وطلب المساعدة في المهام غير الآمنة، والتسليم الواضح بين "
+            "المناوبات)",
+        ),
         PRACTICAL_TASKS: (
             "Practical training in the role's tools, equipment and work procedures",
             "تدريب عملي على أدوات الوظيفة ومعداتها وإجراءات العمل",
+        ),
+        BEHAVIORAL: (
+            "Integrity and professional conduct training (accurate records, reporting mistakes and damage honestly, "
+            "never using another person's authorization, and refusing pressure to skip safety steps)",
+            "تدريب على النزاهة والسلوك المهني (سجلات دقيقة، والإبلاغ الصادق عن الأخطاء والأضرار، وعدم استخدام "
+            "تصريح شخص آخر أبدًا، ورفض الضغوط لتجاوز خطوات السلامة)",
         ),
     },
     "agriculture": {
@@ -264,9 +346,21 @@ ROLE_GROUP_TRAINING_AREAS = {
             "Farm hygiene and animal-welfare standards training",
             "تدريب على معايير النظافة ورعاية الحيوان في المزارع",
         ),
+        COMMUNICATION: (
+            "Farm communication training (reporting crop, animal-health and equipment problems with the location "
+            "and observed signs, clarifying unclear instructions before acting, and a complete shift handover)",
+            "تدريب على التواصل في المزارع (الإبلاغ عن مشكلات المحاصيل وصحة الحيوانات والمعدات مع تحديد الموقع "
+            "والعلامات الملاحظة، وتوضيح التعليمات غير الواضحة قبل التنفيذ، والتسليم الكامل بين المناوبات)",
+        ),
         PRACTICAL_TASKS: (
             "Practical training in daily farm and animal-care tasks",
             "تدريب عملي على مهام المزرعة ورعاية الحيوانات اليومية",
+        ),
+        BEHAVIORAL: (
+            "Integrity and animal-welfare conduct training (accurate harvest, count and treatment records, "
+            "reporting mistakes and welfare concerns honestly, and never using another person's authorization)",
+            "تدريب على النزاهة والسلوك المهني ورعاية الحيوان (سجلات دقيقة للحصاد والأعداد والعلاجات، والإبلاغ "
+            "الصادق عن الأخطاء ومخاوف رعاية الحيوان، وعدم استخدام تصريح شخص آخر أبدًا)",
         ),
     },
 }
@@ -356,11 +450,30 @@ ROLE_GROUP_TRAINING_FOCUS = {
             "مهارات التواصل المهني مع المرضى والطاقم الطبي",
         ),
         PRACTICAL_TASKS: ("the basic patient-care skills", "مهارات رعاية المرضى الأساسية"),
+        BEHAVIORAL: (
+            "the professional conduct standards in patient care (honest records, confidentiality and dignity, "
+            "professional boundaries, and working within the assigned role)",
+            "معايير السلوك المهني في رعاية المرضى (السجلات الصادقة، والسرية وصون الكرامة، والحدود المهنية، "
+            "والعمل ضمن حدود الدور المكلّف به)",
+        ),
     },
     "household": {
         SAFETY: (
             "the household safety skills (cleaning chemicals, electrical and kitchen safety)",
             "مهارات السلامة المنزلية (مواد التنظيف، والسلامة الكهربائية، وسلامة المطبخ)",
+        ),
+        HYGIENE: (
+            "the household hygiene practices (separate cloths and tools for the toilet, bathroom and kitchen, "
+            "cleaning before disinfecting, working from clean to dirty areas, and hygienic handling of linen and "
+            "cloths)",
+            "ممارسات النظافة المنزلية (أقمشة وأدوات منفصلة للمرحاض والحمّام والمطبخ، والتنظيف قبل التطهير، "
+            "والعمل من المناطق النظيفة إلى المتسخة، والتعامل الصحي مع البياضات والأقمشة)",
+        ),
+        COMMUNICATION: (
+            "the communication skills for domestic workers (confirming instructions, reporting problems and damage "
+            "factually, and agreeing priorities)",
+            "مهارات التواصل للعاملة المنزلية (التأكد من فهم التعليمات، والإبلاغ الدقيق عن المشكلات والأضرار، "
+            "والاتفاق على الأولويات)",
         ),
         PRACTICAL_TASKS: (
             "the household task skills (cleaning, laundry and kitchen work)",
@@ -381,9 +494,33 @@ ROLE_GROUP_TRAINING_FOCUS = {
         HYGIENE: ("the hospitality hygiene standards", "معايير النظافة في قطاع الضيافة"),
         COMMUNICATION: ("the guest-service communication skills", "مهارات التواصل في خدمة الضيوف"),
         PRACTICAL_TASKS: ("the service standards and procedures", "معايير الخدمة وإجراءات العمل"),
+        BEHAVIORAL: (
+            "the professional conduct standards in hospitality (honesty with guests' property, guest privacy, "
+            "service and billing policies, and correcting work after feedback)",
+            "معايير السلوك المهني في قطاع الضيافة (الأمانة في التعامل مع ممتلكات الضيوف، وخصوصية الضيوف، "
+            "وسياسات الخدمة والفوترة، وتصحيح العمل بعد الملاحظات)",
+        ),
     },
     "cleaning": {
         SAFETY: ("the safe use of cleaning chemicals and equipment", "مهارات الاستخدام الآمن لمواد ومعدات التنظيف"),
+        HYGIENE: (
+            "the cleaning hygiene standards (colour-coded and zone-specific tools, cleaning before disinfecting, "
+            "reprocessing mops and cloths, and safe handling of sanitary waste and spills)",
+            "معايير النظافة في أعمال التنظيف (الأدوات المميّزة بالألوان والمخصصة لكل منطقة، والتنظيف قبل التطهير، "
+            "وإعادة معالجة الممسحات والأقمشة، والتعامل الآمن مع النفايات الصحية والانسكابات)",
+        ),
+        COMMUNICATION: (
+            "the communication skills for cleaning staff (safety warnings, factual reporting of defects and "
+            "shortages, and confirming priorities and scope)",
+            "مهارات التواصل لعاملي التنظيف (تنبيهات السلامة، والإبلاغ الدقيق عن الأعطال ونقص المستلزمات، "
+            "وتأكيد الأولويات ونطاق العمل)",
+        ),
+        BEHAVIORAL: (
+            "the professional conduct standards for cleaning staff (honest records, lost property and "
+            "confidentiality, reporting damage, and refusing unsafe shortcuts)",
+            "معايير السلوك المهني لعاملي التنظيف (السجلات الصادقة، والمفقودات والسرية، والإبلاغ عن الأضرار، "
+            "ورفض الطرق المختصرة غير الآمنة)",
+        ),
         PRACTICAL_TASKS: ("the cleaning methods and equipment skills", "مهارات أساليب ومعدات التنظيف"),
     },
     "security": {
@@ -403,6 +540,12 @@ ROLE_GROUP_TRAINING_FOCUS = {
     },
     "driving": {
         SAFETY: ("the defensive-driving and road-safety skills", "مهارات القيادة الوقائية والسلامة على الطريق"),
+        COMMUNICATION: (
+            "the communication skills for drivers (prompt reporting of delays and defects, clear passenger "
+            "instructions, and shift handover)",
+            "مهارات التواصل للسائقين (الإبلاغ الفوري عن التأخير والأعطال، وتعليمات الركاب الواضحة، والتسليم بين "
+            "المناوبات)",
+        ),
         PRACTICAL_TASKS: (
             "the vehicle-check, route-planning and passenger or cargo handling skills",
             "مهارات فحص المركبة وتخطيط المسار والتعامل مع الركاب أو الحمولة",
@@ -421,6 +564,18 @@ ROLE_GROUP_TRAINING_FOCUS = {
             "the skills in the role's tools, equipment and work procedures",
             "مهارات استخدام أدوات الوظيفة ومعداتها وإجراءات العمل",
         ),
+        COMMUNICATION: (
+            "the workplace communication skills (factual reporting of discrepancies and hazards, confirming "
+            "changed instructions, and shift handover)",
+            "مهارات التواصل في مكان العمل (الإبلاغ الدقيق عن الفروقات والمخاطر، والتأكد من التعليمات المعدّلة، "
+            "والتسليم بين المناوبات)",
+        ),
+        BEHAVIORAL: (
+            "the integrity and professional conduct standards (accurate records, honest reporting of mistakes, "
+            "and never using another person's authorization)",
+            "معايير النزاهة والسلوك المهني (السجلات الدقيقة، والإبلاغ الصادق عن الأخطاء، وعدم استخدام تصريح "
+            "شخص آخر)",
+        ),
     },
     "agriculture": {
         SAFETY: (
@@ -429,6 +584,18 @@ ROLE_GROUP_TRAINING_FOCUS = {
         ),
         HYGIENE: ("the farm hygiene and animal-welfare standards", "معايير النظافة ورعاية الحيوان في المزارع"),
         PRACTICAL_TASKS: ("the daily farm and animal-care skills", "مهارات المزرعة ورعاية الحيوانات اليومية"),
+        COMMUNICATION: (
+            "the farm communication skills (reporting crop, animal and equipment problems, clarifying "
+            "instructions, and shift handover)",
+            "مهارات التواصل في المزارع (الإبلاغ عن مشكلات المحاصيل والحيوانات والمعدات، وتوضيح التعليمات، "
+            "والتسليم بين المناوبات)",
+        ),
+        BEHAVIORAL: (
+            "the integrity and animal-welfare conduct standards (accurate records, honest reporting, and never "
+            "using another person's authorization)",
+            "معايير النزاهة والسلوك المهني ورعاية الحيوان (السجلات الدقيقة، والإبلاغ الصادق، وعدم استخدام تصريح "
+            "شخص آخر)",
+        ),
     },
 }
 

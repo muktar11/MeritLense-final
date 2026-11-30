@@ -7,7 +7,7 @@
     size: A4;
     margin: 0 0 16mm 0;
     @bottom-center {
-      content: "MeritLense \2014 {% if before_after %}مقارنة التقييم قبل التدريب وبعده{% else %}\0645\0642\0627\0631\0646\0629 \0627\0644\0645\0631\0634\062d\064a\0646{% endif %} \00B7 \0635\0641\062d\0629 " counter(page) " \0645\0646 " counter(pages);
+      content: "MeritLense \2014 {% if before_after %}مقارنة التقييم الأصلي وإعادة التقييم{% else %}\0645\0642\0627\0631\0646\0629 \0627\0644\0645\0631\0634\062d\064a\0646{% endif %} \00B7 \0635\0641\062d\0629 " counter(page) " \0645\0646 " counter(pages);
       font-size: 7pt; color: #8a97ad;
     }
   }
@@ -82,6 +82,7 @@
   .score-big { font-size: 13pt; font-weight: 700; color: #111827; margin: 1mm 0 1.5mm; }
   .critical-ok { font-size: 7pt; color: #047857; }
   .critical-fail { font-size: 7pt; color: #b91c1c; }
+  .critical-warn { font-size: 7pt; color: #b45309; }
   .limitations { margin: 2mm 0 0; padding-inline-start: 5mm; font-size: 7.5pt; color: #374151; line-height: 1.6; }
   .disclaimer { margin-top: 8mm; border: 1px solid #eef1f8; background: #f8faff; border-radius: 8px; padding: 3mm 4mm; font-size: 7pt; color: #6b7280; line-height: 1.7; }
 </style>
@@ -116,6 +117,8 @@
         <div class="summary-line" style="margin-top:1.5mm;">المؤشرات الحرجة</div>
         {% if entry.critical_indicators.failed_count %}
         <div class="critical-fail">غير مستوفاة (<span class="ltr-isolate">{{ entry.critical_indicators.failed_count }}</span>): {{ entry.critical_indicators.failed_topics|join:"، " }}</div>
+        {% elif entry.critical_indicators.high_risk_topics %}
+        <div class="critical-warn">لم يُسجَّل إخفاق حرج. مخاطر مرتفعة: {{ entry.critical_indicators.high_risk_topics|join:"، " }}</div>
         {% else %}
         <div class="critical-ok">جميعها مستوفاة</div>
         {% endif %}
@@ -155,7 +158,7 @@
     </table>
     <div class="summary-line" style="margin-top:2mm;">فجوات الكفاءة المتبقية: <b>{% if before_after.remaining_gap_details %}{% for gap in before_after.remaining_gap_details %}{{ gap.label }} (أولوية {{ gap.priority_display }}){% if not forloop.last %}، {% endif %}{% endfor %}{% else %}لا توجد فجوات مسجلة في إعادة التقييم{% endif %}</b></div>
     <div class="summary-line">الجاهزية العامة: <b>{{ before_after.readiness_change.before_display }} &larr; {{ before_after.readiness_change.after_display }}</b> ({{ before_after.readiness_change.direction_display }})</div>
-    <div class="disclaimer" style="margin-top:3mm;">{{ before_after.note }}</div>
+    <div class="disclaimer" style="margin-top:3mm;">{{ before_after.note }}{% if before_after.method_note %}<br>{{ before_after.method_note }}{% endif %}</div>
     {% else %}
     <div class="section-title">مقارنة الكفاءات</div>
     <table class="comp">

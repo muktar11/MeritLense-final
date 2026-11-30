@@ -556,9 +556,9 @@ class EvaluationReportService:
             'code': payload['readiness_status'], 'display': payload['readiness_label'],
             'value': payload['readiness_label'],
         }
-        if language == 'ar':
-            from api.evaluations.readiness_record_services import EvaluationReadinessRecordService
-            readiness['value'] = EvaluationReadinessRecordService._map_indicator(payload['readiness_status'])
+        # The approved rating label (OUT-06), the same one the score panel and
+        # certificate show - not the legacy readiness-record word ("متوسط").
+        readiness['value'] = payload['readiness_label']
         action, action_display = cls._derive_suggested_action(
             readiness_indicator=readiness, override_triggered=False, language=language,
         )

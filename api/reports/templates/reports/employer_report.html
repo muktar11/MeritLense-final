@@ -1194,7 +1194,7 @@
               </div>
               <div class="metric-card">
                 <div class="metric-title">Assessment Quality</div>
-                <div class="metric-value">{{ assessment.assessment_quality }}</div>
+                <div class="metric-value">{{ assessment.assessment_quality|default:summary.evaluation_reliability }}</div>
                 <div class="metric-copy">
                   {% if assessment.required_competency_coverage %}
                     {{ assessment.assessment_completeness }}% session completeness. Required Competency Coverage: {{ assessment.required_competency_coverage.label }} &mdash; {{ assessment.required_competency_coverage.status_label }}.
@@ -1632,6 +1632,8 @@
                       <span class="risk-level tone-danger"><span class="level-dot">!</span>{{ item.severity }}</span>
                     {% elif item.severity == "Medium" %}
                       <span class="risk-level tone-warn"><span class="level-dot">!</span>{{ item.severity }}</span>
+                    {% elif not item.severity %}
+                      &mdash;
                     {% else %}
                       <span class="risk-level tone-good"><span class="level-dot">&#10003;</span>{{ item.severity }}</span>
                     {% endif %}

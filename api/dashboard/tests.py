@@ -522,6 +522,9 @@ class CandidateComparisonFullFlowApiTests(TestCase):
             created_by=user, company=None, suffix="r3", role_code="domestic_worker",
             dimension_percentages={"SAFETY": 60},
         )
+        # The role's sessions carry its display name ("Housekeeper" for
+        # domestic_worker); the comparison uses it, as the report does.
+        InterviewSession.objects.filter(role_code="domestic_worker").update(role_name="Housekeeper")
 
         roles = get_comparable_roles(owner_type="USER", owner=user)
 
@@ -529,6 +532,7 @@ class CandidateComparisonFullFlowApiTests(TestCase):
         self.assertEqual(by_code["driver"]["candidate_count"], 2)
         self.assertEqual(by_code["domestic_worker"]["candidate_count"], 1)
         self.assertEqual(by_code["driver"]["role_name"], "Driver")
+        self.assertEqual(by_code["domestic_worker"]["role_name"], "Housekeeper")
 
     def test_get_eligible_candidates_excludes_other_roles_and_unscored(self):
         user = User.objects.create_user(
@@ -1801,8 +1805,13 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
         )
 
     def _assessment(self, candidate, *, tier=InterviewEvaluationTier.FULL, ended_days_ago=1, score=80,
-                    held=False, critical_failures=None, owner=None, readiness="READY", dim_scores=None, gaps=()):
+                    held=False, critical_failures=None, owner=None, readiness="READY", dim_scores=None, gaps=(),
+                    danger=(), score_source=None):
         dim_scores = dim_scores or {}
+        executive = {"overall_score": score, "overall_score_available": True,
+                     "override_triggered": bool(critical_failures)}
+        if score_source:
+            executive["score_source"] = score_source
         self._seq += 1
         owner = owner or self.user
         rule_set = self.full_rules if tier == InterviewEvaluationTier.FULL else self.screening_rules
@@ -1834,15 +1843,15 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
             readiness_status=readiness, requires_human_review=held,
             report_payload={
                 "assessment_context": {"competencies_assessed_count": 3, "competencies_required_count": 3},
-                "executive_summary": {"overall_score": score, "overall_score_available": True,
-                                      "override_triggered": bool(critical_failures)},
+                "executive_summary": executive,
                 "critical_failures": critical_failures or [],
                 "competency_breakdown": [
                     {"competency_code": code, "competency_name": code, "status": "BELOW_THRESHOLD"} for code in gaps
                 ],
                 "critical_competency_status": [
                     {"label": DIMENSION_LABELS[dim], "status_label": "Evaluated",
-                     "tone": "neutral" if dim_scores.get(dim, score) is None else "positive",
+                     "tone": "neutral" if dim_scores.get(dim, score) is None
+                     else "danger" if dim in danger else "positive",
                      "not_applicable": False, "percentage": dim_scores.get(dim, score) or 0}
                     for dim in DIMENSION_ORDER
                 ],
@@ -1975,13 +1984,28 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
         self.assertIsNone(other.data["before_after"])
 
         arabic = self._get("full", role_code="driver", evaluation_ids=ids, lang="ar").data["before_after"]
-        self.assertEqual(arabic["title"], "مقارنة التقييم قبل التدريب وبعده")
+        self.assertEqual(arabic["title"], "مقارنة التقييم الأصلي وإعادة التقييم")
         self.assertEqual(
             arabic["note"],
             "لا يتم الإبلاغ عن التحسّن إلا إذا أكدته نتائج إعادة تقييم فعلية. ولا تعني التوصية بالتدريب بحد ذاتها حدوث أي تحسّن.",
         )
         self.assertEqual({row["dimension_key"]: row for row in arabic["competencies"]}["SAFETY"]["direction_display"], "تحسّن")
         self.assertEqual(arabic["remaining_gap_details"][0]["priority_display"], "متوسطة")
+        # Both AI-scored: no method note.
+        self.assertEqual(before_after["method_note"], "")
+
+        # Original evaluator-rated, reassessment AI-scored: the method
+        # difference is stated, and nothing is attributed to training.
+        chen = self._candidate("Chen")
+        rated = self._assessment(chen, ended_days_ago=30, score=50, score_source="EVALUATOR_ASSESSMENT")
+        ai = self._assessment(chen, ended_days_ago=3, score=90)
+        ids = f"{rated.public_id},{ai.public_id}"
+        mixed = self._get("full", role_code="driver", evaluation_ids=ids).data["before_after"]
+        self.assertIn("one was rated by an evaluator", mixed["method_note"])
+        self.assertNotIn("training", mixed["method_note"].lower())
+        mixed_ar = self._get("full", role_code="driver", evaluation_ids=ids, lang="ar").data["before_after"]
+        self.assertIn("مقيّم", mixed_ar["method_note"])
+        self.assertNotIn("تدريب", mixed_ar["method_note"])
 
         for lang in ("en", "ar"):
             pdf = self._get("pdf", role_code="driver", evaluation_ids=ids, lang=lang)
@@ -2022,7 +2046,8 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
         self.assertTrue(held_entry["score_withheld"])
         self.assertTrue(held_entry["requires_human_review"])
         self.assertEqual(held_entry["critical_indicators"],
-                         {"failed_count": 2, "failed_topics": ["Road Safety"], "override_triggered": True})
+                         {"failed_count": 2, "failed_topics": ["Road Safety"], "high_risk_topics": [],
+                          "override_triggered": True})
         self.assertEqual(clean_entry["overall_score"], 75.0)
         self.assertEqual(clean_entry["critical_indicators"]["failed_count"], 0)
         self.assertEqual(len(response.data["limitations"]), 5)
@@ -2030,6 +2055,21 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
         pdf = self._get("pdf", role_code="driver", evaluation_ids=f"{held.public_id},{clean.public_id}", lang="ar")
         self.assertEqual(pdf.status_code, 200)
         self.assertEqual(pdf["Content-Type"], "application/pdf")
+
+    def test_high_risk_competency_without_critical_failure_is_not_all_met(self):
+        # An evaluator's Safety rating below 40 is High risk but records no
+        # critical failure: the card must name it rather than say "All met".
+        rated = self._assessment(self._candidate("Amal"), score=59, danger=("SAFETY",))
+        other = self._assessment(self._candidate("Badr"), score=75)
+
+        response = self._get("full", role_code="driver", evaluation_ids=f"{rated.public_id},{other.public_id}")
+        rated_entry, other_entry = response.data["candidates"]
+        self.assertEqual(rated_entry["critical_indicators"]["failed_count"], 0)
+        self.assertEqual(rated_entry["critical_indicators"]["high_risk_topics"], [DIMENSION_LABELS["SAFETY"]])
+        self.assertEqual(other_entry["critical_indicators"]["high_risk_topics"], [])
+
+        pdf = self._get("pdf", role_code="driver", evaluation_ids=f"{rated.public_id},{other.public_id}")
+        self.assertEqual(pdf.status_code, 200)
 
     def test_other_accounts_assessments_are_never_listed_or_compared(self):
         mine = self._assessment(self._candidate("Amal"))

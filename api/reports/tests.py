@@ -5,6 +5,7 @@ import shutil
 import tempfile
 import zipfile
 from io import BytesIO
+from types import SimpleNamespace
 from unittest import mock
 from unittest.mock import patch
 
@@ -1267,6 +1268,21 @@ class EvaluationReportApiTests(TestCase):
         self.assertEqual(payload["risk_indicators"]["integrity_risk"]["level"], "Low")
         self.assertEqual([item["competency"] for item in payload["improvement_plan"]], ["Safety Awareness"])
         self.assertIn("Behavioral Indicators", [row["competency_name"] for row in payload["competency_breakdown"]])
+        # The employer PDF sections are filled from the evaluator's ratings:
+        # Top Risks, Competency Overview, evidence severity, assessment type,
+        # session completeness and a plain date.
+        summary = payload["executive_summary"]
+        self.assertEqual(summary["top_risks"], ["Readiness gap identified in safety awareness"])
+        self.assertNotIn("Strong safety awareness", summary["top_strengths"])
+        status = {item["label"]: item for item in payload["critical_competency_status"]}
+        self.assertEqual(status["Safety Awareness"]["tone"], "danger")
+        self.assertEqual(status["Safety Awareness"]["score_display"], "35/100")
+        self.assertEqual(status["Hygiene & Standards"]["tone"], "good")
+        context = payload["assessment_context"]
+        self.assertEqual(context["assessment_type"], "Pre-Employment Readiness")
+        self.assertIsInstance(context["assessment_completeness"], int)
+        self.assertRegex(context["assessment_date"], r"^\d{4}-\d{2}-\d{2}$")
+        self.assertTrue(all("severity" in item for item in payload["evidence_summary"]))
 
 
 class ReportArabicLanguageTests(TestCase):
@@ -2140,11 +2156,77 @@ class ImprovementPlanTrainingRecommendationTests(TestCase):
             card["evidence"], ["السؤال 4: لم تتضمن الإجابة النقاط المتوقعة التالية: «إبعاد الطفل عن المسبح» وغيرها."],
         )
 
-    def test_no_card_for_a_competency_the_role_does_not_require(self):
+    def test_every_measured_gap_gets_a_card_unless_not_applicable(self):
+        # Manager's requirement (30 Nov 2026): no confirmed gap is left
+        # without a recommendation. Only a competency the session's role
+        # profile marks Not Applicable is left out.
         breakdown = [self._row("hygiene", "Hygiene", "BELOW_THRESHOLD", "3/10 (30.0%)", 30.0)]
         risks = self._risks(hygiene_risk="High")
-        self.assertEqual(self._plan(role_code="child_caregiver", breakdown=breakdown, risks=risks, evidence=[]), [])
-        self.assertEqual(len(self._plan(role_code="restaurant_staff", breakdown=breakdown, risks=risks, evidence=[])), 1)
+        for role_code in ("child_caregiver", "domestic_worker", "restaurant_staff"):
+            (card,) = self._plan(role_code=role_code, breakdown=breakdown, risks=risks, evidence=[])
+            self.assertEqual(card["dimension"], "HYGIENE")
+            self.assertTrue(card["training_area"])
+
+        session = SimpleNamespace(role_code="security_guard")
+        with patch.object(EvaluationReportService, "_role_profile_dimensions",
+                          return_value={"SAFETY", "COMMUNICATION", "PRACTICAL_TASKS", "BEHAVIORAL"}):
+            plan = EvaluationReportService._build_improvement_plan(
+                readiness_indicator={"code": "PARTIALLY_READY"}, competency_breakdown=breakdown,
+                risk_indicators=risks, critical_failures=[], role_code="security_guard",
+                response_evidence_summary=[], session=session,
+            )
+        self.assertEqual(plan, [])
+
+    def test_arabic_report_translates_evaluator_notes_and_labels_them(self):
+        note = "Misses cross-contamination controls."
+        with patch("api.translation.services.TranslationService.translate",
+                   return_value={"translated_text": "يغفل ضوابط منع انتقال التلوث."}) as translate:
+            render = EvaluationReportService._evaluator_note_renderer("ar")
+            self.assertEqual(
+                render(note), f"يغفل ضوابط منع انتقال التلوث. {EvaluationReportService.EVALUATOR_NOTE_TRANSLATED_AR}",
+            )
+            render(note)
+            self.assertEqual(translate.call_count, 1)  # each note is translated once
+            self.assertEqual(render("ملاحظة مكتوبة بالعربية"), "ملاحظة مكتوبة بالعربية")
+        # No translation available: the original is labelled, never passed off as Arabic.
+        with patch("api.translation.services.TranslationService.translate", side_effect=RuntimeError("down")):
+            self.assertEqual(
+                EvaluationReportService._evaluator_note_renderer("ar")(note),
+                f"{EvaluationReportService.EVALUATOR_NOTE_ORIGINAL_AR} {note}",
+            )
+        # English reports keep the note exactly as written.
+        self.assertEqual(EvaluationReportService._evaluator_note_renderer("en")(note), note)
+
+    def test_every_applicable_combination_has_role_specific_wording(self):
+        # Coverage review, 30 Nov 2026: every competency a GOV2.0 role
+        # profile assesses has role-specific wording in both languages.
+        import json
+        from pathlib import Path
+        from api.reports import training_recommendations as training
+
+        bank = json.loads(
+            (Path(__file__).resolve().parents[1] / "interviews/fixtures/question_bank/governance_v2_0.json")
+            .read_text(encoding="utf-8")
+        )
+        codes = {"safety_awareness": training.SAFETY, "hygiene_standards": training.HYGIENE,
+                 "communication_ability": training.COMMUNICATION, "task_execution": training.PRACTICAL_TASKS,
+                 "behavior_integrity": training.BEHAVIORAL}
+        for profile in bank["role_profiles"]:
+            role = bank["role_code_map"][profile["role"]]
+            group = training.role_group(role)
+            for code, level in profile["criticality"].items():
+                if level == "N/A":
+                    continue
+                self.assertIn(codes[code], training.ROLE_GROUP_TRAINING_AREAS[group], f"{role} {code}")
+                self.assertIn(codes[code], training.ROLE_GROUP_TRAINING_FOCUS[group], f"{role} {code}")
+
+    def test_household_hygiene_and_communication_have_role_specific_wording(self):
+        from api.reports import training_recommendations as training
+
+        for dimension in (training.HYGIENE, training.COMMUNICATION):
+            for language in ("en", "ar"):
+                area = training.training_area(dimension, "domestic_worker", language)
+                self.assertNotEqual(area, training._pick(training.DEFAULT_TRAINING_AREAS[dimension], language))
 
     def test_all_21_roles_map_to_the_11_role_groups(self):
         from api.evaluations.certificate_services import REQUIRED_DIMENSIONS_BY_ROLE

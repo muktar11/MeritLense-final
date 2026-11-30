@@ -65,6 +65,7 @@
   .score-big { font-size: 13pt; font-weight: 700; color: #111827; margin: 1mm 0 1.5mm; }
   .critical-ok { font-size: 7pt; color: #047857; }
   .critical-fail { font-size: 7pt; color: #b91c1c; }
+  .critical-warn { font-size: 7pt; color: #b45309; }
   .limitations { margin: 2mm 0 0; padding-inline-start: 5mm; font-size: 7.5pt; color: #374151; line-height: 1.6; }
   .disclaimer { margin-top: 8mm; border: 1px solid #eef1f8; background: #f8faff; border-radius: 8px; padding: 3mm 4mm; font-size: 7pt; color: #6b7280; line-height: 1.6; }
 </style>
@@ -99,6 +100,8 @@
         <div class="summary-line" style="margin-top:1.5mm;">Critical Indicators</div>
         {% if entry.critical_indicators.failed_count %}
         <div class="critical-fail">{{ entry.critical_indicators.failed_count }} not met: {{ entry.critical_indicators.failed_topics|join:", " }}</div>
+        {% elif entry.critical_indicators.high_risk_topics %}
+        <div class="critical-warn">No critical failure recorded. High risk: {{ entry.critical_indicators.high_risk_topics|join:", " }}</div>
         {% else %}
         <div class="critical-ok">All met</div>
         {% endif %}
@@ -138,7 +141,7 @@
     </table>
     <div class="summary-line" style="margin-top:2mm;">Remaining competency gaps: <b>{% if before_after.remaining_gap_details %}{% for gap in before_after.remaining_gap_details %}{{ gap.label }} ({{ gap.priority_display }} priority){% if not forloop.last %}, {% endif %}{% endfor %}{% else %}None recorded in the reassessment{% endif %}</b></div>
     <div class="summary-line">Overall readiness: <b>{{ before_after.readiness_change.before_display }} &rarr; {{ before_after.readiness_change.after_display }}</b> ({{ before_after.readiness_change.direction_display }})</div>
-    <div class="disclaimer" style="margin-top:3mm;">{{ before_after.note }}</div>
+    <div class="disclaimer" style="margin-top:3mm;">{{ before_after.note }}{% if before_after.method_note %}<br>{{ before_after.method_note }}{% endif %}</div>
     {% else %}
     <div class="section-title">Competency Comparison</div>
     <table class="comp">

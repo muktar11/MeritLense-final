@@ -1173,7 +1173,7 @@ def compute_key_differences(entries, language="en", max_items=3):
     for _, _, label, best, high, worst, low in scored[:max_items]:
         if len(entries) == 2:
             text = (
-                f"أظهر {best[0]} مستوى أعلى في {label} ({high}%) مقارنةً بـ{worst[0]} ({low}%)."
+                f"أظهر {best[0]} مستوى أعلى في {label} ({high}%) مقارنةً ب{worst[0]} ({low}%)."
                 if ar else
                 f"{best[0]} demonstrated stronger {label} ({high}%) than {worst[0]} ({low}%)."
             )

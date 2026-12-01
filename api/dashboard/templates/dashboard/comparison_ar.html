@@ -7,7 +7,8 @@
     size: A4;
     margin: 0 0 16mm 0;
     @bottom-center {
-      content: "MeritLense \2014 {% if before_after %}مقارنة التقييم الأصلي وإعادة التقييم{% else %}\0645\0642\0627\0631\0646\0629 \0627\0644\0645\0631\0634\062d\064a\0646{% endif %} \00B7 \0635\0641\062d\0629 " counter(page) " \0645\0646 " counter(pages);
+      {# Literal characters, not \2014 / \0645 escapes: a CSS escape swallows the space after it. #}
+      content: "MeritLense — {% if before_after %}مقارنة التقييم الأصلي وإعادة التقييم{% else %}مقارنة المرشحين{% endif %} · صفحة " counter(page) " من " counter(pages);
       font-size: 7pt; color: #8a97ad;
     }
   }
@@ -91,7 +92,11 @@
   .review-reason { font-size: 7pt; color: #92400e; margin-top: 1mm; line-height: 1.5; }
   table.comp td.gap { color: #b91c1c; font-weight: 700; }
   .gap-mark { font-size: 6.5pt; font-weight: 700; color: #b91c1c; }
-  .dev-card { border: 1px solid #e2e8f5; border-right: 3px solid #f59e0b; border-radius: 6px; padding: 2.5mm 3mm; margin-top: 2.5mm; break-inside: avoid-page; page-break-inside: avoid; }
+  /* A card may continue on the next page (moving it whole left half a page
+     empty); its title stays with its first line, and no line is split. */
+  .dev-card { border: 1px solid #e2e8f5; border-right: 3px solid #f59e0b; border-radius: 6px; padding: 2.5mm 3mm; margin-top: 2.5mm; }
+  .dev-title { break-after: avoid; page-break-after: avoid; }
+  .dev-line, .dev-list li { break-inside: avoid; page-break-inside: avoid; orphans: 2; widows: 2; }
   .dev-card.high { border-right-color: #dc2626; }
   .dev-title { font-size: 9pt; font-weight: 700; color: #111827; margin-bottom: 1.2mm; }
   .dev-line { font-size: 8pt; color: #374151; line-height: 1.7; margin-top: 0.8mm; }
@@ -224,6 +229,9 @@
 
     {% if not before_after %}
     <div class="section-title">الفجوات المحددة والتطوير الموصى به</div>
+    {% if not any_development %}<div class="none-line">لم تُسجَّل فجوات كفاءة مؤكدة للمرشحين الذين تمت مقارنتهم.</div>{% endif %}
+    {# Gap-free candidates first, so the line stays under its heading instead of being pushed past the cards onto the next page. #}
+    {% for entry in entries %}{% if not entry.development and any_development %}<div class="none-line">{{ entry.label }}: لم تُسجَّل فجوات كفاءة مؤكدة.</div>{% endif %}{% endfor %}
     {% for entry in entries %}
       {% for item in entry.development %}
       <div class="dev-card{% if item.priority == 'High' %} high{% endif %}">
@@ -241,8 +249,6 @@
       </div>
       {% endfor %}
     {% endfor %}
-    {% if not any_development %}<div class="none-line">لم تُسجَّل فجوات كفاءة مؤكدة للمرشحين الذين تمت مقارنتهم.</div>{% endif %}
-    {% for entry in entries %}{% if not entry.development and any_development %}<div class="none-line">{{ entry.label }}: لم تُسجَّل فجوات كفاءة مؤكدة.</div>{% endif %}{% endfor %}
     {% endif %}
 
     <div class="section-title">حالة المراجعة البشرية</div>
@@ -259,7 +265,7 @@
       {% endif %}{% endfor %}
       {% for entry in entries %}{% if not entry.requires_human_review %}<div class="none-line">{{ entry.label }}: لا تتطلب مراجعة بشرية.</div>{% endif %}{% endfor %}
     {% else %}
-    <div class="none-line">لا تتطلب هذه النتائج مراجعة بشرية. وتُعالَج فجوات الكفاءة من خلال توصيات التدريب أعلاه، وليس من خلال المراجعة البشرية.</div>
+    <div class="none-line">لا تتطلب هذه النتائج مراجعة بشرية.{% if any_development %} وتُعالَج فجوات الكفاءة من خلال توصيات التدريب أعلاه، وليس من خلال المراجعة البشرية.{% endif %}</div>
     {% endif %}
 
     {% if radar %}

@@ -97,6 +97,8 @@
   .dev-card { border: 1px solid #e2e8f5; border-right: 3px solid #f59e0b; border-radius: 6px; padding: 2.5mm 3mm; margin-top: 2.5mm; }
   .dev-title { break-after: avoid; page-break-after: avoid; }
   .dev-line, .dev-list li { break-inside: avoid; page-break-inside: avoid; orphans: 2; widows: 2; }
+  /* Never leave the last line (Status) alone on the next page. */
+  .dev-line:last-child { break-before: avoid; page-break-before: avoid; }
   .dev-card.high { border-right-color: #dc2626; }
   .dev-title { font-size: 9pt; font-weight: 700; color: #111827; margin-bottom: 1.2mm; }
   .dev-line { font-size: 8pt; color: #374151; line-height: 1.7; margin-top: 0.8mm; }

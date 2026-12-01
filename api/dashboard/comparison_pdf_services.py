@@ -125,53 +125,39 @@ def _legend_items(entries, series_names=None):
     ]
 
 
-def _competency_table_rows(entries):
-    """Union of competency labels across all entries, in first-seen order
-    (same as the radar chart axes), each row carrying every candidate's
-    percentage for that label - exactly what the on-screen table shows."""
-    labels = []
-    seen = set()
-    classification_by_label = {}
-    for entry in entries:
-        for row in entry["competencies"]:
-            if row["label"] not in seen:
-                seen.add(row["label"])
-                labels.append(row["label"])
-                classification_by_label[row["label"]] = row["classification"]
-
-    rows = []
-    for label in labels:
-        values = []
-        for entry in entries:
-            pct = next((r["percentage"] for r in entry["competencies"] if r["label"] == label), None)
-            values.append(round(pct) if pct is not None else None)
-        rows.append({"label": label, "classification": classification_by_label[label], "values": values})
-    return rows
-
-
-def render_comparison_pdf(*, role_name, entries, key_differences, limitations=(), language="en", before_after=None):
+def render_comparison_pdf(
+    *, role_name, entries, key_differences, limitations=(), language="en", before_after=None,
+    competency_rows=None, header=None,
+):
     from weasyprint import HTML
     from api.core.pdf_fonts import arabic_font_context
     from api.evaluations.certificate_services import _icon_data_uri
 
+    from .comparison_services import competency_comparison_rows
+
     radar = _radar_chart_svg(entries)
-    series_names = None
     if before_after:
         # Same candidate twice: name each series by its assessment instead.
-        labels = ("التقييم الأصلي", "إعادة التقييم") if language == "ar" else ("Original assessment", "Reassessment")
-        series_names = [f"{label} ({entry['assessment_date']})" for label, entry in zip(labels, entries)]
+        series_names = [f"{entry['label']} ({entry['assessment_date']})" for entry in entries]
+    else:
+        # The same Candidate A/B/... labels as the table and findings.
+        series_names = [f"{entry['label']}: {entry['candidate_name']}" for entry in entries]
+    generated_at = timezone.now().strftime("%Y-%m-%d %H:%M UTC")
     context = {
         "role_name": role_name,
         "entries": entries,
         "before_after": before_after,
         "series_names": series_names,
         "legend": _legend_items(entries, series_names),
-        "competency_rows": _competency_table_rows(entries),
+        "competency_rows": competency_rows if competency_rows is not None else competency_comparison_rows(entries, language),
+        "header": header or {"generated_at": generated_at},
+        "any_review": any(entry.get("requires_human_review") for entry in entries),
+        "any_development": any(entry.get("development") for entry in entries),
         "key_differences": key_differences,
         "limitations": list(limitations),
         "radar": radar,
         "logo_icon_data_uri": _icon_data_uri(),
-        "generated_at": timezone.now().strftime("%Y-%m-%d %H:%M UTC"),
+        "generated_at": (header or {}).get("generated_at") or generated_at,
     }
 
     template_name = "dashboard/comparison_ar.html" if language == "ar" else "dashboard/comparison.html"

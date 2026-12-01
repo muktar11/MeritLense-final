@@ -2984,7 +2984,7 @@ class EvaluationReportService:
             if readiness_indicator["code"] == "READY" and not override_triggered:
                 return "PROCEED", "المضي قدمًا"
             if readiness_indicator["code"] == "PARTIALLY_READY" and not override_triggered:
-                return "CONSIDER_TRAINING", "النظر في التدريب"
+                return "CONSIDER_TRAINING", "يوصى بالتدريب – راجع خطة التحسين"
             if override_triggered:
                 return "RE_EVALUATE_CRITICAL", "إعادة التقييم بعد تدريب حرج"
             if readiness_indicator["code"] == "INCOMPLETE":
@@ -2993,7 +2993,9 @@ class EvaluationReportService:
         if readiness_indicator["code"] == "READY" and not override_triggered:
             return "PROCEED", "Proceed"
         if readiness_indicator["code"] == "PARTIALLY_READY" and not override_triggered:
-            return "CONSIDER_TRAINING", "Consider Training"
+            # Points to the gap-by-gap Improvement Plan rather than a bare
+            # "Consider Training" (manager's clarification, 1 Dec 2026).
+            return "CONSIDER_TRAINING", "Training Recommended – see Improvement Plan"
         if override_triggered:
             return "RE_EVALUATE_CRITICAL", "Re-evaluate after Critical Training"
         if readiness_indicator["code"] == "INCOMPLETE":

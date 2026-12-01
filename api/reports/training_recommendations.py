@@ -599,6 +599,33 @@ ROLE_GROUP_TRAINING_FOCUS = {
     },
 }
 
+# Role-specific wording that takes precedence over its role group's, where
+# one role in a group needs more specific wording than the group's other
+# roles. Hotel Housekeeper Communication: the manager's Candidate
+# Comparison clarification (1 Dec 2026) - supervisor instructions, guests
+# and reporting workplace issues, not only guest service.
+ROLE_TRAINING_AREAS = {
+    "hotel_housekeeper": {
+        COMMUNICATION: (
+            "Professional communication in hospitality (understanding supervisor instructions, communicating "
+            "with guests, and reporting workplace issues)",
+            "تدريب على التواصل المهني في قطاع الضيافة (فهم تعليمات المشرف، والتواصل مع الضيوف، والإبلاغ عن "
+            "مشكلات العمل)",
+        ),
+    },
+}
+
+ROLE_TRAINING_FOCUS = {
+    "hotel_housekeeper": {
+        COMMUNICATION: (
+            "the professional communication skills for hotel housekeeping (understanding supervisor instructions, "
+            "communicating with guests, and reporting workplace issues)",
+            "مهارات التواصل المهني لعاملة النظافة الفندقية (فهم تعليمات المشرف، والتواصل مع الضيوف، والإبلاغ عن "
+            "مشكلات العمل)",
+        ),
+    },
+}
+
 RISK_LEVEL_DISPLAY = {
     "High": ("High", "مرتفع"),
     "Medium": ("Medium", "متوسط"),
@@ -667,14 +694,33 @@ def role_group(role_code):
     return ROLE_GROUPS.get((role_code or "").strip().lower())
 
 
+def _role_wording(by_role, by_group, default, dimension, role_code):
+    role = (role_code or "").strip().lower()
+    return (
+        (by_role.get(role) or {}).get(dimension)
+        or (by_group.get(role_group(role_code)) or {}).get(dimension)
+        or default.get(dimension)
+    )
+
+
 def training_area(dimension, role_code, language="en"):
-    pair = (ROLE_GROUP_TRAINING_AREAS.get(role_group(role_code)) or {}).get(dimension) or DEFAULT_TRAINING_AREAS.get(dimension)
+    pair = _role_wording(ROLE_TRAINING_AREAS, ROLE_GROUP_TRAINING_AREAS, DEFAULT_TRAINING_AREAS, dimension, role_code)
     return _pick(pair, language) if pair else ""
 
 
 def training_focus(dimension, role_code, language="en"):
-    pair = (ROLE_GROUP_TRAINING_FOCUS.get(role_group(role_code)) or {}).get(dimension) or DEFAULT_TRAINING_FOCUS.get(dimension)
+    pair = _role_wording(ROLE_TRAINING_FOCUS, ROLE_GROUP_TRAINING_FOCUS, DEFAULT_TRAINING_FOCUS, dimension, role_code)
     return _pick(pair, language) if pair else ""
+
+
+def training_focus_display(dimension, role_code, language="en"):
+    """The training focus as a stand-alone line ("Training Focus: ..."),
+    without the leading article it carries inside the "Why This Training?"
+    sentence."""
+    focus = training_focus(dimension, role_code, language)
+    if language != "ar" and focus.startswith("the "):
+        focus = focus[4:]
+    return focus[:1].upper() + focus[1:] if focus and language != "ar" else focus
 
 
 def plan_note(language="en"):
@@ -776,6 +822,7 @@ def build_plan_item(
         "priority": priority,
         "priority_display": priority_display(priority, language),
         "training_area": area,
+        "training_focus": training_focus_display(dimension, role_code, language),
         "recommended_action": area,
         "rationale": why_this_training(gap_detail, dimension, role_code, language),
         "reassessment": reassessment_text(competency, language),

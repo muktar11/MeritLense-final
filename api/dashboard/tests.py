@@ -1613,7 +1613,7 @@ class B2BDashboardCustomizationApiTests(TestCase):
         return member
 
     def _make_evaluation(self, *, readiness="READY", status="COMPLETED", company=None, owner=None,
-                         readiness_enabled=True, human_review=None):
+                         readiness_enabled=True, human_review=None, flags=None):
         self._seq += 1
         company = company or self.company
         owner = owner or self.owner
@@ -1639,6 +1639,7 @@ class B2BDashboardCustomizationApiTests(TestCase):
                 evaluation=evaluation, session=session, candidate=candidate,
                 report_number=f"RPT-DASH-{self._seq}", report_status=EvaluationReport.STATUS_ACTIVE,
                 readiness_status=readiness, requires_human_review=human_review,
+                human_review_flags=flags or [],
             )
         return evaluation
 
@@ -1804,6 +1805,37 @@ class B2BDashboardCustomizationApiTests(TestCase):
         self.assertEqual(reasons[str(review.public_id)], ["HUMAN_REVIEW"])
         self.assertEqual(reasons[str(incomplete.public_id)], ["INSUFFICIENT_EVIDENCE"])
         self.assertEqual(reasons[str(both.public_id)], ["HUMAN_REVIEW", "INSUFFICIENT_EVIDENCE"])
+
+    def test_requires_attention_ignores_reports_flagged_only_for_gaps(self):
+        gap = {"flag_type": "below_threshold_competency", "severity": "medium",
+               "source": "scoring_engine", "message": "Communication is below the required threshold.",
+               "requires_review": True}
+        transcript = {"flag_type": "transcript_issue", "severity": "medium",
+                      "source": "ai_processing", "message": "Inaudible.", "requires_review": True}
+        gap_only = self._make_evaluation(readiness="PARTIALLY_READY", human_review=True, flags=[gap, gap])
+        real = self._make_evaluation(readiness="PARTIALLY_READY", human_review=True, flags=[gap, transcript])
+        # Gap-only flags, but the scoring engine itself asked for review.
+        engine = self._make_evaluation(readiness="PARTIALLY_READY", human_review=True, flags=[gap])
+        rule_set = ScoringRuleSet.objects.create(
+            name="Queue Rules", version="v1", role_code="domestic_worker", role_name="Housekeeper",
+            is_active=True, created_by=self.owner,
+        )
+        SessionEvaluationSummary.objects.create(
+            evaluation=engine, session=engine.session, candidate=engine.candidate, rule_set=rule_set,
+            status=SessionEvaluationSummary.STATUS_REQUIRES_HUMAN_REVIEW,
+        )
+        # Gap-only flags on a held result.
+        held = self._make_evaluation(readiness="PARTIALLY_READY", human_review=True, flags=[gap])
+        Evaluation.objects.filter(pk=held.pk).update(review_status=Evaluation.REVIEW_REQUIRED)
+
+        self.client.force_authenticate(self.owner)
+        response = self.client.get("/api/v1/dashboard/b2b/requires-attention")
+
+        listed = {item["evaluation_id"] for item in response.data["items"]}
+        self.assertNotIn(str(gap_only.public_id), listed)
+        self.assertEqual(listed, {str(real.public_id), str(engine.public_id), str(held.public_id)})
+        self.assertEqual(response.data["human_review"], 3)
+        self.assertEqual(response.data["total"], 3)
 
     def test_requires_attention_respects_limit_but_counts_everything(self):
         for _ in range(3):

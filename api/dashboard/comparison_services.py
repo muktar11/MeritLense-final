@@ -1,3 +1,8 @@
+# A competency gap alone is not a review trigger - the same rule the
+# dashboard review queue applies (see review_triggers).
+from api.dashboard.review_triggers import GAP_ONLY_FLAG_TYPES, review_flags
+
+
 def _role_display_name(role_code):
     return (role_code or "").replace("_", " ").title()
 
@@ -394,10 +399,6 @@ def _gap_priorities(payload, gap_dimensions):
     return priorities
 
 
-# A competency below its threshold is a gap - the Improvement Plan's
-# subject - not on its own a reason for a person to review the result
-# (manager's Candidate Comparison clarification, 1 Dec 2026, section 6).
-GAP_ONLY_FLAG_TYPES = {"below_threshold_competency"}
 
 # Why a human review is required and what the reviewer should look at,
 # per human-review flag type the report records. (English, Arabic).
@@ -460,10 +461,7 @@ def _human_review_status(*, payload, report, summary, evaluation, language):
     transcript or translation problem, an uncaptured answer, a held result,
     or the scoring engine's own review status). A competency gap alone is
     not a trigger: it is reported under Identified Gaps instead."""
-    raw_flags = [
-        flag for flag in (payload.get("human_review_flags") or report.human_review_flags or [])
-        if isinstance(flag, dict) and flag.get("requires_review", True)
-    ]
+    raw_flags = review_flags(payload.get("human_review_flags") or report.human_review_flags)
     flags = [flag for flag in raw_flags if flag.get("flag_type") not in GAP_ONLY_FLAG_TYPES]
     reasons = []
     by_type = {}

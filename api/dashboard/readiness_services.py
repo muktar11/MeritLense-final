@@ -2,7 +2,10 @@ from django.db.models import BooleanField, Count, Exists, ExpressionWrapper, Out
 from django.db.models.functions import Coalesce
 
 from api.core.constants import CandidateJobRoles, EvaluationStatus, ReadinessStatus
+from api.evaluations.models import Evaluation, SessionEvaluationSummary
 from api.reports.models import EvaluationReport
+
+from .review_triggers import is_gap_only
 
 
 def completed_with_current_readiness(evaluations):
@@ -55,7 +58,6 @@ def readiness_distribution(evaluations):
 REASON_HUMAN_REVIEW = 'HUMAN_REVIEW'
 REASON_INSUFFICIENT_EVIDENCE = 'INSUFFICIENT_EVIDENCE'
 
-
 def parse_attention_limit(request, default=5):
     try:
         return max(1, min(int(request.query_params.get('limit', default)), 50))
@@ -65,16 +67,38 @@ def parse_attention_limit(request, default=5):
 
 def requires_attention(evaluations, limit=5):
     """Decision-oriented queue payload: completed evaluations the owner
-    should look at next - the scoring engine flagged them for human review
-    (and no readiness correction has been recorded since), or there wasn't
-    enough evidence to reach any readiness decision.
+    should look at next - the assessment recorded a genuine human-review
+    trigger (and no readiness correction has been recorded since), or there
+    wasn't enough evidence to reach any readiness decision.
+
+    A report marked for review only because a competency is below its
+    threshold is not in the queue: a gap is reported in the Improvement
+    Plan, not as a review trigger. It still counts when the scoring engine
+    itself set the session to Requires Human Review, or the result is held.
 
     `evaluations` is the caller's already-scoped queryset (a company's or
     a B2C user's)."""
+    flagged_reports = EvaluationReport.objects.filter(
+        evaluation__in=evaluations,
+        report_status=EvaluationReport.STATUS_ACTIVE,
+        requires_human_review=True,
+    )
+    gap_only_ids = [
+        pk for pk, flags in flagged_reports.values_list('pk', 'human_review_flags')
+        if is_gap_only(flags)
+    ]
+    engine_review = SessionEvaluationSummary.objects.filter(
+        evaluation=OuterRef('evaluation'),
+        status=SessionEvaluationSummary.STATUS_REQUIRES_HUMAN_REVIEW,
+    )
     flagged_report = EvaluationReport.objects.filter(
         evaluation=OuterRef('pk'),
         report_status=EvaluationReport.STATUS_ACTIVE,
         requires_human_review=True,
+    ).filter(
+        ~Q(pk__in=gap_only_ids)
+        | Q(Exists(engine_review))
+        | Q(evaluation__review_status=Evaluation.REVIEW_REQUIRED)
     )
     needs_review = Q(Exists(flagged_report)) & Q(readiness_correction__isnull=True)
     insufficient = Q(current_readiness=ReadinessStatus.INCOMPLETE)

@@ -7,7 +7,8 @@
     size: A4;
     margin: 0 0 16mm 0;
     @bottom-center {
-      content: "MeritLense \2014 {% if before_after %}Before & After Assessment Comparison{% else %}Candidate Comparison{% endif %} \00B7 Page " counter(page) " of " counter(pages);
+      {# Literal characters, not \2014 / \00B7 escapes: a CSS escape swallows the space after it. #}
+      content: "MeritLense — {% if before_after %}Before & After Assessment Comparison{% else %}Candidate Comparison{% endif %} · Page " counter(page) " of " counter(pages);
       font-size: 7pt; color: #8a97ad;
     }
   }
@@ -74,7 +75,11 @@
   .review-reason { font-size: 7pt; color: #92400e; margin-top: 1mm; line-height: 1.4; }
   table.comp td.gap { color: #b91c1c; font-weight: 700; }
   .gap-mark { font-size: 6.5pt; font-weight: 700; color: #b91c1c; }
-  .dev-card { border: 1px solid #e2e8f5; border-left: 3px solid #f59e0b; border-radius: 6px; padding: 2.5mm 3mm; margin-top: 2.5mm; break-inside: avoid-page; page-break-inside: avoid; }
+  /* A card may continue on the next page (moving it whole left half a page
+     empty); its title stays with its first line, and no line is split. */
+  .dev-card { border: 1px solid #e2e8f5; border-left: 3px solid #f59e0b; border-radius: 6px; padding: 2.5mm 3mm; margin-top: 2.5mm; }
+  .dev-title { break-after: avoid; page-break-after: avoid; }
+  .dev-line, .dev-list li { break-inside: avoid; page-break-inside: avoid; orphans: 2; widows: 2; }
   .dev-card.high { border-left-color: #dc2626; }
   .dev-title { font-size: 9pt; font-weight: 700; color: #111827; margin-bottom: 1.2mm; }
   .dev-line { font-size: 8pt; color: #374151; line-height: 1.55; margin-top: 0.8mm; }
@@ -207,6 +212,9 @@
 
     {% if not before_after %}
     <div class="section-title">Identified Gaps &amp; Recommended Development</div>
+    {% if not any_development %}<div class="none-line">No confirmed competency gaps were recorded for the candidates compared.</div>{% endif %}
+    {# Gap-free candidates first, so the line stays under its heading instead of being pushed past the cards onto the next page. #}
+    {% for entry in entries %}{% if not entry.development and any_development %}<div class="none-line">{{ entry.label }}: no confirmed competency gaps recorded.</div>{% endif %}{% endfor %}
     {% for entry in entries %}
       {% for item in entry.development %}
       <div class="dev-card{% if item.priority == 'High' %} high{% endif %}">
@@ -224,8 +232,6 @@
       </div>
       {% endfor %}
     {% endfor %}
-    {% if not any_development %}<div class="none-line">No confirmed competency gaps were recorded for the candidates compared.</div>{% endif %}
-    {% for entry in entries %}{% if not entry.development and any_development %}<div class="none-line">{{ entry.label }}: no confirmed competency gaps recorded.</div>{% endif %}{% endfor %}
     {% endif %}
 
     <div class="section-title">Human Review Status</div>
@@ -242,7 +248,7 @@
       {% endif %}{% endfor %}
       {% for entry in entries %}{% if not entry.requires_human_review %}<div class="none-line">{{ entry.label }}: no human review required.</div>{% endif %}{% endfor %}
     {% else %}
-    <div class="none-line">No human review is required for these results. Competency gaps are covered by the training recommendations above, not by human review.</div>
+    <div class="none-line">No human review is required for these results.{% if any_development %} Competency gaps are covered by the training recommendations above, not by human review.{% endif %}</div>
     {% endif %}
 
     {% if radar %}

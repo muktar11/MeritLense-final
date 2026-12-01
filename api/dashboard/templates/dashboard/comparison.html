@@ -67,6 +67,20 @@
   .critical-fail { font-size: 7pt; color: #b91c1c; }
   .critical-warn { font-size: 7pt; color: #b45309; }
   .limitations { margin: 2mm 0 0; padding-inline-start: 5mm; font-size: 7.5pt; color: #374151; line-height: 1.6; }
+  .section-title { break-after: avoid; page-break-after: avoid; }
+  .header-meta { font-size: 7.6pt; color: #4b5563; margin-top: 4mm; line-height: 1.6; }
+  .header-meta b { color: #1f2937; }
+  .candidate-label { font-size: 7pt; font-weight: 700; color: #4f46e5; text-transform: uppercase; letter-spacing: 0.04em; }
+  .review-reason { font-size: 7pt; color: #92400e; margin-top: 1mm; line-height: 1.4; }
+  table.comp td.gap { color: #b91c1c; font-weight: 700; }
+  .gap-mark { font-size: 6.5pt; font-weight: 700; color: #b91c1c; }
+  .dev-card { border: 1px solid #e2e8f5; border-left: 3px solid #f59e0b; border-radius: 6px; padding: 2.5mm 3mm; margin-top: 2.5mm; break-inside: avoid-page; page-break-inside: avoid; }
+  .dev-card.high { border-left-color: #dc2626; }
+  .dev-title { font-size: 9pt; font-weight: 700; color: #111827; margin-bottom: 1.2mm; }
+  .dev-line { font-size: 8pt; color: #374151; line-height: 1.55; margin-top: 0.8mm; }
+  .dev-line b { color: #111827; }
+  .dev-list { margin: 0.5mm 0 0; padding-left: 4.5mm; font-size: 7.8pt; color: #374151; line-height: 1.5; }
+  .none-line { font-size: 8pt; color: #4b5563; margin-top: 1mm; }
   .disclaimer { margin-top: 8mm; border: 1px solid #eef1f8; background: #f8faff; border-radius: 8px; padding: 3mm 4mm; font-size: 7pt; color: #6b7280; line-height: 1.6; }
 </style>
 </head>
@@ -82,16 +96,22 @@
       </div>
       <div class="header-cell title-cell">
         <div class="title">{% if before_after %}{{ before_after.title }}{% else %}Candidate Comparison{% endif %}</div>
-        <div class="subtitle">Role Profile: {{ role_name }}</div>
+        <div class="subtitle">Job Role: {{ role_name }}</div>
       </div>
+    </div>
+    <div class="header-meta">
+      {% if header.role_profile_version %}Role Profile: <b>{{ header.role_profile_version }}</b> &middot; {% endif %}
+      Assessment Type: <b>{{ header.evaluation_tier_display }}</b>{% if header.assessment_version %} &middot; Assessment Version: <b>{{ header.assessment_version }}</b>{% endif %}
+      &middot; Generated: <b>{{ generated_at }}</b>
     </div>
 
     <div class="section-title">Candidate Summary</div>
     <div class="summary-row">
       {% for entry in entries %}
       <div class="summary-card">
-        <div class="summary-name">{% if before_after %}{% if forloop.first %}Original assessment{% else %}Reassessment{% endif %}: {% endif %}{{ entry.candidate_name }}</div>
-        <div class="meta-line">{{ entry.evaluation_tier_display }} &middot; {{ entry.assessment_date }}</div>
+        <div class="candidate-label">{{ entry.label }}</div>
+        <div class="summary-name">{{ entry.candidate_name }}</div>
+        <div class="meta-line">{% if entry.candidate_reference %}{{ entry.candidate_reference }} &middot; {% endif %}{{ entry.evaluation_tier_display }} &middot; {{ entry.assessment_date }}</div>
         <div class="summary-line">Overall Score</div>
         <div class="score-big">{% if entry.overall_score is not None %}{{ entry.overall_score|floatformat:0 }}%{% elif entry.score_withheld %}<span class="meta-line">Withheld pending human review</span>{% else %}&mdash;{% endif %}</div>
         <div class="summary-line">Readiness Level</div>
@@ -107,6 +127,7 @@
         {% endif %}
         {% if entry.requires_human_review %}
         <div style="margin-top:1.5mm;"><span class="badge review">Human Review Required</span></div>
+        {% for reason in entry.human_review.reasons %}<div class="review-reason">{{ reason.reason }}</div>{% endfor %}
         {% endif %}
       </div>
       {% endfor %}
@@ -148,10 +169,11 @@
       <thead>
         <tr>
           <th>Competency</th>
-          <th>Classification</th>
+          <th>Criticality</th>
           {% for entry in entries %}
-          <th class="num">{{ entry.candidate_name }}</th>
+          <th class="num">{{ entry.label }}</th>
           {% endfor %}
+          <th class="num">Comparison</th>
         </tr>
       </thead>
       <tbody>
@@ -163,22 +185,64 @@
               {% if row.classification == "CRITICAL" %}Critical{% elif row.classification == "NON_CRITICAL" %}Non-Critical{% else %}Required{% endif %}
             </span>
           </td>
-          {% for value in row.values %}
-          <td class="num">{% if value is not None %}{{ value }}%{% else %}&mdash;{% endif %}</td>
+          {% for cell in row.cells %}
+          <td class="num{% if cell.gap %} gap{% endif %}">{% if cell.value is not None %}{{ cell.value }}%{% if cell.gap %} <span class="gap-mark">GAP</span>{% endif %}{% else %}&mdash;{% endif %}</td>
           {% endfor %}
+          <td class="num">{{ row.difference_display }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
+    <div class="meta-line" style="margin-top:1.5mm;">GAP = a confirmed competency gap recorded in that candidate's assessment.</div>
     {% endif %}
 
     {% if key_differences %}
-    <div class="section-title">Key Differences</div>
+    <div class="section-title">Key Differences &amp; Findings</div>
     <ul class="diff-list">
       {% for diff in key_differences %}
       <li>{{ diff.text }}</li>
       {% endfor %}
     </ul>
+    {% endif %}
+
+    {% if not before_after %}
+    <div class="section-title">Identified Gaps &amp; Recommended Development</div>
+    {% for entry in entries %}
+      {% for item in entry.development %}
+      <div class="dev-card{% if item.priority == 'High' %} high{% endif %}">
+        <div class="dev-title">{{ entry.label }} &ndash; {{ item.competency }}</div>
+        <div class="dev-line"><b>Identified Gap:</b> {{ item.gap }}</div>
+        {% if item.not_demonstrated %}
+        <div class="dev-line"><b>What Needs Improvement:</b></div>
+        <ul class="dev-list">{% for line in item.not_demonstrated %}<li>{{ line }}</li>{% endfor %}</ul>
+        {% endif %}
+        <div class="dev-line"><b>Recommended Training:</b> {{ item.training }}</div>
+        {% if item.training_focus %}<div class="dev-line"><b>Training Focus:</b> {{ item.training_focus }}</div>{% endif %}
+        <div class="dev-line"><b>Training Priority:</b> {{ item.priority_display }}</div>
+        <div class="dev-line"><b>Next Step:</b> {{ item.next_step }}</div>
+        <div class="dev-line"><b>Status:</b> {{ item.status_display }}</div>
+      </div>
+      {% endfor %}
+    {% endfor %}
+    {% if not any_development %}<div class="none-line">No confirmed competency gaps were recorded for the candidates compared.</div>{% endif %}
+    {% for entry in entries %}{% if not entry.development and any_development %}<div class="none-line">{{ entry.label }}: no confirmed competency gaps recorded.</div>{% endif %}{% endfor %}
+    {% endif %}
+
+    <div class="section-title">Human Review Status</div>
+    {% if any_review %}
+      {% for entry in entries %}{% if entry.requires_human_review %}
+      <div class="dev-card">
+        <div class="dev-title">{{ entry.label }} &ndash; Human Review Required</div>
+        {% for reason in entry.human_review.reasons %}
+        <div class="dev-line"><b>Why:</b> {{ reason.reason }}</div>
+        {% if reason.details %}<ul class="dev-list">{% for line in reason.details %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+        <div class="dev-line"><b>What to review:</b> {{ reason.review }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}{% endfor %}
+      {% for entry in entries %}{% if not entry.requires_human_review %}<div class="none-line">{{ entry.label }}: no human review required.</div>{% endif %}{% endfor %}
+    {% else %}
+    <div class="none-line">No human review is required for these results. Competency gaps are covered by the training recommendations above, not by human review.</div>
     {% endif %}
 
     {% if radar %}

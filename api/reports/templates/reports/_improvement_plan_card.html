@@ -27,6 +27,7 @@
   {% if item.risk_level_display %}<div class="plan-copy"><strong>Risk Level:</strong> {{ item.risk_level_display }}</div>{% endif %}
   <div class="plan-copy"><strong>Training Priority:</strong> {% firstof item.priority_display item.priority %}</div>
   <div class="plan-copy"><strong>Recommended Training Area:</strong> {% firstof item.training_area item.recommended_action %}</div>
+  {% if item.training_focus %}<div class="plan-copy"><strong>Training Focus:</strong> {{ item.training_focus }}</div>{% endif %}
   {% if item.rationale %}<div class="plan-copy"><strong>Why This Training?</strong> {{ item.rationale }}</div>{% endif %}
   {% if item.reassessment %}<div class="plan-copy"><strong>Suggested Reassessment:</strong> {{ item.reassessment }}</div>{% endif %}
   {% if item.status_display %}<div class="plan-copy"><strong>Recommendation Status:</strong> {{ item.status_display }}</div>{% endif %}

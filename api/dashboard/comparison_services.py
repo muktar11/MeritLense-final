@@ -394,6 +394,194 @@ def _gap_priorities(payload, gap_dimensions):
     return priorities
 
 
+# A competency below its threshold is a gap - the Improvement Plan's
+# subject - not on its own a reason for a person to review the result
+# (manager's Candidate Comparison clarification, 1 Dec 2026, section 6).
+GAP_ONLY_FLAG_TYPES = {"below_threshold_competency"}
+
+# Why a human review is required and what the reviewer should look at,
+# per human-review flag type the report records. (English, Arabic).
+REVIEW_REASONS = {
+    "missing_required_indicator": (
+        ("A required point was not found in {n} answer(s).",
+         "لم تُوجد نقطة مطلوبة في {n} من الإجابات."),
+        ("Check those answers against the question's required points.",
+         "مراجعة هذه الإجابات مقابل النقاط المطلوبة في السؤال."),
+    ),
+    "transcript_issue": (
+        ("Issues were recorded in the transcript of {n} answer(s).",
+         "سُجّلت مشكلات في نص {n} من الإجابات."),
+        ("Confirm what the candidate actually said in those answers.",
+         "التأكد مما قاله المرشح فعلاً في هذه الإجابات."),
+    ),
+    "translation_issue": (
+        ("The translation of {n} answer(s) failed.",
+         "تعذّرت ترجمة {n} من الإجابات."),
+        ("Review those answers in the language they were given in.",
+         "مراجعة هذه الإجابات باللغة التي قُدّمت بها."),
+    ),
+    "incomplete_response": (
+        ("No usable response was captured for {n} assessment item(s).",
+         "لم تُسجَّل إجابة صالحة لـ{n} من بنود التقييم."),
+        ("Decide whether those items need to be assessed again.",
+         "تحديد ما إذا كانت هذه البنود تحتاج إلى إعادة تقييم."),
+    ),
+}
+REVIEW_REASON_OTHER = (
+    ("The assessment recorded {n} item(s) for human review.",
+     "سجّل التقييم {n} من البنود للمراجعة البشرية."),
+    ("Review the flagged items in the full assessment report.",
+     "مراجعة البنود المحددة في تقرير التقييم الكامل."),
+)
+REVIEW_REASON_HELD = (
+    ("The result is held for human review before it is released.",
+     "النتيجة محجوزة للمراجعة البشرية قبل اعتمادها."),
+    ("A reviewer must complete the review before the result is released.",
+     "يجب أن يُكمل المراجع المراجعة قبل اعتماد النتيجة."),
+)
+REVIEW_REASON_ENGINE = (
+    ("The scoring engine marked this assessment for human review.",
+     "حدّد محرك التقييم هذا التقييم للمراجعة البشرية."),
+    ("Review the full assessment report before relying on this result.",
+     "مراجعة تقرير التقييم الكامل قبل الاعتماد على هذه النتيجة."),
+)
+
+
+def _review_reason(pair, language, n=None):
+    (why, what) = pair
+    pick = 1 if language == "ar" else 0
+    text = why[pick]
+    return {"reason": text.format(n=n) if n is not None else text, "review": what[pick]}
+
+
+def _human_review_status(*, payload, report, summary, evaluation, language):
+    """Whether a person must review this result, and why - only from an
+    actual trigger the assessment recorded (a missing required point, a
+    transcript or translation problem, an uncaptured answer, a held result,
+    or the scoring engine's own review status). A competency gap alone is
+    not a trigger: it is reported under Identified Gaps instead."""
+    raw_flags = [
+        flag for flag in (payload.get("human_review_flags") or report.human_review_flags or [])
+        if isinstance(flag, dict) and flag.get("requires_review", True)
+    ]
+    flags = [flag for flag in raw_flags if flag.get("flag_type") not in GAP_ONLY_FLAG_TYPES]
+    reasons = []
+    by_type = {}
+    for flag in flags:
+        by_type.setdefault(flag.get("flag_type") or "", []).append(flag)
+    for flag_type, items in by_type.items():
+        reason = _review_reason(REVIEW_REASONS.get(flag_type, REVIEW_REASON_OTHER), language, n=len(items))
+        details = []
+        for item in items:
+            message = (item.get("message") or "").strip()
+            if message and message not in details:
+                details.append(message)
+        reason["details"] = details[:3]
+        reasons.append(reason)
+    if evaluation.is_held_for_review:
+        reasons.insert(0, {**_review_reason(REVIEW_REASON_HELD, language), "details": []})
+    elif not reasons and (
+        summary.status == summary.STATUS_REQUIRES_HUMAN_REVIEW
+        # Marked for review with no recorded flag: the engine's own status
+        # at the time (a report whose only flags are gaps is not this).
+        or (report.requires_human_review and not raw_flags)
+    ):
+        reasons.append({**_review_reason(REVIEW_REASON_ENGINE, language), "details": []})
+    return {"required": bool(reasons), "reasons": reasons}
+
+
+def _viewer_payload(report, language):
+    """The report as the viewer reads it: its rendition in the viewer's
+    language when it was written in another one (same stored results,
+    re-worded), otherwise the report as written."""
+    from api.reports.services import EvaluationReportService
+
+    try:
+        rendition = EvaluationReportService.rendition_for(report, language)
+    except Exception:  # never let a wording problem block the comparison
+        rendition = None
+    return (rendition.report_payload if rendition is not None else report.report_payload) or {}
+
+
+def _plan_cards(report, payload, role_code, language):
+    """The report's Improvement Plan cards. A report written before the
+    full plan (30 Nov 2026) stored only a one-line item per gap; for an
+    AI-scored report its cards are built again here from the same stored
+    results and evidence, by the same function that writes the plan -
+    nothing is re-scored."""
+    from api.reports.services import EvaluationReportService
+
+    plan = [item for item in payload.get("improvement_plan") or [] if isinstance(item, dict)]
+    if not plan or all(item.get("training_area") for item in plan):
+        return plan
+    executive = payload.get("executive_summary") or {}
+    if executive.get("score_source") == "EVALUATOR_ASSESSMENT":
+        return plan
+    readiness = executive.get("readiness_indicator") or {"code": report.readiness_status}
+    try:
+        return EvaluationReportService._build_improvement_plan(
+            readiness_indicator=readiness,
+            competency_breakdown=payload.get("competency_breakdown") or report.competency_breakdown or [],
+            risk_indicators=payload.get("risk_indicators") or {},
+            critical_failures=payload.get("critical_failures") or report.critical_failures or [],
+            language=language,
+            role_code=role_code,
+            response_evidence_summary=report.response_evidence_summary or [],
+            session=report.session,
+        )
+    except Exception:
+        return plan
+
+
+def _development_items(*, report, payload, role_code, language, gaps, priorities):
+    """Identified Gaps & Recommended Development for one candidate: for each
+    gap the report records, what was not demonstrated (the assessment
+    evidence), the approved role-specific training, its focus, the
+    Training Priority and the reassessment step - taken from the report's
+    Improvement Plan. Recommendations only; nothing says training was done."""
+    from api.reports import training_recommendations as training
+
+    cards = {item.get("dimension"): item for item in _plan_cards(report, payload, role_code, language) if item.get("dimension")}
+    pick = 1 if language == "ar" else 0
+    items = []
+    for dim_key in DIMENSION_KEYS_IN_ORDER:
+        if dim_key not in gaps:
+            continue
+        card = cards.get(dim_key) or {}
+        area = card.get("training_area") or training.training_area(dim_key, role_code, language)
+        if not area:
+            continue
+        index = DIMENSION_KEYS_IN_ORDER.index(dim_key)
+        competency = _dimension_label(index, language)
+        priority = card.get("priority") or priorities.get(dim_key) or "Medium"
+        items.append({
+            "dimension_key": dim_key,
+            "competency": competency,
+            "critical": bool(card.get("critical")),
+            "gap": card.get("gap") or training.gap_statement(competency, language=language),
+            "not_demonstrated": list(card.get("evidence") or ([card["finding"]] if card.get("finding") else [])),
+            "training": area,
+            "training_focus": card.get("training_focus") or training.training_focus_display(dim_key, role_code, language),
+            "priority": priority,
+            "priority_display": training.priority_display(priority, language),
+            "next_step": card.get("reassessment") or training.reassessment_text(competency, language),
+            "status_display": card.get("status_display") or training.STATUS_DISPLAY[pick],
+        })
+    order = {"High": 0, "Medium": 1, "Low": 2}
+    items.sort(key=lambda item: order.get(item["priority"], 3))
+    return items
+
+
+CANDIDATE_LETTERS = (("A", "أ"), ("B", "ب"), ("C", "ج"), ("D", "د"))
+
+
+def candidate_label(index, language="en"):
+    """The fixed label each compared candidate carries throughout the
+    summary, table, findings, gaps and chart."""
+    letter = CANDIDATE_LETTERS[index][1 if language == "ar" else 0]
+    return f"المرشح {letter}" if language == "ar" else f"Candidate {letter}"
+
+
 def _ensure_active_report(evaluation, actor):
     """Reads the existing ACTIVE EvaluationReport if one exists; otherwise
     generates one via the exact same on-demand path the Score Management
@@ -640,20 +828,41 @@ def build_full_comparison(*, owner_type, owner, role_code, language, actor, cand
             if topic and topic not in failed_topics:
                 failed_topics.append(topic)
         tier = _summary_tier(summary)
+        viewer_payload = _viewer_payload(report, language)
+        human_review = _human_review_status(
+            payload=viewer_payload, report=report, summary=summary, evaluation=evaluation, language=language,
+        )
+        priorities = _gap_priorities(payload, gaps)
+        competency_rows = _competency_rows(report, role_code, language)
+        # A gap is reported only for a competency the table shows for this
+        # role (never one the role profile marks Not Applicable).
+        table_gaps = gaps & {row["dimension_key"] for row in competency_rows}
 
         entries.append({
             "candidate_id": str(candidate.public_id),
             "candidate_name": candidate.get_full_name(),
+            "candidate_reference": assessment_context.get("candidate_reference") or "",
+            "report_number": report.report_number,
             "evaluation_id": str(evaluation.public_id),
             "evaluation_tier": tier,
             "evaluation_tier_display": _tier_display(tier, language),
+            "assessment_version": summary.rule_set.version if summary.rule_set_id else "",
+            "role_profile_version": (
+                payload.get("role_profile_version") or assessment_context.get("role_profile_version") or ""
+            ),
             "assessment_date": _assessment_date(summary),
             "overall_score": float(score) if score is not None and not held else None,
             "score_withheld": held,
             "readiness_status": report.readiness_status,
             "readiness_display": _readiness_display(report.readiness_status, language),
             "assessment_coverage": coverage_pct,
-            "requires_human_review": bool(report.requires_human_review),
+            # Only a genuine trigger, with its reasons - never a gap alone.
+            "requires_human_review": human_review["required"],
+            "human_review": human_review,
+            "development": _development_items(
+                report=report, payload=viewer_payload, role_code=role_code, language=language,
+                gaps=table_gaps, priorities=priorities,
+            ),
             "critical_indicators": {
                 "failed_count": len(critical_failures),
                 "failed_topics": failed_topics,
@@ -666,11 +875,93 @@ def build_full_comparison(*, owner_type, owner, role_code, language, actor, cand
             # How the result was produced: an evaluator's ratings or the AI
             # assessment's scoring (Before & After says when they differ).
             "evaluator_rated": executive.get("score_source") == "EVALUATOR_ASSESSMENT",
-            "competencies": _competency_rows(report, role_code, language),
+            "competencies": [{**row, "gap": row["dimension_key"] in gaps} for row in competency_rows],
             "gap_dimensions": sorted(gaps),
-            "gap_priorities": _gap_priorities(payload, gaps),
+            "gap_priorities": priorities,
         })
+    before_after = is_before_after(entries)
+    for index, entry in enumerate(entries):
+        if before_after:
+            entry["label"] = (
+                ("التقييم الأصلي", "إعادة التقييم") if language == "ar" else ("Original assessment", "Reassessment")
+            )[index]
+        else:
+            entry["label"] = candidate_label(index, language)
     return entries
+
+
+def comparison_header(entries, *, generated_at):
+    """Report header facts shared by the screen and the PDF: the role
+    profile and assessment versions the compared results were scored
+    under (one value when they agree) and the generation time."""
+    def distinct(key):
+        values = []
+        for entry in entries:
+            value = entry.get(key) or ""
+            if value and value not in values:
+                values.append(value)
+        return ", ".join(values)
+
+    return {
+        "role_profile_version": distinct("role_profile_version"),
+        "assessment_version": distinct("assessment_version"),
+        "evaluation_tier_display": distinct("evaluation_tier_display"),
+        "generated_at": generated_at.strftime("%Y-%m-%d %H:%M UTC"),
+    }
+
+
+def competency_comparison_rows(entries, language="en"):
+    """The side-by-side competency table, shared by the screen and the PDF:
+    one row per competency in the report's dimension order (the radar
+    chart's order too), each candidate's recorded result and whether it is
+    a confirmed gap, and the difference between the results as displayed
+    (whole percentages). Two candidates: the stronger one's label and the
+    points between them; three or four: the range between the highest and
+    lowest result. Restates recorded results only."""
+    ar = language == "ar"
+    by_key = {}
+    for entry in entries:
+        for row in entry["competencies"]:
+            by_key.setdefault(row["dimension_key"], row)
+    rows = []
+    for key in DIMENSION_KEYS_IN_ORDER:
+        base = by_key.get(key)
+        if base is None:
+            continue
+        cells = []
+        for entry in entries:
+            row = next((r for r in entry["competencies"] if r["dimension_key"] == key), None)
+            assessed = row is not None and row.get("assessed", True)
+            cells.append({
+                "value": round(row["percentage"]) if assessed else None,
+                "gap": bool(row and row.get("gap")),
+            })
+        values = [(i, c["value"]) for i, c in enumerate(cells) if c["value"] is not None]
+        difference = None
+        difference_display = "—"
+        stronger = ""
+        if len(values) >= 2:
+            high = max(v for _, v in values)
+            low = min(v for _, v in values)
+            difference = high - low
+            if difference == 0:
+                difference_display = "لا يوجد فرق" if ar else "No difference"
+            elif len(entries) == 2:
+                stronger = entries[values[0][0] if values[0][1] == high else values[1][0]]["label"]
+                difference_display = f"{stronger} +{difference} نقطة" if ar else f"{stronger} +{difference} pts"
+            else:
+                difference_display = f"الفارق {difference} نقطة" if ar else f"Range {difference} pts"
+        rows.append({
+            "dimension_key": key,
+            "label": base["label"],
+            "classification": base["classification"],
+            "cells": cells,
+            "difference": difference,
+            "difference_display": difference_display,
+            # Parts of the display, for right-to-left layouts.
+            "stronger_label": stronger,
+        })
+    return rows
 
 
 def is_before_after(entries):
@@ -839,10 +1130,13 @@ def comparison_limitations(entries, language="en"):
         items.append("تُحجب الدرجة الإجمالية للنتائج التي تنتظر المراجعة البشرية حتى تكتمل المراجعة." if ar else
                      "Overall scores awaiting human review are withheld until the review is completed.")
     if any(e["requires_human_review"] for e in entries):
-        items.append("بعض النتائج تتطلب مراجعة بشرية؛ راجع التقرير الكامل قبل اتخاذ أي قرار." if ar else
-                     "Some results require human review. Read the full report before making any decision.")
+        items.append("بعض النتائج تتطلب مراجعة بشرية للأسباب المذكورة في قسم حالة المراجعة البشرية." if ar else
+                     "Some results require human review, for the reasons given under Human Review Status.")
     items.append("الكفاءات غير المقيّمة لمرشح ما تظهر بالرمز «—»." if ar else
                  "Competencies not assessed for a candidate are shown as —.")
+    items.append("صاحب العمل هو صاحب القرار النهائي. ويجب مراجعة تقارير التقييم الفردية الكاملة قبل اتخاذ أي قرار توظيف." if ar else
+                 "The employer remains the final decision-maker. Review the full individual assessment reports "
+                 "before making an employment decision.")
     return items
 
 
@@ -856,34 +1150,40 @@ def compute_key_differences(entries, language="en", max_items=3):
         # Before & After has its own per-competency change rows instead.
         return []
 
-    by_label = {}
-    for entry in entries:
-        for row in entry["competencies"]:
-            by_label.setdefault(row["label"], {"classification": row["classification"], "scores": []})
-            by_label[row["label"]]["scores"].append((entry["candidate_name"], row["percentage"]))
-
+    ar = language == "ar"
     scored = []
-    for label, info in by_label.items():
-        scores = info["scores"]
-        if len(scores) < 2:
+    for row in competency_comparison_rows(entries, language):
+        values = [(entries[i]["label"], cell["value"]) for i, cell in enumerate(row["cells"]) if cell["value"] is not None]
+        if len(values) < 2 or not row["difference"]:
             continue
-        best_name, best_pct = max(scores, key=lambda s: s[1])
-        worst_name, worst_pct = min(scores, key=lambda s: s[1])
-        spread = best_pct - worst_pct
-        if spread <= 0:
-            continue
-        is_priority = info["classification"] in ("CRITICAL", "REQUIRED")
-        scored.append((is_priority, spread, label, best_name, best_pct, worst_name, worst_pct))
+        high = max(v for _, v in values)
+        low = min(v for _, v in values)
+        # Every candidate sharing the highest (or lowest) result is named,
+        # so no single candidate is called strongest on a tie.
+        best = [name for name, v in values if v == high]
+        worst = [name for name, v in values if v == low]
+        is_priority = row["classification"] in ("CRITICAL", "REQUIRED")
+        scored.append((is_priority, row["difference"], row["label"], best, high, worst, low))
 
-    # Critical/Required competencies first, then by widest spread.
-    scored.sort(key=lambda row: (not row[0], -row[1]))
+    # Critical/Required competencies first, then by widest difference.
+    scored.sort(key=lambda item: (not item[0], -item[1]))
 
+    join = (lambda names: " و".join(names)) if ar else (lambda names: " and ".join(names))
     differences = []
-    for _, spread, label, best_name, best_pct, worst_name, worst_pct in scored[:max_items]:
-        if language == "ar":
-            text = f"{best_name} حقق أعلى نتيجة في {label} ({best_pct:.0f}%)، بينما حقق {worst_name} أدنى نتيجة ({worst_pct:.0f}%)."
+    for _, _, label, best, high, worst, low in scored[:max_items]:
+        if len(entries) == 2:
+            text = (
+                f"أظهر {best[0]} مستوى أعلى في {label} ({high}%) مقارنةً بـ{worst[0]} ({low}%)."
+                if ar else
+                f"{best[0]} demonstrated stronger {label} ({high}%) than {worst[0]} ({low}%)."
+            )
         else:
-            text = f"{best_name} scored highest in {label} ({best_pct:.0f}%), while {worst_name} scored lowest ({worst_pct:.0f}%)."
+            text = (
+                f"في {label}، سجّل {join(best)} أعلى نتيجة ({high}%) وسجّل {join(worst)} أدنى نتيجة ({low}%) بين المرشحين المختارين."
+                if ar else
+                f"In {label}, {join(best)} recorded the highest result ({high}%) and {join(worst)} the lowest "
+                f"({low}%) of the candidates compared."
+            )
         differences.append({"label": label, "text": text})
     return differences
 

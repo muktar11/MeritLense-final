@@ -4,6 +4,7 @@ so the on-screen comparison and the PDF can never drift apart."""
 from datetime import date
 
 from django.http import HttpResponse
+from django.utils import timezone
 from rest_framework.response import Response
 
 from .comparison_pdf_services import render_comparison_pdf
@@ -11,7 +12,9 @@ from .comparison_services import (
     ComparisonError,
     build_before_after,
     build_full_comparison,
+    comparison_header,
     comparison_limitations,
+    competency_comparison_rows,
     compute_key_differences,
     get_comparable_assessments,
 )
@@ -83,10 +86,13 @@ def comparison_response(request, *, owner_type, owner, role_name_for, pdf=False,
     key_differences = compute_key_differences(entries, language=language)
     limitations = comparison_limitations(entries, language=language)
     before_after = build_before_after(entries, language=language)
+    competency_rows = competency_comparison_rows(entries, language=language)
+    header = comparison_header(entries, generated_at=timezone.now())
     if pdf:
         pdf_bytes = render_comparison_pdf(
             role_name=role_name, entries=entries, key_differences=key_differences,
             limitations=limitations, language=language, before_after=before_after,
+            competency_rows=competency_rows, header=header,
         )
         filename = 'before-after-comparison.pdf' if before_after else 'candidate-comparison.pdf'
         response = HttpResponse(pdf_bytes, content_type='application/pdf')
@@ -96,7 +102,9 @@ def comparison_response(request, *, owner_type, owner, role_name_for, pdf=False,
         'role_code': role_code,
         'role_name': role_name,
         'evaluation_tier': entries[0]['evaluation_tier'] if entries else '',
+        'header': header,
         'candidates': entries,
+        'competency_rows': competency_rows,
         'key_differences': key_differences,
         'limitations': limitations,
         'before_after': before_after,

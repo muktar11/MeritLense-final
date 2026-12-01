@@ -10,6 +10,7 @@ from api.core.constants import CompanyTeamPermissions, EvaluationType, Interview
 from api.dashboard.dashboard_layout import B2C_DEFAULT_WIDGETS, B2C_WIDGET_IDS, DEFAULT_WIDGETS
 from api.dashboard.comparison_services import (
     build_full_comparison,
+    competency_comparison_rows,
     compute_key_differences,
     get_comparable_roles,
     get_eligible_candidates,
@@ -330,7 +331,7 @@ class CandidateComparisonFullFlowApiTests(TestCase):
     def _make_scored_candidate(
         self, *, created_by, company, suffix, role_code, dimension_percentages,
         readiness_status="READY", requires_human_review=False, assessed=5, required=5,
-        not_applicable=None, rule_set=None,
+        not_applicable=None, rule_set=None, human_review_flags=None, report_extra=None,
     ):
         """Builds a full SessionEvaluationSummary plus an ACTIVE
         EvaluationReport with a hand-crafted report_payload in the exact
@@ -444,12 +445,14 @@ class CandidateComparisonFullFlowApiTests(TestCase):
             report_status=EvaluationReport.STATUS_ACTIVE,
             readiness_status=readiness_status,
             requires_human_review=requires_human_review,
+            human_review_flags=human_review_flags or [],
             report_payload={
                 "assessment_context": {
                     "competencies_assessed_count": assessed,
                     "competencies_required_count": required,
                 },
                 "critical_competency_status": critical_competency_status,
+                **(report_extra or {}),
             },
         )
         return candidate, summary
@@ -725,6 +728,123 @@ class CandidateComparisonFullFlowApiTests(TestCase):
         self.assertEqual(differences[0]["label"], DIMENSION_LABELS["SAFETY"])
         self.assertIn("95%", differences[0]["text"])
         self.assertIn("40%", differences[0]["text"])
+
+    # -- Candidate Comparison clarification (1 Dec 2026) ----------------------
+
+    def _hotel_pair(self, *, flags_b, suffix):
+        """Two Hotel Housekeeper candidates as in the manager's example:
+        A strong in Communication (100), B with a Communication gap (50)
+        whose report recorded only the below-threshold flag (or `flags_b`)."""
+        user = User.objects.create_user(
+            email=f"hotel-{suffix}@example.com", password="testpass123",
+            first_name="B2C", last_name="User", role=Roles.B2C, is_verified=True,
+        )
+        rule_set = self._make_rule_set(created_by=user, company=None, role_code="hotel_housekeeper")
+        scores_a = {"SAFETY": 100, "HYGIENE": 100, "COMMUNICATION": 100, "PRACTICAL_TASKS": 93, "BEHAVIORAL": 100}
+        scores_b = {"SAFETY": 100, "HYGIENE": 100, "COMMUNICATION": 50, "PRACTICAL_TASKS": 100, "BEHAVIORAL": 100}
+        a, _ = self._make_scored_candidate(
+            created_by=user, company=None, suffix=f"{suffix}a", role_code="hotel_housekeeper",
+            dimension_percentages=scores_a, rule_set=rule_set,
+        )
+        b, _ = self._make_scored_candidate(
+            created_by=user, company=None, suffix=f"{suffix}b", role_code="hotel_housekeeper",
+            dimension_percentages=scores_b, rule_set=rule_set, readiness_status="PARTIALLY_READY",
+            requires_human_review=True, human_review_flags=flags_b,
+            report_extra={
+                "competency_breakdown": [{
+                    "competency_code": "COMMUNICATION", "competency_name": "Communication Ability",
+                    "percentage": 50, "status": "BELOW_THRESHOLD", "assessment_status": "BELOW_THRESHOLD",
+                }],
+                # A report written before the full Improvement Plan.
+                "improvement_plan": [{
+                    "gap": "Communication Ability requires additional communication support.",
+                    "priority": "Medium", "competency": "Communication Ability",
+                    "recommended_action": "Focused training",
+                }],
+            },
+        )
+        from unittest.mock import patch
+
+        # The GOV2.0 Hotel Housekeeper profile, as on production.
+        profile = {
+            "SAFETY": "CRITICAL", "HYGIENE": "CRITICAL", "COMMUNICATION": "NON_CRITICAL",
+            "PRACTICAL_TASKS": "CRITICAL", "BEHAVIORAL": "NON_CRITICAL",
+        }
+        with patch("api.evaluations.certificate_services.role_competency_config", return_value=profile):
+            return build_full_comparison(
+                owner_type="USER", owner=user, role_code="hotel_housekeeper",
+                candidate_ids=[str(a.public_id), str(b.public_id)], language="en", actor=user,
+            )
+
+    GAP_FLAG = {
+        "flag_type": "below_threshold_competency", "severity": "medium", "source": "scoring_engine",
+        "message": "Communication Ability is below the required threshold.", "requires_review": True,
+    }
+
+    def test_a_competency_gap_alone_is_not_a_human_review(self):
+        entries = self._hotel_pair(flags_b=[self.GAP_FLAG], suffix="gap")
+        b = entries[1]
+        self.assertFalse(b["requires_human_review"])
+        self.assertEqual(b["human_review"]["reasons"], [])
+
+    def test_a_real_trigger_shows_why_and_what_to_review(self):
+        flag = {
+            "flag_type": "missing_required_indicator", "severity": "high", "source": "scoring_engine",
+            "message": "Additional evidence is required for assessment question 4.", "requires_review": True,
+        }
+        entries = self._hotel_pair(flags_b=[self.GAP_FLAG, flag], suffix="real")
+        review = entries[1]["human_review"]
+        self.assertTrue(review["required"])
+        self.assertEqual(len(review["reasons"]), 1)
+        self.assertIn("required point", review["reasons"][0]["reason"])
+        self.assertIn("question 4", review["reasons"][0]["details"][0])
+        self.assertTrue(review["reasons"][0]["review"])
+
+    def test_the_gap_gets_a_specific_role_training_recommendation(self):
+        from api.reports import training_recommendations as training
+
+        entries = self._hotel_pair(flags_b=[self.GAP_FLAG], suffix="dev")
+        a, b = entries
+        self.assertEqual(a["development"], [])
+        self.assertEqual([item["dimension_key"] for item in b["development"]], ["COMMUNICATION"])
+        item = b["development"][0]
+        self.assertIn("supervisor instructions", item["training"])
+        self.assertIn("reporting workplace issues", item["training_focus"])
+        self.assertNotIn("Consider Training", item["training"])
+        self.assertIn("Reassess", item["next_step"])
+        self.assertEqual(item["status_display"], training.STATUS_DISPLAY[0])
+        self.assertIn(item["priority"], {"High", "Medium", "Low"})
+
+    def test_labels_difference_column_and_findings_agree(self):
+        entries = self._hotel_pair(flags_b=[self.GAP_FLAG], suffix="lbl")
+        self.assertEqual([e["label"] for e in entries], ["Candidate A", "Candidate B"])
+        rows = {row["dimension_key"]: row for row in competency_comparison_rows(entries)}
+        comm = rows["COMMUNICATION"]
+        self.assertEqual([c["value"] for c in comm["cells"]], [100, 50])
+        self.assertEqual([c["gap"] for c in comm["cells"]], [False, True])
+        self.assertEqual(comm["difference_display"], "Candidate A +50 pts")
+        self.assertEqual(rows["PRACTICAL_TASKS"]["difference_display"], "Candidate B +7 pts")
+        self.assertEqual(rows["SAFETY"]["difference_display"], "No difference")
+        texts = [d["text"] for d in compute_key_differences(entries)]
+        self.assertIn("Candidate A demonstrated stronger Communication Ability (100%) than Candidate B (50%).", texts)
+        self.assertIn("Candidate B demonstrated stronger Practical Task Execution (100%) than Candidate A (93%).", texts)
+        for text in texts:
+            self.assertNotIn("highest", text)
+
+    def test_comparison_pdf_renders_every_required_section(self):
+        from api.dashboard.comparison_pdf_services import render_comparison_pdf
+        from api.dashboard.comparison_services import comparison_header, comparison_limitations
+
+        for language in ("en", "ar"):
+            entries = self._hotel_pair(flags_b=[self.GAP_FLAG], suffix=f"pdf{language}")
+            pdf = render_comparison_pdf(
+                role_name="Hotel Housekeeper", entries=entries,
+                key_differences=compute_key_differences(entries, language=language),
+                limitations=comparison_limitations(entries, language=language), language=language,
+                competency_rows=competency_comparison_rows(entries, language),
+                header=comparison_header(entries, generated_at=timezone.now()),
+            )
+            self.assertTrue(pdf.startswith(b"%PDF"))
 
     def test_compute_key_differences_returns_empty_for_single_candidate(self):
         self.assertEqual(compute_key_differences([{"candidate_name": "Solo", "competencies": []}]), [])
@@ -2050,7 +2170,11 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
                           "override_triggered": True})
         self.assertEqual(clean_entry["overall_score"], 75.0)
         self.assertEqual(clean_entry["critical_indicators"]["failed_count"], 0)
-        self.assertEqual(len(response.data["limitations"]), 5)
+        # ...plus the employer-decision statement every comparison carries.
+        self.assertEqual(len(response.data["limitations"]), 6)
+        self.assertIn("final decision-maker", response.data["limitations"][-1])
+        # A held result is a genuine review trigger, and says why.
+        self.assertIn("held for human review", held_entry["human_review"]["reasons"][0]["reason"])
 
         pdf = self._get("pdf", role_code="driver", evaluation_ids=f"{held.public_id},{clean.public_id}", lang="ar")
         self.assertEqual(pdf.status_code, 200)

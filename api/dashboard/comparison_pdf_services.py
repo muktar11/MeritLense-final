@@ -133,7 +133,7 @@ def render_comparison_pdf(
     from api.core.pdf_fonts import arabic_font_context
     from api.evaluations.certificate_services import _icon_data_uri
 
-    from .comparison_services import competency_comparison_rows
+    from .comparison_services import competency_comparison_rows, review_rules_note
 
     radar = _radar_chart_svg(entries)
     if before_after:
@@ -153,6 +153,7 @@ def render_comparison_pdf(
         "header": header or {"generated_at": generated_at},
         "any_review": any(entry.get("requires_human_review") for entry in entries),
         "any_development": any(entry.get("development") for entry in entries),
+        "review_rules_note": review_rules_note(language),
         "key_differences": key_differences,
         "limitations": list(limitations),
         "radar": radar,

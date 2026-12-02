@@ -2332,3 +2332,124 @@ class EvaluatorRatedComparisonRowsTests(TestCase):
         safety = next(row for row in result["competencies"] if row["dimension_key"] == "SAFETY")
         self.assertEqual((safety["before"], safety["after"], safety["change"], safety["direction"]), (35.0, 100.0, 65.0, "IMPROVED"))
         self.assertEqual(result["remaining_gaps"], [])
+
+
+class BeforeAfterFinalPointsTests(TestCase):
+    """Manager's final Before & After points (2 Dec 2026): the original
+    gaps' recommended training and priority, the evidence behind an
+    improvement, and a human-review status that follows the assessment
+    workflow."""
+
+    @staticmethod
+    def _entry(eid, date, readiness, percentages, gaps, development=(), evidence=None):
+        rows = [
+            {"dimension_key": key, "label": label, "classification": "REQUIRED",
+             "percentage": float(percentages[key]), "assessed": True}
+            for key, label in (("SAFETY", "Safety Awareness"), ("COMMUNICATION", "Communication Ability"))
+        ]
+        return {
+            "evaluation_id": eid, "candidate_id": "c1", "candidate_name": "C", "evaluation_tier_display": "Full",
+            "assessment_date": date, "readiness_status": readiness, "readiness_display": readiness,
+            "overall_score": 0, "score_withheld": False, "competencies": rows,
+            "gap_dimensions": list(gaps), "gap_priorities": {}, "development": list(development),
+            "_evidence": evidence or {},
+        }
+
+    COMMUNICATION_CARD = {
+        "dimension_key": "COMMUNICATION", "competency": "Communication Ability", "critical": False,
+        "gap": "Communication Ability: below the level expected.", "not_demonstrated": ["Question 21: ..."],
+        "training": "Professional communication in hospitality", "training_focus": "Guest requests",
+        "priority": "Medium", "priority_display": "Medium",
+    }
+
+    def _hotel_pair(self):
+        original = self._entry(
+            "e1", "2026-10-25", "PARTIALLY_READY", {"SAFETY": 100, "COMMUNICATION": 50}, ["COMMUNICATION"],
+            development=[self.COMMUNICATION_CARD],
+            evidence={"COMMUNICATION": {"source": "AI", "rating": None, "note": "", "questions": [
+                {"number": 21, "text": "A guest asks for an item housekeeping does not provide", "percentage": 0,
+                 "matched": ["acknowledge request"], "missing": ["do not promise unavailable item"],
+                 "critical_failure": False},
+            ]}},
+        )
+        reassessment = self._entry(
+            "e2", "2026-12-01", "READY", {"SAFETY": 100, "COMMUNICATION": 100}, [],
+            evidence={"COMMUNICATION": {"source": "AI", "rating": None, "note": "", "questions": [
+                {"number": 21, "text": "A technician must attend the room", "percentage": 100,
+                 "matched": ["do not promise exact repair outcome", "confirm consent/access procedure."],
+                 "missing": [], "critical_failure": False},
+            ]}},
+        )
+        return original, reassessment
+
+    def test_each_original_gap_shows_its_training_priority_and_reassessment_result(self):
+        from api.dashboard.comparison_services import build_before_after
+
+        result = build_before_after(list(self._hotel_pair()))
+        [card] = result["gap_training"]
+        self.assertEqual(card["training"], "Professional communication in hospitality")
+        self.assertEqual(card["priority_display"], "Medium")
+        self.assertEqual(card["outcome"], "CLOSED")
+        self.assertEqual(card["outcome_display"], "No gap recorded in the reassessment: 50% → 100% (+50 pts).")
+
+    def test_improvement_evidence_comes_from_the_recorded_answers(self):
+        from api.dashboard.comparison_services import build_before_after
+
+        evidence = build_before_after(list(self._hotel_pair()))["gap_training"][0]["improvement"]
+        self.assertEqual(
+            evidence["summary"],
+            "Communication Ability improved from 50% to 100% (+50 pts). In the reassessment, the answer for this "
+            "competency included every expected point:",
+        )
+        self.assertEqual(evidence["before"], [
+            'Question 21 – A guest asks for an item housekeeping does not provide (scored 0%): '
+            'the answer did not include "do not promise unavailable item".'
+        ])
+        self.assertEqual(evidence["after"], [
+            'Question 21 – A technician must attend the room (scored 100%): '
+            '"do not promise exact repair outcome", "confirm consent/access procedure".'
+        ])
+        self.assertTrue(evidence["note"])
+
+    def test_a_gap_that_remains_has_no_improvement_evidence(self):
+        from api.dashboard.comparison_services import build_before_after
+
+        original, reassessment = self._hotel_pair()
+        reassessment = self._entry("e2", "2026-12-01", "PARTIALLY_READY", {"SAFETY": 100, "COMMUNICATION": 50},
+                                   ["COMMUNICATION"])
+        [card] = build_before_after([original, reassessment])["gap_training"]
+        self.assertEqual(card["outcome"], "REMAINS")
+        self.assertIsNone(card["improvement"])
+
+    def _review(self, payload, *, held=False, flags=(), summary_status="EVALUATED"):
+        from types import SimpleNamespace
+
+        from api.dashboard.comparison_services import _human_review_status
+
+        corrections = SimpleNamespace(order_by=lambda *_: SimpleNamespace(first=lambda: None))
+        evaluation = SimpleNamespace(is_held_for_review=held, evaluator_rating_corrections=corrections)
+        report = SimpleNamespace(human_review_flags=list(flags), requires_human_review=bool(flags))
+        summary = SimpleNamespace(status=summary_status, STATUS_REQUIRES_HUMAN_REVIEW="REQUIRES_HUMAN_REVIEW")
+        return _human_review_status(payload=payload, report=report, summary=summary, evaluation=evaluation,
+                                    language="en")
+
+    def test_a_scheduled_evaluation_is_reviewed_by_its_evaluator(self):
+        review = self._review({
+            "executive_summary": {"score_source": "EVALUATOR_ASSESSMENT"},
+            "evaluator_rating": {"rated_by_name": "Evaluator One", "rated_at": "2026-11-29T10:22:39+00:00"},
+        }, summary_status="REQUIRES_HUMAN_REVIEW")
+        self.assertEqual((review["status"], review["workflow"], review["required"]), ("COMPLETED", "SCHEDULED", False))
+        self.assertIn("Evaluator One", review["summary"])
+        self.assertIn("2026-11-29", review["summary"])
+
+    def test_a_held_scheduled_evaluation_still_needs_review(self):
+        review = self._review({"executive_summary": {"score_source": "EVALUATOR_ASSESSMENT"}}, held=True)
+        self.assertEqual(review["status"], "REQUIRED")
+
+    def test_an_ai_gap_alone_does_not_require_review_but_a_trigger_does(self):
+        gap = {"flag_type": "below_threshold_competency", "requires_review": True}
+        review = self._review({}, flags=[gap])
+        self.assertEqual((review["status"], review["workflow"]), ("NOT_REQUIRED", "AI"))
+        self.assertIn("A competency gap alone is not a review trigger", review["summary"])
+        transcript = {"flag_type": "transcript_issue", "requires_review": True, "message": "Audio cut"}
+        self.assertEqual(self._review({}, flags=[gap, transcript])["status"], "REQUIRED")

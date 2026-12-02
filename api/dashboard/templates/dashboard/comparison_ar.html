@@ -100,6 +100,7 @@
   /* Never leave the last line (Status) alone on the next page. */
   .dev-line:last-child { break-before: avoid; page-break-before: avoid; }
   .dev-card.high { border-right-color: #dc2626; }
+  .dev-line.keep-next { break-after: avoid; page-break-after: avoid; }
   .dev-title { font-size: 9pt; font-weight: 700; color: #111827; margin-bottom: 1.2mm; }
   .dev-line { font-size: 8pt; color: #374151; line-height: 1.7; margin-top: 0.8mm; }
   .dev-line b { color: #111827; }
@@ -187,6 +188,36 @@
     <div class="summary-line" style="margin-top:2mm;">فجوات الكفاءة المتبقية: <b>{% if before_after.remaining_gap_details %}{% for gap in before_after.remaining_gap_details %}{{ gap.label }} (أولوية {{ gap.priority_display }}){% if not forloop.last %}، {% endif %}{% endfor %}{% else %}لا توجد فجوات مسجلة في إعادة التقييم{% endif %}</b></div>
     <div class="summary-line">الجاهزية العامة: <b>{{ before_after.readiness_change.before_display }} &larr; {{ before_after.readiness_change.after_display }}</b> ({{ before_after.readiness_change.direction_display }})</div>
     <div class="disclaimer" style="margin-top:3mm;">{{ before_after.note }}{% if before_after.method_note %}<br>{{ before_after.method_note }}{% endif %}</div>
+
+    <div class="section-title">فجوات الكفاءة والتدريب الموصى به وأدلة التحسّن</div>
+    {% if before_after.gap_training %}
+    <div class="none-line">{{ before_after.gap_training_note }}</div>
+    {% for item in before_after.gap_training %}
+    <div class="dev-card{% if item.priority == 'High' %} high{% endif %}">
+      <div class="dev-title">{{ item.competency }} &ndash; {% if item.source == 'ORIGINAL' %}فجوة في التقييم الأصلي{% else %}فجوة في إعادة التقييم{% endif %}</div>
+      <div class="dev-line"><b>الفجوة المحددة:</b> {{ item.gap }}</div>
+      <div class="dev-line"><b>التدريب الموصى به:</b> {{ item.training }}</div>
+      {% if item.training_focus %}<div class="dev-line"><b>محور التدريب:</b> {{ item.training_focus }}</div>{% endif %}
+      <div class="dev-line"><b>أولوية التدريب:</b> {{ item.priority_display }}</div>
+      <div class="dev-line"><b>نتيجة إعادة التقييم:</b> {{ item.outcome_display }}</div>
+      {% if item.improvement %}
+      <div class="dev-line keep-next"><b>أدلة التحسّن:</b> {{ item.improvement.summary }}</div>
+      {% if item.improvement.before %}
+      <div class="dev-line keep-next">{{ item.improvement.before_label }}:</div>
+      <ul class="dev-list">{% for line in item.improvement.before %}<li>{{ line }}</li>{% endfor %}</ul>
+      {% endif %}
+      <div class="dev-line keep-next">{{ item.improvement.after_label }}:</div>
+      <ul class="dev-list">{% for line in item.improvement.after %}<li>{{ line }}</li>{% endfor %}</ul>
+      {% if item.improvement.note %}<div class="dev-line" style="font-size:7pt; color:#6b7280;">{{ item.improvement.note }}</div>{% endif %}
+      {% elif item.not_demonstrated %}
+      <div class="dev-line"><b>ما يحتاج إلى تحسين:</b></div>
+      <ul class="dev-list">{% for line in item.not_demonstrated %}<li>{{ line }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="none-line">لم يسجّل أي من التقييمين فجوة في الكفاءات، لذا لا يُوصى بتدريب.</div>
+    {% endif %}
     {% else %}
     <div class="section-title">مقارنة الكفاءات</div>
     <table class="comp">
@@ -254,21 +285,23 @@
     {% endif %}
 
     <div class="section-title">حالة المراجعة البشرية</div>
-    {% if any_review %}
-      {% for entry in entries %}{% if entry.requires_human_review %}
+    {% for entry in entries %}
+      {% if entry.requires_human_review %}
       <div class="dev-card">
-        <div class="dev-title">{{ entry.label }} &ndash; تتطلب مراجعة بشرية</div>
+        <div class="dev-title">{{ entry.label }} &ndash; {{ entry.human_review.status_display }}</div>
+        <div class="dev-line"><b>مسار التقييم:</b> {{ entry.human_review.workflow_display }}</div>
         {% for reason in entry.human_review.reasons %}
         <div class="dev-line"><b>السبب:</b> {{ reason.reason }}</div>
         {% if reason.details %}<ul class="dev-list">{% for line in reason.details %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
         <div class="dev-line"><b>ما يجب مراجعته:</b> {{ reason.review }}</div>
         {% endfor %}
       </div>
-      {% endif %}{% endfor %}
-      {% for entry in entries %}{% if not entry.requires_human_review %}<div class="none-line">{{ entry.label }}: لا تتطلب مراجعة بشرية.</div>{% endif %}{% endfor %}
-    {% else %}
-    <div class="none-line">لا تتطلب هذه النتائج مراجعة بشرية.{% if any_development %} وتُعالَج فجوات الكفاءة من خلال توصيات التدريب أعلاه، وليس من خلال المراجعة البشرية.{% endif %}</div>
-    {% endif %}
+      {% else %}
+      <div class="none-line"><b>{{ entry.label }} &ndash; {{ entry.human_review.status_display }}</b> ({{ entry.human_review.workflow_display }}).{% if entry.human_review.summary %} {{ entry.human_review.summary }}{% endif %}</div>
+      {% if entry.human_review.details %}<ul class="dev-list">{% for line in entry.human_review.details %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+      {% endif %}
+    {% endfor %}
+    <div class="meta-line" style="margin-top:2mm;">{{ review_rules_note }}</div>
 
     {% if radar %}
     <div class="radar-block">

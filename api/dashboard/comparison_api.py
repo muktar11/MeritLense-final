@@ -17,6 +17,7 @@ from .comparison_services import (
     competency_comparison_rows,
     compute_key_differences,
     get_comparable_assessments,
+    review_rules_note,
 )
 
 
@@ -103,7 +104,9 @@ def comparison_response(request, *, owner_type, owner, role_name_for, pdf=False,
         'role_name': role_name,
         'evaluation_tier': entries[0]['evaluation_tier'] if entries else '',
         'header': header,
-        'candidates': entries,
+        # Keys starting with "_" are working data for the PDF/Before & After.
+        'candidates': [{key: value for key, value in entry.items() if not key.startswith('_')} for entry in entries],
+        'review_rules_note': review_rules_note(language),
         'competency_rows': competency_rows,
         'key_differences': key_differences,
         'limitations': limitations,

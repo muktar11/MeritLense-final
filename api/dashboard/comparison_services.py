@@ -455,12 +455,103 @@ def _review_reason(pair, language, n=None):
     return {"reason": text.format(n=n) if n is not None else text, "review": what[pick]}
 
 
+WORKFLOW_DISPLAY = {
+    "SCHEDULED": ("Scheduled evaluation, evaluator-rated", "تقييم مجدول يقيّمه المقيّم"),
+    "AI": ("AI-assisted assessment", "تقييم بمساعدة الذكاء الاصطناعي"),
+}
+REVIEW_STATUS_DISPLAY = {
+    "REQUIRED": ("Human review required", "المراجعة البشرية مطلوبة"),
+    "COMPLETED": ("Human review completed by the evaluator", "اكتملت المراجعة البشرية من قِبل المقيّم"),
+    "NOT_REQUIRED": ("No human review required", "لا تلزم مراجعة بشرية"),
+}
+# The review rule each workflow applies, stated once under Human Review Status.
+REVIEW_RULES_NOTE = (
+    "Review rules applied: in a scheduled evaluation a human evaluator rates every competency, and that "
+    "rating is the human review the workflow requires. An AI-assisted assessment requires human review only "
+    "for a system-defined trigger - a required point not found, a transcript or translation problem, an "
+    "answer not captured, a result held for review, or the scoring engine's own review status. A competency "
+    "gap alone is not a trigger; it is addressed by the training recommendation.",
+    "قواعد المراجعة المطبّقة: في التقييم المجدول يقيّم مقيّمٌ بشري كل كفاءة، ويُعد هذا التقييم هو المراجعة "
+    "البشرية التي يتطلبها هذا المسار. أما التقييم بمساعدة الذكاء الاصطناعي فلا يتطلب مراجعة بشرية إلا عند "
+    "وجود مُحفِّز يحدده النظام: عدم وجود نقطة مطلوبة، أو مشكلة في النص أو الترجمة، أو عدم تسجيل إجابة، أو "
+    "نتيجة محجوزة للمراجعة، أو حالة المراجعة التي يحددها محرك التقييم. ولا تُعد الفجوة في الكفاءة وحدها "
+    "مُحفِّزًا، إذ تُعالَج من خلال التوصية بالتدريب.",
+)
+
+
+def review_rules_note(language="en"):
+    return REVIEW_RULES_NOTE[1 if language == "ar" else 0]
+
+
+def _scheduled_review_summary(*, payload, evaluation, language):
+    """A scheduled evaluation's review as its workflow records it: who rated
+    it and when, a critical safety failure the evaluator confirmed, and any
+    authorised correction of the rating."""
+    ar = language == "ar"
+    rating = payload.get("evaluator_rating") or {}
+    name = (rating.get("rated_by_name") or "").strip()
+    rated_on = (rating.get("rated_at") or "")[:10]
+    who = f" ({name})" if name else ""
+    when = (f" بتاريخ {rated_on}" if ar else f" on {rated_on}") if rated_on else ""
+    summary = (
+        f"قيّم المقيّم{who} هذا التقييم المجدول{when}، وهذا التقييم هو المراجعة البشرية التي يتطلبها هذا المسار. "
+        "لا تلزم مراجعة إضافية." if ar else
+        f"The evaluator{who} rated this scheduled evaluation{when}. That rating is the human review this "
+        "workflow requires; no further review is needed."
+    )
+    details = []
+    if rating.get("critical_safety_failure"):
+        note = (rating.get("critical_safety_failure_note") or "").strip()
+        details.append(
+            f"أكد المقيّم إخفاقًا حرجًا في السلامة: {note}" if ar
+            else f"The evaluator confirmed a critical safety failure: {note}"
+        )
+    corrections = evaluation.evaluator_rating_corrections.order_by("-created_at")
+    latest = corrections.first()
+    if latest is not None:
+        on = latest.created_at.date().isoformat()
+        details.append(
+            f"صُحّح التقييم من خلال مسار التصحيح المعتمد (آخر تصحيح بتاريخ {on})." if ar
+            else f"The rating was corrected through the authorised correction workflow (latest correction {on})."
+        )
+    return summary, details
+
+
 def _human_review_status(*, payload, report, summary, evaluation, language):
-    """Whether a person must review this result, and why - only from an
-    actual trigger the assessment recorded (a missing required point, a
-    transcript or translation problem, an uncaptured answer, a held result,
-    or the scoring engine's own review status). A competency gap alone is
-    not a trigger: it is reported under Identified Gaps instead."""
+    """Whether a person must review this result, and why, under the review
+    rule of the workflow that produced it (manager's final points, 2 Dec
+    2026, point 3):
+
+    - Scheduled evaluation: the evaluator's rating is the human review the
+      workflow requires, so a rated result reads Completed, with who rated
+      it and when. Only a result held for review is still Required.
+    - AI-assisted assessment: Required only from an actual trigger the
+      assessment recorded (a missing required point, a transcript or
+      translation problem, an uncaptured answer, a held result, or the
+      scoring engine's own review status). A competency gap alone is not a
+      trigger: it is reported under Identified Gaps instead."""
+    pick = 1 if language == "ar" else 0
+    scheduled = (payload.get("executive_summary") or {}).get("score_source") == "EVALUATOR_ASSESSMENT"
+    workflow = "SCHEDULED" if scheduled else "AI"
+
+    def result(status, reasons, summary_text="", details=()):
+        return {
+            "required": status == "REQUIRED",
+            "status": status,
+            "status_display": REVIEW_STATUS_DISPLAY[status][pick],
+            "workflow": workflow,
+            "workflow_display": WORKFLOW_DISPLAY[workflow][pick],
+            "summary": summary_text,
+            "details": list(details),
+            "reasons": reasons,
+        }
+
+    if scheduled:
+        if evaluation.is_held_for_review:
+            return result("REQUIRED", [{**_review_reason(REVIEW_REASON_HELD, language), "details": []}])
+        text, details = _scheduled_review_summary(payload=payload, evaluation=evaluation, language=language)
+        return result("COMPLETED", [], text, details)
+
     raw_flags = review_flags(payload.get("human_review_flags") or report.human_review_flags)
     flags = [flag for flag in raw_flags if flag.get("flag_type") not in GAP_ONLY_FLAG_TYPES]
     reasons = []
@@ -485,7 +576,16 @@ def _human_review_status(*, payload, report, summary, evaluation, language):
         or (report.requires_human_review and not raw_flags)
     ):
         reasons.append({**_review_reason(REVIEW_REASON_ENGINE, language), "details": []})
-    return {"required": bool(reasons), "reasons": reasons}
+    if reasons:
+        return result("REQUIRED", reasons)
+    gap_only = bool(raw_flags) and not flags
+    text = (
+        ("لم يسجّل التقييم أي مُحفِّز للمراجعة يحدده النظام." if language == "ar" else
+         "The assessment recorded no system-defined review trigger.")
+        + ((" الفجوة في الكفاءة وحدها ليست مُحفِّزًا للمراجعة." if language == "ar" else
+            " A competency gap alone is not a review trigger.") if gap_only else "")
+    )
+    return result("NOT_REQUIRED", [], text)
 
 
 def _viewer_payload(report, language):
@@ -568,6 +668,139 @@ def _development_items(*, report, payload, role_code, language, gaps, priorities
     order = {"High": 0, "Medium": 1, "Low": 2}
     items.sort(key=lambda item: order.get(item["priority"], 3))
     return items
+
+
+def _competency_evidence(*, report, viewer_payload, language):
+    """What each competency's result rests on, per dimension - read from the
+    stored report only. AI-scored: each answer's question, its recorded
+    score, and the expected points it did and did not include (the scoring
+    record's matched / missing indicators). Evaluator-rated: the evaluator's
+    rating and evidence note for that competency."""
+    from api.reports.services import EvaluationReportService as reports
+    from api.reports.training_recommendations import RISK_KEY_TO_DIMENSION
+
+    executive = viewer_payload.get("executive_summary") or {}
+    evidence = {}
+    if executive.get("score_source") == "EVALUATOR_ASSESSMENT":
+        notes = {
+            row.get("category"): (row.get("finding") or "").strip()
+            for row in viewer_payload.get("evidence_summary") or [] if isinstance(row, dict)
+        }
+        ratings = {
+            row.get("competency_code"): row.get("percentage")
+            for row in viewer_payload.get("competency_breakdown") or [] if isinstance(row, dict)
+        }
+        for index, dim_key in enumerate(DIMENSION_KEYS_IN_ORDER):
+            evidence[dim_key] = {
+                "source": "EVALUATOR",
+                "rating": ratings.get(dim_key),
+                "note": notes.get(_dimension_label(index, language), ""),
+                "questions": [],
+            }
+        return evidence
+
+    rendition_rows = None
+    try:
+        rendition = reports.rendition_for(report, language)
+        rendition_rows = rendition.response_evidence_summary if rendition is not None else None
+    except Exception:  # never let a wording problem block the comparison
+        rendition_rows = None
+    rows = rendition_rows or report.response_evidence_summary or []
+    # Question wording is stored in the language the assessment was taken
+    # in; it is shown only to a viewer reading that language.
+    show_text = reports.report_language_of(report) == language
+    for row in sorted(rows, key=lambda item: item.get("question_order") or 0):
+        dim = RISK_KEY_TO_DIMENSION.get(
+            reports._risk_key_for_competency(row.get("competency_code"), row.get("competency_name"))
+        )
+        if not dim:
+            continue
+        percentage = row.get("percentage")
+        evidence.setdefault(dim, {"source": "AI", "rating": None, "note": "", "questions": []})["questions"].append({
+            "number": row.get("question_order"),
+            "text": (row.get("question_text") or "").strip().rstrip(".") if show_text else "",
+            "percentage": round(float(percentage)) if percentage is not None else None,
+            "matched": list(row.get("matched_indicators") or row.get("observed_indicators") or []),
+            "missing": list(row.get("missing_indicators") or []),
+            "critical_failure": bool(row.get("critical_failure")),
+        })
+    return evidence
+
+
+def _quoted(phrases, language, limit=6):
+    from api.reports.services import EvaluationReportService
+
+    return EvaluationReportService._quoted_points(phrases, language, limit=limit)
+
+
+def _question_heading(question, language):
+    ar = language == "ar"
+    number = question.get("number")
+    head = f"السؤال {number}" if ar else f"Question {number}"
+    if question.get("text"):
+        head = f"{head} – {question['text']}"
+    if question.get("percentage") is not None:
+        head = f"{head} (النتيجة {question['percentage']}%)" if ar else f"{head} (scored {question['percentage']}%)"
+    return head
+
+
+def _evidence_lines(side, language, *, demonstrated):
+    """One line per answer (AI-scored) or the evaluator's rating and note.
+    `demonstrated` False lists only what the answers left out (the original
+    assessment); True lists what each answer included, and anything it still
+    left out (the reassessment)."""
+    ar = language == "ar"
+    if not side:
+        return []
+    if side["source"] == "EVALUATOR":
+        rating = side.get("rating")
+        line = (
+            (f"تقييم المقيّم {rating}/100." if ar else f"Evaluator rating {rating}/100.")
+            if rating is not None else ("لم يُقيَّم." if ar else "Not rated.")
+        )
+        if side.get("note"):
+            line = f"{line} {'ملاحظة المقيّم' if ar else 'Evaluator note'}: {side['note']}"
+        return [line]
+    lines = []
+    for question in side["questions"]:
+        head = _question_heading(question, language)
+        missing = _quoted(question["missing"], language) if question["missing"] else ""
+        if not demonstrated:
+            if question["critical_failure"]:
+                lines.append(
+                    f"{head}: لم يُستوفَ متطلب أساسي في هذه الإجابة." if ar
+                    else f"{head}: a critical requirement was not met in this answer."
+                )
+            elif question["missing"]:
+                lines.append(
+                    f"{head}: لم تتضمن الإجابة {missing or 'بعض النقاط المتوقعة'}." if ar
+                    else f"{head}: the answer did not include {missing}."
+                )
+            continue
+        matched = _quoted(question["matched"], language) if question["matched"] else ""
+        if demonstrated == "points":
+            # Every answer was complete (said once in the summary): the points only.
+            lines.append(f"{head}: {matched}." if matched else f"{head}.")
+            continue
+        if question["matched"] and not question["missing"] and not question["critical_failure"]:
+            if ar:
+                lines.append(f"{head}: تضمّنت الإجابة جميع النقاط المتوقعة" + (f": {matched}." if matched else "."))
+            else:
+                lines.append(f"{head}: the answer included every expected point: {matched}.")
+        elif question["matched"]:
+            text = (
+                f"{head}: تضمّنت الإجابة {matched or 'بعض النقاط المتوقعة'}" if ar
+                else f"{head}: the answer included {matched}"
+            )
+            if question["missing"]:
+                text += (f"، ولم تتضمن {missing or 'نقاطًا أخرى'}" if ar else f", but not {missing}")
+            lines.append(text + ".")
+        elif question["missing"]:
+            lines.append(
+                f"{head}: لم تتضمن الإجابة {missing or 'بعض النقاط المتوقعة'}." if ar
+                else f"{head}: the answer did not include {missing}."
+            )
+    return lines
 
 
 CANDIDATE_LETTERS = (("A", "أ"), ("B", "ب"), ("C", "ج"), ("D", "د"))
@@ -873,6 +1106,9 @@ def build_full_comparison(*, owner_type, owner, role_code, language, actor, cand
             # How the result was produced: an evaluator's ratings or the AI
             # assessment's scoring (Before & After says when they differ).
             "evaluator_rated": executive.get("score_source") == "EVALUATOR_ASSESSMENT",
+            # Per-competency assessment evidence (Before & After's
+            # Improvement Evidence); not sent to the screen.
+            "_evidence": _competency_evidence(report=report, viewer_payload=viewer_payload, language=language),
             "competencies": [{**row, "gap": row["dimension_key"] in gaps} for row in competency_rows],
             "gap_dimensions": sorted(gaps),
             "gap_priorities": priorities,
@@ -1002,6 +1238,139 @@ def _change_direction(before, after):
     return "NO_CHANGE"
 
 
+GAP_TRAINING_NOTE = (
+    "Training is recommended for each gap the original assessment recorded. The reassessment result is shown "
+    "beside it; this comparison does not record whether the training was completed.",
+    "يُوصى بتدريب لكل فجوة سجّلها التقييم الأصلي، وتظهر بجانبها نتيجة إعادة التقييم. ولا تسجّل هذه المقارنة "
+    "ما إذا كان التدريب قد أُنجز.",
+)
+SAME_QUESTIONS_NOTE = (
+    "Each assessment draws its own questions for this competency, so the questions answered may differ. "
+    "Each line is the scoring record of that answer.",
+    "يختار كل تقييم أسئلته الخاصة لهذه الكفاءة، لذا قد تختلف الأسئلة. وكل سطر هو سجل تقييم تلك الإجابة.",
+)
+
+
+def _signed(value):
+    return f"{'+' if value > 0 else ''}{round(value)}"
+
+
+
+def _gap_outcome(row, outcome, language):
+    ar = language == "ar"
+    before, after = row.get("before"), row.get("after")
+    if outcome == "NOT_REASSESSED":
+        return "لم تُقيَّم في إعادة التقييم." if ar else "Not assessed in the reassessment."
+    # Arabic reads right to left, so its arrow points left (as the table's
+    # readiness line does).
+    arrow = "←" if ar else "→"
+    moved = f"{round(before)}% {arrow} {round(after)}%" if before is not None else f"{round(after)}%"
+    if before is not None and row.get("change") is not None:
+        moved += f" ({_signed(row['change'])} نقطة)" if ar else f" ({_signed(row['change'])} pts)"
+    return {
+        "CLOSED": ("لم تُسجَّل فجوة في إعادة التقييم: " if ar else "No gap recorded in the reassessment: "),
+        "REMAINS": ("ما زالت الفجوة مسجّلة في إعادة التقييم: " if ar else "Gap still recorded in the reassessment: "),
+        "NEW": ("فجوة جديدة سجّلتها إعادة التقييم: " if ar else "New gap recorded in the reassessment: "),
+    }[outcome] + moved + "."
+
+
+def _improvement_evidence(row, original, reassessment, language):
+    """What improved in one competency, from the two assessments' own
+    records: the original answers' missing points (or the evaluator's
+    note), and what the reassessment's answers included. Shown only where
+    the recorded result actually went up."""
+    if row["direction"] != "IMPROVED":
+        return None
+    ar = language == "ar"
+    key = row["dimension_key"]
+    before_side = (original.get("_evidence") or {}).get(key)
+    after_side = (reassessment.get("_evidence") or {}).get(key)
+    questions = (after_side or {}).get("questions") or []
+    all_complete = bool(questions) and all(
+        q["matched"] and not q["missing"] and not q["critical_failure"] for q in questions
+    )
+    after_lines = _evidence_lines(after_side, language, demonstrated="points" if all_complete else True)
+    if not after_lines:
+        return None
+    both_ai = bool(before_side and after_side) and before_side["source"] == after_side["source"] == "AI"
+    summary = (
+        f"تحسّنت {row['label']} من {round(row['before'])}% إلى {round(row['after'])}% "
+        f"({_signed(row['change'])} نقطة)." if ar else
+        f"{row['label']} improved from {round(row['before'])}% to {round(row['after'])}% "
+        f"({_signed(row['change'])} pts)."
+    )
+    if all_complete:
+        n = len(questions)
+        summary += (
+            f" في إعادة التقييم تضمّنت جميع الإجابات ({n}) لهذه الكفاءة كل النقاط المتوقعة، وهي:" if ar else
+            f" In the reassessment, {'the answer' if n == 1 else f'all {n} answers'} for this competency "
+            f"included every expected point:"
+        )
+    return {
+        "summary": summary,
+        "before_label": (
+            f"التقييم الأصلي ({original['assessment_date']})" if ar
+            else f"Original assessment ({original['assessment_date']})"
+        ),
+        "before": _evidence_lines(before_side, language, demonstrated=False),
+        "after_label": (
+            f"إعادة التقييم ({reassessment['assessment_date']})" if ar
+            else f"Reassessment ({reassessment['assessment_date']})"
+        ),
+        "after": after_lines,
+        "note": SAME_QUESTIONS_NOTE[1 if ar else 0] if both_ai else "",
+    }
+
+
+def _before_after_gap_training(original, reassessment, competencies, language):
+    """Before & After's gap cards: every gap the original assessment
+    recorded, with the recommended training programme, focus and Training
+    Priority its report gave it, what the reassessment recorded for that
+    competency, and the improvement evidence; then any gap only the
+    reassessment recorded, with its own training. Nothing is re-scored."""
+    rows = {row["dimension_key"]: row for row in competencies}
+
+    def card(item, outcome, source, row):
+        return {
+            "dimension_key": item["dimension_key"],
+            "competency": item["competency"],
+            "critical": item["critical"],
+            "gap": item["gap"],
+            "not_demonstrated": item["not_demonstrated"],
+            "training": item["training"],
+            "training_focus": item["training_focus"],
+            "priority": item["priority"],
+            "priority_display": item["priority_display"],
+            "source": source,
+            "outcome": outcome,
+            "outcome_display": _gap_outcome(row, outcome, language),
+            "improvement": _improvement_evidence(row, original, reassessment, language) if row else None,
+        }
+
+    cards = []
+    original_dims = set()
+    for item in original.get("development") or []:
+        row = rows.get(item["dimension_key"])
+        if row is None:
+            continue
+        original_dims.add(item["dimension_key"])
+        if row["after"] is None:
+            outcome = "NOT_REASSESSED"
+        elif row["gap_after"]:
+            outcome = "REMAINS"
+        else:
+            outcome = "CLOSED"
+        cards.append(card(item, outcome, "ORIGINAL", row))
+    for item in reassessment.get("development") or []:
+        row = rows.get(item["dimension_key"])
+        if row is None or item["dimension_key"] in original_dims:
+            continue
+        new_card = card(item, "NEW", "REASSESSMENT", row)
+        new_card["improvement"] = None
+        cards.append(new_card)
+    return cards
+
+
 def build_before_after(entries, language="en"):
     """Before & After Assessment Comparison (Improvement Plan spec, section
     11): the same candidate's original assessment and reassessment, both
@@ -1068,7 +1437,13 @@ def build_before_after(entries, language="en"):
     from datetime import date
 
     days = (date.fromisoformat(reassessment["assessment_date"]) - date.fromisoformat(original["assessment_date"])).days
+    gap_training = _before_after_gap_training(original, reassessment, competencies, language)
     return {
+        # Each competency gap of the original assessment with its recommended
+        # training and priority, what the reassessment recorded, and - where
+        # the result improved - the answers that show what improved.
+        "gap_training": gap_training,
+        "gap_training_note": pick(GAP_TRAINING_NOTE),
         "title": pick(BEFORE_AFTER_TITLE),
         "note": pick(BEFORE_AFTER_NOTE),
         "method_note": (

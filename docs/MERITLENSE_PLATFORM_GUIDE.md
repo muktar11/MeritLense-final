@@ -339,7 +339,7 @@ A separate page in the sidebar.
 - Readiness overview, revenue, audit log.
 
 ### 5.9 Privacy and consent records
-- Terms and Privacy acceptance at registration: version **v1.6**, stored per account.
+- Terms and Privacy acceptance at registration: version **v1.7** (earlier accounts keep the version they accepted), stored per account.
 - Candidate consent and privacy acknowledgement per interview.
 - The cookie choice is recorded as history. "Just This Time" lasts for the current visit only.
 
@@ -497,14 +497,15 @@ Google Cloud billing must be **enabled** for production. Two Google services sto
     - Live test passed: an influencer with link and QR, a real sign-up through `meritlense.com/?ref=` credited to that influencer, and the statement as PDF and CSV.
     - The test influencer and account were deleted afterwards, so production starts with no influencers.
   - **Not tested live:** a real paid first purchase turning into a commission. The automated tests cover it.
-  - **Still to confirm:** the 6 defaults it was built with:
+  - **Confirmed by the manager (5 Dec 2026), unchanged:** the 6 defaults it was built with:
     - commission on the amount excluding VAT;
     - a 30-day link window;
     - a 14-day hold;
     - companies and individuals both count;
     - bank-transfer packages count;
     - no minimum payout.
-  - **Privacy Policy:** the referral-code line is in section 11. The version stays v1.6 unless a bump is decided.
+  - **Privacy Policy v1.7** (requested 5 Dec 2026): new section 11A covers the referral programme, tracking and attribution, commission calculation and partner data. The referral-code cookie line stays in section 11. New acceptances record v1.7; existing users are not asked to accept again.
+  - [ ] Manager acceptance test, then delete the test influencers, accounts, referrals and transactions and confirm production is clean.
   - **Staging** runs on the production server, in the QA slot (option B, no extra cost):
     - `api-qa.meritlense.com` uses its own database `meritlense_staging_db` (a copy of the QA database), Stripe test keys, and emails written to the server log only;
     - `qa.meritlense.com` deploys from UI branch `staging/influencer-referrals`, which must **never** be merged;

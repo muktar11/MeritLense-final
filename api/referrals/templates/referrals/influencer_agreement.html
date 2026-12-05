@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Influencer Referral &amp; Commission Agreement {{ t.reference }}</title>
+<style>
+  @page { size: A4; margin: 18mm 18mm 20mm 18mm;
+    @bottom-left { content: "{{ t.reference }} · {{ t.version }}"; font-family: "Helvetica", "Arial", sans-serif; font-size: 7pt; color: #8a97ad; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: "Helvetica", "Arial", sans-serif; font-size: 7pt; color: #8a97ad; } }
+  body { margin: 0; font-family: "Helvetica", "Arial", sans-serif; color: #1f2937; font-size: 10pt; line-height: 1.45; }
+  .doc { max-width: 760px; margin: 0 auto; }
+  .header-bar { height: 4mm; background: linear-gradient(90deg, #7b56f5, #2f6fe8); margin-bottom: 6mm; }
+  .logo { height: 46px; margin-bottom: 4mm; }
+  h1 { font-size: 14pt; margin: 0 0 4mm; letter-spacing: 0.02em; }
+  h2 { font-size: 10.5pt; margin: 6mm 0 2mm; page-break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ul { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  .fill { font-weight: 700; }
+  .draft-banner { border: 1px solid #f59e0b; background: #fffbeb; color: #92400e; border-radius: 6px; padding: 2.5mm 3.5mm; margin-bottom: 5mm; font-size: 9pt; }
+  hr { border: none; border-top: 1px solid #cbd5e1; margin: 7mm 0 5mm; }
+  .sig { page-break-inside: avoid; }
+  .sig p { margin-bottom: 1.6mm; }
+  .record { page-break-before: always; }
+  table.rec { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  table.rec th { text-align: left; width: 38%; color: #475569; font-weight: 600; padding: 1.8mm 2mm; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  table.rec td { padding: 1.8mm 2mm; border-bottom: 1px solid #e2e8f0; word-break: break-all; }
+  .muted { color: #64748b; font-size: 8.5pt; }
+</style>
+</head>
+<body>
+<div class="doc">
+{% if pdf %}<div class="header-bar"></div>{% if logo_data_uri %}<img class="logo" src="{{ logo_data_uri }}" alt="MeritLense">{% endif %}{% endif %}
+{% if is_draft %}<div class="draft-banner">For review. This agreement takes effect only once it has been signed electronically by the Influencer and accepted by MeritLense OÜ.</div>{% endif %}
+
+<h1>INFLUENCER REFERRAL &amp; COMMISSION AGREEMENT</h1>
+<p><b>Agreement Reference:</b> <span class="fill">{{ t.reference }}</span></p>
+<p><b>Effective Date:</b> <span class="fill">{{ effective_date|default:"Date of signature by both Parties" }}</span></p>
+<p>This Influencer Referral &amp; Commission Agreement (&ldquo;Agreement&rdquo;) is entered into between:</p>
+
+<h2>1. Company</h2>
+<p>MeritLense OÜ, a company registered in Estonia, operating the MeritLense platform.</p>
+<p>Company Website: https://meritlense.com</p>
+<p>Email: info@meritlense.com</p>
+<p>Hereinafter referred to as &ldquo;MeritLense&rdquo; or the &ldquo;Company&rdquo;.</p>
+
+<h2>2. Influencer / Referral Partner</h2>
+<ul>
+  <li>Full Legal Name: <span class="fill">{{ t.full_legal_name }}</span></li>
+  <li>Country of Residence: <span class="fill">{{ t.country_of_residence }}</span></li>
+  <li>Email Address: <span class="fill">{{ t.email }}</span></li>
+  <li>Phone Number: <span class="fill">{{ t.phone }}</span></li>
+  <li>Identification Document: <span class="fill">{{ t.id_document_type }}</span></li>
+  <li>Identification Verification Status: <span class="fill">{{ t.verification_status }}</span></li>
+  <li>Referral Code: <span class="fill">{{ t.referral_code }}</span></li>
+  <li>Referral Link: <span class="fill">{{ t.referral_link }}</span></li>
+  <li>Commission Rate: <span class="fill">{{ t.commission_rate }}%</span></li>
+  <li>Agreement Reference: <span class="fill">{{ t.reference }}</span></li>
+</ul>
+<p>Hereinafter referred to as the &ldquo;Influencer&rdquo; or &ldquo;Referral Partner&rdquo;.</p>
+<p>The Company and the Influencer are individually referred to as a &ldquo;Party&rdquo; and collectively as the &ldquo;Parties&rdquo;.</p>
+
+<h2>1. Purpose of the Agreement</h2>
+<p>The purpose of this Agreement is to establish the terms under which the Influencer may promote MeritLense products and services through an individually assigned referral link or QR code and receive commissions for qualifying customer purchases attributed to their referrals.</p>
+<p>The Influencer acts as an independent referral partner and is not an employee, agent, legal representative, recruitment representative, or business partner of the Company.</p>
+
+<h2>2. Referral Link and Attribution</h2>
+<p>2.1. The Company will provide the Influencer with a unique referral code, referral link, and associated QR code.</p>
+<p>2.2. Referral attribution is subject to the following conditions:</p>
+<ul>
+  <li>The referral link may be tracked for up to 30 days where the visitor has accepted the applicable marketing cookies.</li>
+  <li>Where marketing cookies are rejected, referral attribution is limited to the current visit.</li>
+  <li>Where multiple valid referral links are accessed within the applicable attribution period, the first valid referral is credited.</li>
+  <li>The customer must complete registration through an eligible referral attribution process.</li>
+</ul>
+<p>2.3. The Company will use its referral tracking system to determine eligible referrals.</p>
+<p>2.4. Customers cannot be attributed to an Influencer through self-referrals or invalid, fraudulent, or manipulated referral activity.</p>
+
+<h2>3. Commission Structure</h2>
+<p>3.1. The Influencer is entitled to a commission of <b>{{ t.commission_rate }}%</b> on the first qualifying successful paid purchase made by each eligible referred customer.</p>
+<p>3.2. Commission is calculated on the purchase amount excluding VAT and other applicable taxes.</p>
+<p>3.3. Commission applies only once per referred customer, on their first qualifying purchase.</p>
+<p>3.4. Subsequent purchases, renewals, subscriptions, upgrades, or additional purchases by the same customer do not generate further commissions under this Agreement.</p>
+<p>3.5. Eligible purchases may include online payments and approved custom-package or bank-transfer purchases, provided the payment has been confirmed by the Company.</p>
+<p>3.6. The commission rate applicable to a purchase is the rate recorded in the Company's referral system at the time of that purchase. Any subsequent rate change applies only to future qualifying purchases.</p>
+
+<h2>4. Commission Holding Period and Refunds</h2>
+<p>4.1. All earned commissions are subject to a holding period of 14 calendar days following the qualifying purchase.</p>
+<p>4.2. A commission becomes payable after the holding period has expired, provided that the underlying purchase has not been refunded or cancelled.</p>
+<p>4.3. If a qualifying purchase is refunded before commission payment, the related commission will be cancelled.</p>
+<p>4.4. If a commission has already been paid and the underlying purchase is subsequently refunded, the Company may record the amount as recoverable and take reasonable administrative steps to recover or offset it against future commissions, subject to applicable law.</p>
+
+<h2>5. Statements and Payments</h2>
+<p>5.1. The Company will maintain commission records through its internal referral management system.</p>
+<p>5.2. The Influencer may receive commission statements showing relevant referral registrations, qualifying purchases, purchase values, commission earned, paid commissions, and outstanding balances.</p>
+<p>5.3. Payments are processed manually by the Company outside the MeritLense platform.</p>
+<p>5.4. Commission payments will be made to the bank account approved during the Influencer's registration and verification process.</p>
+<p>5.5. The Influencer is responsible for ensuring that the submitted bank details are accurate and belong to the Influencer or their legally authorised contracting entity.</p>
+<p>5.6. The Company may request additional verification before processing a payment.</p>
+<p>5.7. There is no minimum payout threshold. Any commission that has become payable may be processed in accordance with the Company's payment procedures.</p>
+<p>5.8. The Influencer is responsible for any personal or business taxes, reporting obligations, or other statutory obligations arising from commissions received, in accordance with applicable laws.</p>
+
+<h2>6. Influencer Responsibilities and Marketing Conduct</h2>
+<p>The Influencer agrees to:</p>
+<ul>
+  <li>Promote MeritLense honestly and professionally.</li>
+  <li>Provide accurate information about MeritLense and its services.</li>
+  <li>Avoid misleading, deceptive, false, or exaggerated advertising claims.</li>
+  <li>Clearly disclose their referral or commission relationship where required by applicable advertising and consumer protection laws.</li>
+  <li>Comply with applicable marketing, advertising, privacy, and consumer protection requirements.</li>
+  <li>Not use spam, fraudulent traffic, automated registrations, misleading advertisements, or unauthorised promotional methods.</li>
+  <li>Not make commitments, guarantees, or representations on behalf of MeritLense without prior written authorisation.</li>
+  <li>Not use the Company's trademarks, logo, or marketing materials in a misleading or unauthorised manner.</li>
+</ul>
+
+<h2>7. Restrictions and Prohibited Activities</h2>
+<p>The Influencer shall not:</p>
+<ul>
+  <li>Refer themselves or create accounts for their own benefit to generate commissions.</li>
+  <li>Manipulate referral attribution or tracking mechanisms.</li>
+  <li>Generate artificial registrations, transactions, or purchases.</li>
+  <li>Use unauthorised discounts, promotional offers, or commission arrangements.</li>
+  <li>Misrepresent their relationship with MeritLense.</li>
+  <li>Claim to be an employee, official representative, or authorised agent of the Company.</li>
+</ul>
+<p>The Company reserves the right to investigate suspicious referral activity, suspend referral attribution, withhold disputed commissions pending investigation, or terminate this Agreement where a material breach is established.</p>
+
+<h2>8. Independent Relationship</h2>
+<p>Nothing in this Agreement creates an employment relationship, partnership, joint venture, franchise, or agency relationship between the Parties.</p>
+<p>The Influencer has no authority to enter into contracts, accept payments, make binding commitments, or incur obligations on behalf of MeritLense.</p>
+<p>The Influencer is responsible for their own promotional expenses unless otherwise agreed in writing.</p>
+
+<h2>9. Intellectual Property and Confidentiality</h2>
+<p>All intellectual property rights relating to MeritLense, including its platform, software, trademarks, branding, content, and proprietary materials, remain the exclusive property of the Company or their respective rights holders.</p>
+<p>The Influencer receives a limited, non-exclusive, revocable permission to use approved promotional materials solely for the purpose of promoting MeritLense under this Agreement.</p>
+<p>The Influencer shall not disclose confidential commercial, technical, operational, or business information received from the Company.</p>
+<p>This obligation continues after termination of the Agreement.</p>
+
+<h2>10. Identity Verification and Information Accuracy</h2>
+<p>10.1. The Influencer must provide accurate legal identity and contact information and submit the required identification document for verification.</p>
+<p>10.2. The Influencer must provide accurate bank account information and obtain approval before the referral programme is activated.</p>
+<p>10.3. The Company may suspend activation or payments if submitted information is incomplete, inconsistent, or requires further verification.</p>
+<p>10.4. Changes to the Influencer's legal identity, contact information, or approved bank account must be submitted through the Company's designated process and may require further approval.</p>
+
+<h2>11. Data Protection</h2>
+<p>The Parties acknowledge that personal information may be processed in connection with the referral programme, including identity and contact information, referral activity, customer attribution records, commission records, and payment information.</p>
+<p>The Company will process such information for the purposes of administering this Agreement, verifying the Influencer, tracking referrals, calculating commissions, processing payments, maintaining financial and audit records, and meeting applicable legal obligations.</p>
+<p>Personal information will be handled in accordance with the MeritLense Privacy Policy and applicable data protection legislation.</p>
+<p>Access to sensitive identity and payment information will be restricted to authorised personnel.</p>
+
+<h2>12. Agreement Duration and Termination</h2>
+<p>12.1. This Agreement becomes effective upon electronic signature by the Influencer and acceptance by the Company.</p>
+<p>12.2. The Agreement remains effective until terminated by either Party.</p>
+<p>12.3. Either Party may terminate this Agreement by providing written notice to the other Party.</p>
+<p>12.4. The Company may immediately suspend or terminate the referral relationship in cases of fraud, material breach, unlawful promotional conduct, or misuse of the referral programme.</p>
+<p>12.5. Upon termination, the Influencer's referral link and code may be deactivated.</p>
+<p>12.6. Termination does not automatically cancel commissions that were legitimately earned before termination. Eligible outstanding commissions remain subject to the applicable holding period, refund conditions, verification requirements, and this Agreement.</p>
+
+<h2>13. Amendments</h2>
+<p>Any change to the commission rate, referral conditions, or other material commercial terms must be communicated to the Influencer and recorded in the Company's system.</p>
+<p>Changes to this Agreement will not retrospectively alter commissions already earned under previously applicable terms.</p>
+<p>Where a material amendment requires renewed consent, the Company will request the Influencer's electronic acceptance.</p>
+
+<h2>14. Governing Law and Disputes</h2>
+<p>This Agreement shall be governed by the laws of the Republic of Estonia, subject to any mandatory legal protections applicable to the Parties.</p>
+<p>The Parties shall first attempt to resolve any dispute arising from this Agreement through good-faith discussions.</p>
+<p>Where an amicable resolution cannot be reached, the dispute shall be submitted to the competent courts in Estonia, subject to applicable jurisdictional rules.</p>
+
+<h2>15. Electronic Signature and Acceptance</h2>
+<p>The Parties agree that this Agreement may be executed electronically.</p>
+<p>The Influencer's electronic signature, together with the Company's electronic acceptance, constitutes acceptance of the terms and conditions of this Agreement.</p>
+<p>The Company will retain the signed agreement and associated acceptance records in its secure system.</p>
+<p>The Influencer will be provided with access to a copy of the completed Agreement.</p>
+
+<hr>
+<div class="sig">
+<h2 style="margin-top:0">SIGNATURES</h2>
+<p><b>For MeritLense OÜ</b></p>
+<p>Authorised Representative: <span class="fill">{{ company_representative|default:"—" }}</span></p>
+<p>Position: <span class="fill">{{ company_position|default:"—" }}</span></p>
+<p>Electronic Acceptance: <span class="fill">{{ company_acceptance|default:"Not yet accepted" }}</span></p>
+<p>Date: <span class="fill">{{ company_date|default:"—" }}</span></p>
+<p style="margin-top:4mm"><b>Influencer / Referral Partner</b></p>
+<p>Full Legal Name: <span class="fill">{{ t.full_legal_name }}</span></p>
+<p>Electronic Signature: <span class="fill">{{ influencer_signature|default:"Not yet signed" }}</span></p>
+<p>Date: <span class="fill">{{ influencer_date|default:"—" }}</span></p>
+<p>Agreement Reference: <span class="fill">{{ t.reference }}</span></p>
+</div>
+
+{% if show_record %}
+<div class="record">
+<h2>Electronic signature record</h2>
+<p class="muted">Generated by the MeritLense referral management system. It records how and when each Party signed this Agreement.</p>
+<table class="rec">
+  <tr><th>Agreement reference</th><td>{{ t.reference }}</td></tr>
+  <tr><th>Agreement version</th><td>{{ t.version }}</td></tr>
+  <tr><th>Document issued</th><td>{{ t.issued_at }}</td></tr>
+  <tr><th>SHA-256 of the document reviewed by the Influencer</th><td>{{ record.draft_sha256 }}</td></tr>
+  <tr><th>Identity and bank details approved</th><td>{{ t.details_approved_at }}</td></tr>
+  <tr><th>Influencer signature</th><td>Full legal name typed as &ldquo;{{ record.influencer_name }}&rdquo;, terms accepted, via a personal signing link sent to {{ t.email }}</td></tr>
+  <tr><th>Influencer signed at</th><td>{{ record.influencer_at }}</td></tr>
+  <tr><th>Influencer IP address</th><td>{{ record.influencer_ip|default:"—" }}</td></tr>
+  <tr><th>Influencer browser</th><td>{{ record.influencer_agent|default:"—" }}</td></tr>
+  <tr><th>MeritLense acceptance</th><td>{{ record.company_name }}, {{ record.company_position }}{% if record.company_account %} (signed in as {{ record.company_account }}){% endif %}</td></tr>
+  <tr><th>MeritLense accepted at</th><td>{{ record.company_at }}</td></tr>
+  <tr><th>MeritLense IP address</th><td>{{ record.company_ip|default:"—" }}</td></tr>
+</table>
+</div>
+{% endif %}
+</div>
+</body>
+</html>

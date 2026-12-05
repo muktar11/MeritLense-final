@@ -25,6 +25,30 @@ from api.core.models import TimeStampedModel
 
 
 class Influencer(TimeStampedModel):
+    # Onboarding (see onboarding.py). The link and QR code work only once
+    # the record is ACTIVE: identity and bank details approved, agreement
+    # signed by the influencer and by MeritLense. DIRECT = added before
+    # onboarding existed (5 Dec 2026 release); those keep working as before.
+    INVITED = "INVITED"
+    PENDING_REVIEW = "PENDING_REVIEW"
+    CHANGES_REQUESTED = "CHANGES_REQUESTED"
+    REJECTED = "REJECTED"
+    AWAITING_INFLUENCER_SIGNATURE = "AWAITING_INFLUENCER_SIGNATURE"
+    AWAITING_COMPANY_SIGNATURE = "AWAITING_COMPANY_SIGNATURE"
+    ACTIVE = "ACTIVE"
+    DIRECT = "DIRECT"
+    ONBOARDING_CHOICES = [
+        (INVITED, "Invited"),
+        (PENDING_REVIEW, "Pending review"),
+        (CHANGES_REQUESTED, "Changes requested"),
+        (REJECTED, "Rejected"),
+        (AWAITING_INFLUENCER_SIGNATURE, "Awaiting influencer signature"),
+        (AWAITING_COMPANY_SIGNATURE, "Awaiting MeritLense signature"),
+        (ACTIVE, "Active"),
+        (DIRECT, "Added directly (before onboarding)"),
+    ]
+    ACTIVATED_STATUSES = (ACTIVE, DIRECT)
+
     name = models.CharField(max_length=150)
     email = models.EmailField(unique=True)
     phone = models.CharField(max_length=40, blank=True)
@@ -43,6 +67,8 @@ class Influencer(TimeStampedModel):
         default=True,
         help_text="A paused influencer gets no new referrals; what is already recorded stays.",
     )
+    onboarding_status = models.CharField(max_length=40, choices=ONBOARDING_CHOICES, default=INVITED, db_index=True)
+    activated_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
@@ -53,6 +79,14 @@ class Influencer(TimeStampedModel):
 
     def __str__(self):
         return f"{self.name} ({self.code})"
+
+    @property
+    def is_activated(self):
+        return self.onboarding_status in self.ACTIVATED_STATUSES
+
+    @property
+    def link_is_live(self):
+        return self.is_activated and self.is_active
 
     def save(self, *args, **kwargs):
         self.code = (self.code or "").strip().upper()
@@ -163,3 +197,185 @@ class Commission(TimeStampedModel):
         if self.status == self.PENDING and self.payable_at <= timezone.now():
             return self.PAYABLE
         return self.status
+
+
+# --- Onboarding --------------------------------------------------------------
+
+def _id_document_path(instance, filename):
+    return f"influencers/{instance.influencer.public_id}/identity/{timezone.now():%Y%m%d%H%M%S}.bin"
+
+
+def _agreement_path(instance, filename):
+    return f"influencers/{instance.influencer.public_id}/agreements/{filename}"
+
+
+def _private_storage():
+    from .secure_files import private_storage
+
+    return private_storage()
+
+
+class InfluencerProfile(TimeStampedModel):
+    """What the influencer submitted through their registration link. The
+    identity document and IBAN / extra payment details are encrypted (see
+    secure_files). The commission rate is never here: only an admin sets it,
+    on the Influencer."""
+
+    SECTION_PENDING = "PENDING"
+    SECTION_APPROVED = "APPROVED"
+    SECTION_CHANGES = "CHANGES_REQUESTED"
+    SECTION_REJECTED = "REJECTED"
+    SECTION_CHOICES = [
+        (SECTION_PENDING, "Pending review"),
+        (SECTION_APPROVED, "Approved"),
+        (SECTION_CHANGES, "Changes requested"),
+        (SECTION_REJECTED, "Rejected"),
+    ]
+
+    DOC_PASSPORT = "PASSPORT"
+    DOC_NATIONAL_ID = "NATIONAL_ID"
+    DOC_RESIDENCE_PERMIT = "RESIDENCE_PERMIT"
+    DOC_CHOICES = [
+        (DOC_PASSPORT, "Passport"),
+        (DOC_NATIONAL_ID, "National identity card"),
+        (DOC_RESIDENCE_PERMIT, "Residence permit"),
+    ]
+
+    influencer = models.OneToOneField(Influencer, on_delete=models.CASCADE, related_name="profile")
+
+    # Identity
+    full_legal_name = models.CharField(max_length=200)
+    nationality = models.CharField(max_length=100)
+    country_of_residence = models.CharField(max_length=100)
+    email = models.EmailField()
+    phone = models.CharField(max_length=40)
+    id_document_type = models.CharField(max_length=30, choices=DOC_CHOICES)
+    id_document = models.FileField(storage=_private_storage, upload_to=_id_document_path, max_length=255)
+    id_document_name = models.CharField(max_length=255, blank=True)
+    id_document_content_type = models.CharField(max_length=100, blank=True)
+    id_document_size = models.PositiveIntegerField(default=0)
+    id_document_sha256 = models.CharField(max_length=64, blank=True)
+
+    # Bank
+    bank_account_holder = models.CharField(max_length=200)
+    bank_name = models.CharField(max_length=200)
+    bank_country = models.CharField(max_length=100)
+    iban_encrypted = models.TextField()
+    swift_bic = models.CharField(max_length=11, blank=True)
+    payment_details_encrypted = models.TextField(
+        blank=True, help_text="Encrypted free text: anything else needed to pay (e.g. bank address, account number).",
+    )
+
+    # Review
+    identity_status = models.CharField(max_length=20, choices=SECTION_CHOICES, default=SECTION_PENDING)
+    identity_note = models.TextField(blank=True)
+    bank_status = models.CharField(max_length=20, choices=SECTION_CHOICES, default=SECTION_PENDING)
+    bank_note = models.TextField(blank=True)
+    identity_reviewed_at = models.DateTimeField(null=True, blank=True)
+    identity_reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    bank_reviewed_at = models.DateTimeField(null=True, blank=True)
+    bank_reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    submission_count = models.PositiveSmallIntegerField(default=0)
+    submitted_ip = models.GenericIPAddressField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Onboarding details of {self.influencer}"
+
+    @property
+    def iban(self):
+        from .secure_files import decrypt_text
+
+        return decrypt_text(self.iban_encrypted)
+
+    @property
+    def payment_details(self):
+        from .secure_files import decrypt_text
+
+        return decrypt_text(self.payment_details_encrypted)
+
+
+class InfluencerLink(TimeStampedModel):
+    """A single-purpose, time-limited link emailed to the influencer. Only
+    the SHA-256 of the token is stored. Issuing a new link of the same
+    purpose revokes the older ones."""
+
+    REGISTER = "REGISTER"
+    SIGN = "SIGN"
+    PURPOSE_CHOICES = [(REGISTER, "Registration form"), (SIGN, "Agreement signing")]
+
+    influencer = models.ForeignKey(Influencer, on_delete=models.CASCADE, related_name="links")
+    purpose = models.CharField(max_length=10, choices=PURPOSE_CHOICES)
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    agreement = models.ForeignKey(
+        "InfluencerAgreement", on_delete=models.CASCADE, null=True, blank=True, related_name="links",
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @property
+    def is_usable(self):
+        return self.used_at is None and self.revoked_at is None and self.expires_at > timezone.now()
+
+
+class InfluencerAgreement(TimeStampedModel):
+    """The Influencer Referral & Commission Agreement, populated from the
+    approved details and the admin-set commission rate. `terms` is the
+    exact snapshot printed in the document, so the record never changes
+    when the influencer is edited later."""
+
+    AWAITING_INFLUENCER = "AWAITING_INFLUENCER"
+    AWAITING_COMPANY = "AWAITING_COMPANY"
+    COMPLETED = "COMPLETED"
+    SUPERSEDED = "SUPERSEDED"
+    STATUS_CHOICES = [
+        (AWAITING_INFLUENCER, "Awaiting influencer signature"),
+        (AWAITING_COMPANY, "Awaiting MeritLense signature"),
+        (COMPLETED, "Signed by both parties"),
+        (SUPERSEDED, "Superseded"),
+    ]
+
+    influencer = models.ForeignKey(Influencer, on_delete=models.PROTECT, related_name="agreements")
+    reference = models.CharField(max_length=40, unique=True)
+    version = models.CharField(max_length=20)
+    status = models.CharField(max_length=30, choices=STATUS_CHOICES, default=AWAITING_INFLUENCER)
+    terms = models.JSONField(default=dict)
+    commission_rate = models.DecimalField(max_digits=5, decimal_places=2)
+
+    draft_pdf = models.FileField(storage=_private_storage, upload_to=_agreement_path, max_length=255, blank=True)
+    draft_pdf_sha256 = models.CharField(max_length=64, blank=True)
+
+    influencer_signature_name = models.CharField(max_length=200, blank=True)
+    influencer_signed_at = models.DateTimeField(null=True, blank=True)
+    influencer_ip = models.GenericIPAddressField(null=True, blank=True)
+    influencer_user_agent = models.TextField(blank=True)
+
+    company_representative_name = models.CharField(max_length=200, blank=True)
+    company_representative_position = models.CharField(max_length=200, blank=True)
+    company_signed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    company_signed_at = models.DateTimeField(null=True, blank=True)
+    company_ip = models.GenericIPAddressField(null=True, blank=True)
+
+    signed_pdf = models.FileField(storage=_private_storage, upload_to=_agreement_path, max_length=255, blank=True)
+    signed_pdf_sha256 = models.CharField(max_length=64, blank=True)
+    superseded_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.reference} ({self.get_status_display()})"

@@ -124,3 +124,6 @@ staticfiles/
 # Personal reference/working files - not source, never meant to be committed
 *.docx
 get_paths.sh
+
+# Encrypted influencer identity/bank documents and agreements (api/referrals/secure_files.py)
+private_media/

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 14mm 14mm 16mm 14mm;
+    @bottom-center { content: "MeritLense OÜ · Influencer statement · Page " counter(page) " of " counter(pages);
+      font-family: "Helvetica", "Arial", sans-serif; font-size: 7pt; color: #8a97ad; } }
+  body { margin: 0; font-family: "Helvetica", "Arial", sans-serif; color: #1f2937; font-size: 9pt; }
+  .header-bar { height: 5mm; background: linear-gradient(90deg, #7b56f5, #2f6fe8); margin-bottom: 6mm; }
+  .head { display: table; width: 100%; }
+  .head > div { display: table-cell; vertical-align: top; }
+  .head img { height: 60px; }
+  .title { text-align: right; }
+  .title h1 { margin: 0; font-size: 18pt; letter-spacing: 0.06em; color: #111827; }
+  .title .period { margin-top: 2mm; color: #6880ab; }
+  .who { margin: 6mm 0 4mm; border: 1px solid #e2e8f5; border-radius: 8px; padding: 3mm 4mm; }
+  .who b { font-size: 11pt; }
+  .muted { color: #6b7280; }
+  .tiles { display: table; width: 100%; border-spacing: 2mm 0; margin: 0 -2mm 5mm; }
+  .tile { display: table-cell; border: 1px solid #e2e8f5; border-radius: 8px; padding: 2.5mm 3mm; width: 16.6%; }
+  .tile .k { font-size: 7pt; text-transform: uppercase; letter-spacing: 0.04em; color: #6880ab; }
+  .tile .v { margin-top: 1.5mm; font-size: 12pt; font-weight: 700; }
+  .tile.accent .v { color: #6d3ff5; }
+  h2 { font-size: 10.5pt; margin: 5mm 0 2mm; }
+  table.grid { width: 100%; border-collapse: collapse; }
+  table.grid th { text-align: left; font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.03em;
+    color: #6880ab; border-bottom: 1px solid #cdd6ea; padding: 1.8mm 1.5mm; }
+  table.grid td { border-bottom: 1px solid #eef1f8; padding: 1.8mm 1.5mm; vertical-align: top; }
+  table.grid tr { page-break-inside: avoid; }
+  .num { text-align: right; white-space: nowrap; }
+  table.grid tfoot td { font-weight: 700; border-top: 1px solid #cdd6ea; border-bottom: none; }
+  .note { margin-top: 6mm; font-size: 7.5pt; color: #6b7280; }
+</style>
+</head>
+<body>
+<div class="header-bar"></div>
+<div class="head">
+  <div><img src="{{ logo_data_uri }}" alt="MeritLense"></div>
+  <div class="title">
+    <h1>INFLUENCER STATEMENT</h1>
+    <div class="period">{{ s.period_start }} to {{ s.period_end }}</div>
+    <div class="muted">Generated {{ generated_on|date:"j M Y" }} · Amounts in {{ s.currency }}</div>
+  </div>
+</div>
+
+{% if single %}
+{% with r=s.influencers.0 %}
+<div class="who">
+  <b>{{ single.name }}</b> <span class="muted">· code {{ single.code }} · {{ r.commission_rate }}% of each referred customer's first purchase</span>
+</div>
+<div class="tiles">
+  <div class="tile"><div class="k">Referred registrations</div><div class="v">{{ r.referred_registrations }}</div></div>
+  <div class="tile"><div class="k">Purchasing customers</div><div class="v">{{ r.purchasing_customers }}</div></div>
+  <div class="tile"><div class="k">Purchase value</div><div class="v">{{ r.total_purchase_value }}</div></div>
+  <div class="tile accent"><div class="k">Commission earned</div><div class="v">{{ r.commission_earned }}</div></div>
+  <div class="tile"><div class="k">Commission paid</div><div class="v">{{ r.commission_paid }}</div></div>
+  <div class="tile accent"><div class="k">Outstanding</div><div class="v">{{ r.outstanding }}</div></div>
+</div>
+{% endwith %}
+{% else %}
+<h2>Summary by influencer</h2>
+<table class="grid">
+  <thead><tr>
+    <th>Influencer</th><th class="num">Rate</th><th class="num">Registrations</th><th class="num">Purchasing</th>
+    <th class="num">Purchase value</th><th class="num">Earned</th><th class="num">Paid</th><th class="num">Outstanding</th>
+  </tr></thead>
+  <tbody>
+  {% for r in s.influencers %}
+    <tr>
+      <td>{{ r.influencer_name }} <span class="muted">({{ r.influencer_code }})</span></td>
+      <td class="num">{{ r.commission_rate }}%</td>
+      <td class="num">{{ r.referred_registrations }}</td>
+      <td class="num">{{ r.purchasing_customers }}</td>
+      <td class="num">{{ r.total_purchase_value }}</td>
+      <td class="num">{{ r.commission_earned }}</td>
+      <td class="num">{{ r.commission_paid }}</td>
+      <td class="num">{{ r.outstanding }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8" class="muted">No referral activity in this period.</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr>
+    <td>Total</td><td></td>
+    <td class="num">{{ s.totals.referred_registrations }}</td>
+    <td class="num">{{ s.totals.purchasing_customers }}</td>
+    <td class="num">{{ s.totals.total_purchase_value }}</td>
+    <td class="num">{{ s.totals.commission_earned }}</td>
+    <td class="num">{{ s.totals.commission_paid }}</td>
+    <td class="num">{{ s.totals.outstanding }}</td>
+  </tr></tfoot>
+</table>
+{% endif %}
+
+<h2>First purchases in this period</h2>
+<table class="grid">
+  <thead><tr>
+    {% if not single %}<th>Influencer</th>{% endif %}
+    <th>Customer</th><th>Invoice</th><th>Date</th><th class="num">Amount</th><th class="num">Rate</th>
+    <th class="num">Commission</th><th>Status</th>
+  </tr></thead>
+  <tbody>
+  {% for l in lines %}
+    <tr>
+      {% if not single %}<td>{{ l.influencer_name }}</td>{% endif %}
+      <td>{{ l.customer_name }}</td>
+      <td>{{ l.invoice_number }}</td>
+      <td>{{ l.purchased_at }}</td>
+      <td class="num">{{ l.purchase_amount }} {{ l.currency }}</td>
+      <td class="num">{{ l.commission_rate }}%</td>
+      <td class="num">{{ l.amount }}</td>
+      <td>{{ l.status_label }}{% if l.paid_on %} <span class="muted">{{ l.paid_on }}{% if l.payout_reference %} · {{ l.payout_reference }}{% endif %}</span>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="{% if single %}7{% else %}8{% endif %}" class="muted">No first purchases by referred customers in this period.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="note">
+  Commission applies only to a referred customer's first successful purchase, calculated on the amount excluding VAT
+  at the rate in force on the purchase date. It becomes payable after a {{ hold_days|default:"14" }}-day hold and is cancelled if
+  that purchase is refunded. "Outstanding" is all commission earned up to the end of the period and not yet paid.
+</div>
+</body>
+</html>

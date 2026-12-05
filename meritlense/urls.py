@@ -44,6 +44,7 @@ api_v1_patterns = [
     path('audit/', include('api.audit.urls')),
     path('monitoring/', include('api.monitoring.urls')),
     path('agreements/', include('api.contracts.urls')),
+    path('referrals/', include('api.referrals.urls')),
     path('live-calls/', include('api.live_calls.urls')),
     path('knowledge/', include('api.knowledge.urls')),
     path('notifications', notification_list, name='notification-list'),

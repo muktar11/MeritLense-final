@@ -1154,6 +1154,11 @@ class AuditLogAction:
     AGREEMENT_VERSION_UPDATED = "AGREEMENT_VERSION_UPDATED"
     COMPANY_STAMP_UPLOADED = "COMPANY_STAMP_UPLOADED"
 
+    INFLUENCER_SAVED = "INFLUENCER_SAVED"
+    REFERRAL_ATTACHED = "REFERRAL_ATTACHED"
+    REFERRAL_COMMISSION_CANCELLED = "REFERRAL_COMMISSION_CANCELLED"
+    REFERRAL_PAYOUT_RECORDED = "REFERRAL_PAYOUT_RECORDED"
+
     CHOICES = [
         (USER_CREATED, "User Created"),
         (USER_UPDATED, "User Updated"),
@@ -1349,6 +1354,11 @@ class AuditLogAction:
         (AGREEMENT_SIGN_FAILED, "Agreement Sign Failed"),
         (AGREEMENT_VERSION_UPDATED, "Agreement Version Updated"),
         (COMPANY_STAMP_UPLOADED, "Company Stamp Uploaded"),
+
+        (INFLUENCER_SAVED, "Influencer Saved"),
+        (REFERRAL_ATTACHED, "Referral Attached"),
+        (REFERRAL_COMMISSION_CANCELLED, "Referral Commission Cancelled"),
+        (REFERRAL_PAYOUT_RECORDED, "Referral Payout Recorded"),
     ]
 
 

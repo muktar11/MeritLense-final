@@ -77,6 +77,7 @@ INSTALLED_APPS = [
     "api.subscriptions",
     "api.payments",
     "api.contracts",
+    "api.referrals",
     "api.reports",
     "api.audit",
     "api.core",

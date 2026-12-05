@@ -46,6 +46,7 @@ PAGES = {
     # Employer accounts (B2B and B2C) are reviewed and approved here.
     "admin_accounts": {role: "/dashboard/admin/candidates" for role in _ADMIN},
     "admin_package_requests": {role: "/dashboard/admin/package-requests" for role in _ADMIN},
+    "admin_referrals": {role: "/dashboard/admin/influencers" for role in _ADMIN},
 }
 
 _SITE_PATH = re.compile(r"^/dashboard(/[A-Za-z0-9_\-/]*)?(\?[A-Za-z0-9_\-=&%.]*)?$")

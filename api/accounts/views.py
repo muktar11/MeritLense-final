@@ -19,6 +19,7 @@ from api.audit.services import AuditLogService
 from api.core.constants import AdminPermissions, AuditLogAction, AuditLogCategory, AuditLogSeverity, CompanyTeamPermissions, DocumentStatus, Roles
 from api.core.permisssions import CanVerifyDocuments, IsAdminOrSuperAdmin, IsB2BTeamMember, IsB2BUser, IsB2BUserOrTeamMember, IsEmployer, IsOwnerOrAdmin, IsSuperAdmin, get_user_company
 from api.core.public_ids import get_by_identifier
+from api.referrals.services import ReferralService
 from .models import BusinessAddress, Company, CompanyDocumentRequest, TeamInvitation, TeamMemberProfile, User, IndividualEmployerProfile, CompanyEmployerProfile, AdminProfile
 from .serializers import (
     BusinessAddressSerializer,
@@ -342,6 +343,8 @@ class B2CRegistrationView(APIView):
                         f"({user.email}). Pending email verification.",
                         action="admin_accounts",
                     )
+
+                    ReferralService.attach_from_registration(user, request.data.get('referral_code'), request)
             except IntegrityError:
                 return Response(
                     {'detail': 'Registration failed because one of the submitted unique values already exists.'},
@@ -485,6 +488,8 @@ class B2BRegistrationView(APIView):
                         f"document review, and account approval.",
                         action="admin_accounts",
                     )
+
+                    ReferralService.attach_from_registration(user, request.data.get('referral_code'), request)
             except IntegrityError:
                 return Response(
                     {'detail': 'Registration failed because one of the submitted unique values already exists.'},

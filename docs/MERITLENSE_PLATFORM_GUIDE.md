@@ -73,6 +73,10 @@ There is **no staging environment**. Merging to `main` in either repo deploys st
 - **Compare Candidates:** a separate page that compares 2–4 candidates on specific assessments, with radar and bar charts and a PDF export.
 - **Billing and Payments:** Stripe, packages, assessment slots and add-on points.
 - **Team members:** company team members with four permission areas.
+- **Influencer referrals (live 5 Dec 2026):**
+  - SuperAdmins manage everything under Admin > **Influencers**: each influencer's rate, link and QR code, referred registrations, commissions, manual payouts and monthly statements (PDF/CSV);
+  - commission is on the first purchase only, payable after a 14-day hold; refunds cancel it or mark it to recover;
+  - influencers have no dashboard.
 - **Language and consent:**
   - English/Arabic switcher on every page;
   - cookie banner (Accept All / Just This Time / Reject), with choices recorded.
@@ -487,7 +491,24 @@ Google Cloud billing must be **enabled** for production. Two Google services sto
 - [ ] **Launch review policy.** Decide whether to switch on `REVIEW_ALL_RESULTS` (every result reviewed before release) for the first weeks.
 - [ ] **Reviewer staffing.** Name who works the admin **Review Queue**, and how quickly held results must be released.
 - [ ] **Certificate strictness.** Decide whether a missed required point on an otherwise Ready result should block the certificate.
-- [ ] **Influencer referrals (built 5 Dec 2026, not deployed).** Backend `api/referrals` and the admin page "Influencers" are on branch `feat/influencer-referrals` in both repos. Merging to `main` deploys, so it needs explicit approval. Built with the proposed defaults: commission on the amount excluding VAT, 30-day link window, 14-day hold, companies and individuals, bank-transfer packages count, no minimum. To confirm: those 6 defaults. Decided 5 Dec 2026: staging runs on the production server (option B, no extra cost); the Privacy Policy line on the referral code is accepted and added to section 11 on the UI branch (version stays v1.6 unless a bump is decided).
+- [ ] **Influencer referrals: live since 5 Dec 2026; confirm the defaults.**
+  - **Deployed:** backend #253 and UI #271, merged on 5 Dec 2026.
+    - The production database was backed up on the VM just before the merge (`~/backups/meritlense_db_pre_referrals_20261205_0735.sql.gz`).
+    - Live test passed: an influencer with link and QR, a real sign-up through `meritlense.com/?ref=` credited to that influencer, and the statement as PDF and CSV.
+    - The test influencer and account were deleted afterwards, so production starts with no influencers.
+  - **Not tested live:** a real paid first purchase turning into a commission. The automated tests cover it.
+  - **Still to confirm:** the 6 defaults it was built with:
+    - commission on the amount excluding VAT;
+    - a 30-day link window;
+    - a 14-day hold;
+    - companies and individuals both count;
+    - bank-transfer packages count;
+    - no minimum payout.
+  - **Privacy Policy:** the referral-code line is in section 11. The version stays v1.6 unless a bump is decided.
+  - **Staging** runs on the production server, in the QA slot (option B, no extra cost):
+    - `api-qa.meritlense.com` uses its own database `meritlense_staging_db` (a copy of the QA database), Stripe test keys, and emails written to the server log only;
+    - `qa.meritlense.com` deploys from UI branch `staging/influencer-referrals`, which must **never** be merged;
+    - to restore the old QA slot, use the backups of the QA database, `.env` and commit in `~/backups/` (dated 20261205).
 
 ### 10.3 Production data clean-up: **done 23 Oct 2026**
 

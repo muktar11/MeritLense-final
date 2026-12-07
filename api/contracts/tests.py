@@ -61,7 +61,7 @@ class AgreementTemplateContentTests(TestCase):
         self.assertEqual(CURRENT_VERSIONS[AgreementType.B2C_AGREEMENT], "v1.6")
 
     def test_privacy_terms_version_matches_provided_policy(self):
-        self.assertEqual(CURRENT_VERSIONS[AgreementType.PRIVACY_TERMS], "v1.6")
+        self.assertEqual(CURRENT_VERSIONS[AgreementType.PRIVACY_TERMS], "v1.7")
 
     def test_b2b_agreement_includes_the_final_privacy_policy_clause(self):
         html = render_preview_html(

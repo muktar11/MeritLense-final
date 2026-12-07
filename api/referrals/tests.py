@@ -37,7 +37,10 @@ def make_superadmin():
 
 def make_influencer(**overrides):
     n = _next()
-    data = dict(name=f"Sara {n}", email=f"sara{n}@influencer.test", code=f"SARA{n}", commission_rate=Decimal("10.00"))
+    data = dict(
+        name=f"Sara {n}", email=f"sara{n}@influencer.test", code=f"SARA{n}", commission_rate=Decimal("10.00"),
+        onboarding_status=Influencer.ACTIVE,
+    )
     data.update(overrides)
     return Influencer.objects.create(**data)
 
@@ -249,15 +252,25 @@ class AdminApiTests(APITestCase):
         self.assertEqual(self.client.get("/api/v1/referrals/admin/statement").status_code, 403)
 
     def test_create_influencer_with_a_generated_code_link_and_qr(self):
-        response = self.client.post(
-            "/api/v1/referrals/admin/influencers",
-            {"name": "Omar Khalid", "email": "Omar@Influencer.test", "commission_rate": "15"}, format="json",
-        )
+        mail.outbox.clear()
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                "/api/v1/referrals/admin/influencers",
+                {"name": "Omar Khalid", "email": "Omar@Influencer.test", "commission_rate": "15", "is_active": True},
+                format="json",
+            )
         self.assertEqual(response.status_code, 201, response.data)
         self.assertRegex(response.data["code"], r"^OMAR\d{2}$")
         self.assertTrue(response.data["referral_url"].endswith(f"?ref={response.data['code']}"))
         self.assertEqual(response.data["email"], "omar@influencer.test")
         self.assertTrue(AuditLog.objects.filter(action=AuditLogAction.INFLUENCER_SAVED).exists())
+        # A new influencer is an invitation: link and QR stay off until onboarding completes.
+        self.assertEqual(response.data["onboarding_status"], Influencer.INVITED)
+        self.assertFalse(response.data["is_active"])
+        self.assertTrue(any("omar@influencer.test" in m.to for m in mail.outbox))
+        blocked = self.client.get(f"/api/v1/referrals/admin/influencers/{response.data['id']}/qr")
+        self.assertEqual(blocked.status_code, 409)
+        Influencer.objects.filter(public_id=response.data["id"]).update(onboarding_status=Influencer.ACTIVE, is_active=True)
 
         qr = self.client.get(f"/api/v1/referrals/admin/influencers/{response.data['id']}/qr")
         self.assertEqual(qr.status_code, 200)

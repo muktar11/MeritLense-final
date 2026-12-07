@@ -64,7 +64,11 @@ class ReferralService:
         code = (code or "").strip().upper()
         if not code:
             return None
-        return Influencer.objects.filter(code=code, is_active=True).first()
+        # An influencer still in onboarding has a reserved code, but their
+        # link does nothing until the agreement is signed by both parties.
+        return Influencer.objects.filter(
+            code=code, is_active=True, onboarding_status__in=Influencer.ACTIVATED_STATUSES,
+        ).first()
 
     @classmethod
     def attach_from_registration(cls, user, code, request=None):
@@ -104,6 +108,8 @@ class ReferralService:
         """Admin correction for a genuine case (e.g. the customer forgot to
         use the link). An account that already has a referral must be
         corrected with reassign() instead."""
+        if not influencer.is_activated:
+            raise ValueError("This influencer's referral link is not active yet (onboarding is not complete).")
         if Referral.objects.filter(user=user).exists():
             raise ValueError("This account is already linked to an influencer.")
         if influencer.email == (user.email or "").lower():
@@ -139,6 +145,8 @@ class ReferralService:
         commission = getattr(referral, "commission", None)
         if commission is not None and commission.status in (Commission.PAID, Commission.TO_RECOVER, Commission.RECOVERED):
             raise ValueError("Commission for this customer has already been paid out; it can no longer be moved.")
+        if not influencer.is_activated:
+            raise ValueError("This influencer's referral link is not active yet (onboarding is not complete).")
         if influencer.email == (referral.user.email or "").lower():
             raise ValueError("An influencer cannot be credited for their own account.")
         previous = referral.influencer

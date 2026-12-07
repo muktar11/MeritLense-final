@@ -269,6 +269,26 @@ EXACT = {
     # messages added since the list above
     "Only the assessment's owner can send its link.": "يمكن لمالك التقييم فقط إرسال رابطه.",
     "This password reset link is invalid or has expired.": "رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية.",
+    # Influencer / Referral Partner onboarding (public registration and signing links)
+    "This link is not valid. Please use the latest link we emailed you.":
+        "هذا الرابط غير صالح. يرجى استخدام أحدث رابط أرسلناه إليك بالبريد الإلكتروني.",
+    "This link has expired. Contact MeritLense at info@meritlense.com to receive a new one.":
+        "انتهت صلاحية هذا الرابط. تواصل مع MeritLense على info@meritlense.com للحصول على رابط جديد.",
+    "This link has already been used.": "تم استخدام هذا الرابط بالفعل.",
+    "This link has been replaced by a newer one. Please use the latest link we emailed you.":
+        "تم استبدال هذا الرابط برابط أحدث. يرجى استخدام أحدث رابط أرسلناه إليك بالبريد الإلكتروني.",
+    "These details have already been submitted.": "تم إرسال هذه البيانات بالفعل.",
+    "Please upload a copy of your passport or identity document.": "يرجى رفع نسخة من جواز سفرك أو وثيقة هويتك.",
+    "Enter the phone number with its country code, e.g. +372 5123 4567.":
+        "أدخل رقم الهاتف مع رمز الدولة، مثل ‎+372 5123 4567.",
+    "This IBAN is not valid. Check it against your bank statement.":
+        "رقم الآيبان (IBAN) غير صالح. تحقق منه في كشف حسابك البنكي.",
+    "Enter an 8 or 11 character SWIFT/BIC code.": "أدخل رمز SWIFT/BIC مكوّنًا من 8 أو 11 حرفًا.",
+    "Please confirm that the information is accurate.": "يرجى تأكيد صحة المعلومات.",
+    "Upload a PDF, JPG or PNG file.": "ارفع ملفًا بصيغة PDF أو JPG أو PNG.",
+    "Type your full legal name exactly as it appears in the agreement.":
+        "اكتب اسمك القانوني الكامل كما يظهر في الاتفاقية تمامًا.",
+    "You must accept the agreement to sign it.": "يجب الموافقة على الاتفاقية لتوقيعها.",
 }
 
 # Messages with variable parts: {name} matches any text, reused in Arabic.
@@ -294,6 +314,7 @@ TEMPLATES = {
     "Request was throttled. Expected available in {seconds} seconds.": "طلبات كثيرة جدًا. يرجى المحاولة بعد {seconds} ثانية.",
     "No {model} matches the given query.": "العنصر المطلوب غير موجود.",
     "Please wait {seconds}s before requesting a new code": "يرجى الانتظار {seconds} ثانية قبل طلب رمز جديد",
+    "The file is larger than {n} MB.": "حجم الملف أكبر من {n} ميغابايت.",
 }
 
 # Long messages written over several source lines: matched by their start.

@@ -300,13 +300,13 @@ class OnboardingService:
                 notes.append(f"Identity details: {profile.identity_note or 'please review and resubmit.'}")
             if profile.bank_status == InfluencerProfile.SECTION_CHANGES:
                 notes.append(f"Bank details: {profile.bank_note or 'please review and resubmit.'}")
-            subject = "Please update your MeritLense referral partner registration"
+            subject = "Please update your MeritLense Influencer / Referral Partner registration"
             intro = "We have reviewed your registration. Before we can continue, please update the following:"
             blocks = [("p", intro), ("list", notes), ("button", ("Update my details", url)),
                       ("p", f"This link is personal to you and expires on {expires}. Do not forward it.")]
             text = "\n".join([intro, *notes, "", url, "", f"This link is personal to you and expires on {expires}."])
         else:
-            subject = "Your MeritLense referral partner registration"
+            subject = "Your MeritLense Influencer / Referral Partner registration"
             intro = (
                 f"MeritLense has invited you to join its referral programme. You will earn a {rate}% commission on the "
                 f"first qualifying purchase of each customer you refer."
@@ -447,7 +447,7 @@ class OnboardingService:
             intro = "Thank you for your interest in the MeritLense referral programme. We are unable to approve your registration."
             blocks = [("p", intro)] + ([("details", [("Reason", " ".join(reasons))])] if reasons else []) + [
                 ("p", "If you have any questions, reply to this email.")]
-            _send_on_commit(influencer, "Your MeritLense referral partner registration", blocks,
+            _send_on_commit(influencer, "Your MeritLense Influencer / Referral Partner registration", blocks,
                             "\n\n".join([intro, *reasons]))
             return
         if InfluencerProfile.SECTION_PENDING in statuses:

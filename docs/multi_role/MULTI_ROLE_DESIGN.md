@@ -133,7 +133,8 @@ Results: `docs/multi_role/M4_SIMULATION_RESULTS.json`.
   - candidate continuation between roles (EN/AR; other candidate languages show English for now);
   - side-by-side results page with "Critical competencies only · Not assessed" note and Print / Save as PDF;
   - list page and an evaluations-list badge.
-- **M4:** simulation done (above); bilingual staging runs on api-qa remain.
+- **M4:** simulation done (above).
+- **Deployed to production 8 Dec 2026** (backend #257, UI #275), ahead of the planned 4 Jan review. The live test on mengedco1 (Housekeeper + Driver) passed: 2 credits, continuation, independent per-role results, evaluations tags and the report.
 - **M5 (4 Jan):** review pack, then release after approval.
 - **Cooking (separate track):**
   - the SME review workbook is ready (C1);

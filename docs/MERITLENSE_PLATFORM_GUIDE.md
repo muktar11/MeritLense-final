@@ -77,6 +77,10 @@ There is **no staging environment**. Merging to `main` in either repo deploys st
   - SuperAdmins manage everything under Admin > **Influencers**: each influencer's rate, link and QR code, referred registrations, commissions, manual payouts and monthly statements (PDF/CSV);
   - commission is on the first purchase only, payable after a 14-day hold; refunds cancel it or mark it to recover;
   - influencers have no dashboard.
+- **Multi-Role Suitability (live 8 Dec 2026):**
+  - one candidate, 2–4 roles from any sector, started from Start Session → **Multi-Role**; AI Assessment only;
+  - each role runs its own 7-question Screening (Critical competencies only) and uses 1 Screening credit; one candidate link runs the roles in order;
+  - results side by side per role on the **Multi-Role** page, with no ranking and no certificate.
 - **Language and consent:**
   - English/Arabic switcher on every page;
   - cookie banner (Accept All / Just This Time / Reject), with choices recorded.
@@ -510,15 +514,25 @@ Google Cloud billing must be **enabled** for production. Two Google services sto
     - `api-qa.meritlense.com` uses its own database `meritlense_staging_db` (a copy of the QA database), Stripe test keys, and emails written to the server log only;
     - `qa.meritlense.com` deploys from UI branch `staging/influencer-referrals`, which must **never** be merged;
     - to restore the old QA slot, use the backups of the QA database, `.env` and commit in `~/backups/` (dated 20261205).
-- [ ] **Multi-Role Suitability Assessment (Option D, approved 8 Dec 2026): in development, not deployed.**
+- [ ] **Multi-Role Suitability Assessment (Option D, approved 8 Dec 2026): live since 8 Dec 2026; manager review pending.**
   - **Scope:** 2–4 roles from any sector; each role runs its own approved Screening (7 questions) and uses 1 Screening credit through the existing ledger. Results are side by side, with no ranking and no certificate.
-  - **Backend:** built on branch `feat/multi-role-assessment` with 22 tests, and 410 regression tests passing. AI Assessment only in v1 (no scheduled start).
-  - **UI (M3):** built on the `MeritLense-ui` branch of the same name. Includes the Start-session modal type, the Multi-Role results page (side by side, "Critical competencies only · Not assessed" note), candidate continuation, and an evaluations-list badge.
+  - **Deployed 8 Dec 2026** (backend #257, UI #275), on the team's instruction, ahead of the planned 4 Jan review.
+    - Migration `multi_role.0001` (new tables only).
+    - The production database was backed up on the VM just before the merge (`~/backups/meritlense_db_pre_multirole_20261208_1059.sql.gz`).
+  - **Live test passed (8 Dec, mengedco1).** Housekeeper + Driver were run through the candidate link:
+    - 2 credits used (1 per role); continuation between roles works;
+    - results side by side, each role scored independently;
+    - evaluations-list tags and the report work.
+  - **Backend:** 22 tests, and 410 regression tests passing. AI Assessment only in v1 (no scheduled start).
+  - **UI:** Start-session modal type, the Multi-Role results page (side by side, "Critical competencies only · Not assessed" note), candidate continuation, and an evaluations-list badge.
   - **Overlap register:** MR-OVERLAP-1.0, 380 accepted pairs.
   - **Full simulation (M4, 8 Dec):** all 7,525 combinations × EN/AR × 2 orders = 30,100 assessments, with 0 failures. Repeated situations: 8,260 without the register, 0 with it. Script `scripts/multi_role/simulate_all_combinations.py`; results in `docs/multi_role/M4_SIMULATION_RESULTS.json`.
   - **Trial-data clear:** `clear_trial_data` removes Multi-Role records before their sessions.
   - **Design note:** `docs/multi_role/MULTI_ROLE_DESIGN.md`.
-  - [ ] Bilingual staging runs (M4), review pack on 4 Jan (M5). Release only after management approval.
+  - [ ] Manager review pack on 4 Jan; any changes requested follow as updates.
+  - [ ] Manager decision on a zero-scored Critical question. The recommendation is to always show it as a gap with training and cap the role at Partially Ready. This would apply platform-wide.
+  - [ ] Candidate between-role screen in languages other than English/Arabic, and the next role's name in the candidate's language.
+  - [ ] Clear the live-test data (candidate passport `TEST-MR-20261208`, assessment 5cace33a-8317-4ee7-87b6-8b8693f0ef75) with the other test data.
 - [ ] **Cooking (Household) / الطبخ المنزلي (`domestic_worker_cooking`): the bank stays inactive.**
   - **SME review workbook:** `docs/cooking/MeritLense_Cooking_SME_Review_C1.xlsx`, built by `scripts/question_bank/cooking/build_sme_review_workbook.py`.
   - **Contents:** prompt endings, 3 retags, 33 more Screening-eligible questions (40 in total), Arabic point fixes and neutral wording, 9 exclusion groups, draft Core points, and the 5/6/5/3/2 and 2/2/2/1 allocation.

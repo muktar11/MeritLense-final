@@ -78,6 +78,9 @@ class AllocationGap(Exception):
 class SelectionResult:
     questions: list
     reused_codes: list = field(default_factory=list)
+    # avoid_codes that had to be used because their competency had no
+    # alternative (Multi-Role only; logged, never a selection failure).
+    overlap_kept_codes: list = field(default_factory=list)
 
 
 def critical_competencies(role_profile):
@@ -109,9 +112,17 @@ def _skill_match(candidate_skills, question):
 
 def select_questions(
     *, pool, allocation, critical, tier, role_code, language,
-    candidate_skills=(), previous_codes=(), rng=None,
+    candidate_skills=(), previous_codes=(), avoid_codes=(), rng=None,
 ):
+    """avoid_codes (Multi-Role Suitability, 8 Dec 2026): questions that
+    genuinely overlap one already asked for another role in the same
+    assessment. They are ranked last *within their competency*, so another
+    approved question of the same competency is preferred; the allocation,
+    Critical coverage and gaps are exactly as without them, and if a
+    competency has no alternative the overlapping question is still used.
+    Empty (every Screening and Full session) leaves selection unchanged."""
     rng = rng or random.Random()
+    avoid = set(avoid_codes)
     gaps = validate_allocation(allocation, tier, critical)
     if gaps:
         raise AllocationGap(gaps)
@@ -132,11 +143,12 @@ def select_questions(
         if len(group) < need:
             gaps.append(f"{role_code}/{language}/{tier}: {comp} needs {need}, pool has {len(group)}")
             continue
-        # Unseen first (retake equivalence), then skill match (secondary),
-        # then random so exposure spreads across the pool.
+        # Not overlapping another role's question in the same Multi-Role
+        # assessment first, then unseen (retake equivalence), then skill
+        # match (secondary), then random so exposure spreads across the pool.
         ranked = sorted(
             group,
-            key=lambda q: (q.code in previous, -_skill_match(candidate_skills, q), rng.random()),
+            key=lambda q: (q.code in avoid, q.code in previous, -_skill_match(candidate_skills, q), rng.random()),
         )
         chosen = ranked[:need]
         reused.extend(q.code for q in chosen if q.code in previous)
@@ -148,4 +160,7 @@ def select_questions(
     missing = sorted(critical - covered)
     if missing:
         raise AllocationGap([f"{role_code}/{language}/{tier}: Critical competency not covered: {', '.join(missing)}"])
-    return SelectionResult(questions=selected, reused_codes=reused)
+    return SelectionResult(
+        questions=selected, reused_codes=reused,
+        overlap_kept_codes=[q.code for q in selected if q.code in avoid],
+    )

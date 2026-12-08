@@ -91,6 +91,7 @@ INSTALLED_APPS = [
     "api.monitoring",
     "api.storage",
     "api.live_calls",
+    "api.multi_role",
 ]
 
 MIDDLEWARE = [

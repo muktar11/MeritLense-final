@@ -149,7 +149,7 @@ def voice_event_payload(session, *, question=None, response=None, extra=None, ac
 
 class QuestionGenerationService:
     @classmethod
-    def generate_questions(cls, session):
+    def generate_questions(cls, session, avoid_codes=()):
         if session.questions.exists():
             return list(session.questions.order_by("question_order"))
 
@@ -167,7 +167,7 @@ class QuestionGenerationService:
             if session.question_set_version else None
         )
         if bank is not None:
-            selected_templates = cls._select_pooled_templates(session, bank, tier)
+            selected_templates = cls._select_pooled_templates(session, bank, tier, avoid_codes=avoid_codes)
             return cls._create_session_questions(session, selected_templates)
 
         queryset = QuestionTemplate.objects.filter(
@@ -194,7 +194,7 @@ class QuestionGenerationService:
         return cls._create_session_questions(session, selected_templates)
 
     @classmethod
-    def _select_pooled_templates(cls, session, bank, tier):
+    def _select_pooled_templates(cls, session, bank, tier, avoid_codes=()):
         """Competency-allocation selection for a pooled bank version: the
         session's own version, role and language only - no cross-role or
         cross-language fallback. A pool that cannot meet the approved
@@ -234,6 +234,7 @@ class QuestionGenerationService:
                 language=session.candidate_language,
                 candidate_skills=session.candidate.get_skills_list(),
                 previous_codes=previous_codes,
+                avoid_codes=avoid_codes,
             )
 
         try:
@@ -663,11 +664,16 @@ class InterviewSessionService:
 
     @classmethod
     def create_session(cls, *, candidate, config, created_by, package_code="", scheduled_start_at=None,
-                       answer_language=""):
+                       answer_language="", avoid_question_codes=()):
+        """avoid_question_codes: Multi-Role Suitability only (see
+        api/multi_role) - questions overlapping another role already drawn
+        in the same assessment, preferred against within their competency.
+        Empty for every standard Screening and Full session."""
         try:
             return cls._create_session(candidate=candidate, config=config, created_by=created_by,
                                        package_code=package_code, scheduled_start_at=scheduled_start_at,
-                                       answer_language=answer_language)
+                                       answer_language=answer_language,
+                                       avoid_question_codes=avoid_question_codes)
         except SlotUnavailableError as exc:
             # Outside the rolled-back transaction, so the "sent once" marker
             # persists and repeated attempts don't email again.
@@ -680,7 +686,7 @@ class InterviewSessionService:
     @classmethod
     @transaction.atomic
     def _create_session(cls, *, candidate, config, created_by, package_code="", scheduled_start_at=None,
-                        answer_language=""):
+                        answer_language="", avoid_question_codes=()):
         # The InterviewConfiguration chosen for THIS interview wins over the
         # candidate's general profile-level preferred_language - the latter
         # is a separate, unrelated form field that defaults to "EN" and is
@@ -798,7 +804,7 @@ class InterviewSessionService:
             created_by=created_by, company=candidate.company,
             remaining=slot_summary["remaining"], limit=slot_summary["limit"],
         )
-        QuestionGenerationService.generate_questions(session)
+        QuestionGenerationService.generate_questions(session, avoid_codes=avoid_question_codes)
         TaskObservationService.assign_tasks(session)
         cls._ensure_linked_evaluation(session, status=EvaluationStatus.SCHEDULED)
         AuditLogService.log(

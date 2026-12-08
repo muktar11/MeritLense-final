@@ -465,6 +465,9 @@ class EvaluationListSerializer(ReviewHoldMaskMixin, PublicIdModelSerializer):
     evaluator_rating = serializers.SerializerMethodField()
     assessment_mode = serializers.SerializerMethodField()
     meeting_short_link = serializers.SerializerMethodField()
+    # Set when the evaluation is one role of a Multi-Role Suitability
+    # assessment: {"id", "position", "total_roles"}; null otherwise.
+    multi_role = serializers.SerializerMethodField()
 
     class Meta:
         model = Evaluation
@@ -475,8 +478,19 @@ class EvaluationListSerializer(ReviewHoldMaskMixin, PublicIdModelSerializer):
             'score', 'latest_session_summary', 'is_scored', 'readiness_legal_record', 'latest_report',
             'readiness_status', 'readiness_override_applied', 'created_by', 'created_at',
             'meeting_link', 'meeting_short_link', 'session_id',
-            'evaluator_rating', 'assessment_mode',
+            'evaluator_rating', 'assessment_mode', 'multi_role',
         ]
+
+    def get_multi_role(self, obj):
+        session = getattr(obj, "session", None)
+        entry = getattr(session, "multi_role_entry", None) if session is not None else None
+        if entry is None:
+            return None
+        return {
+            "id": str(entry.assessment.public_id),
+            "position": entry.position,
+            "total_roles": entry.assessment.roles.count(),
+        }
 
     def get_candidate_name(self, obj):
         return f"{obj.candidate_first_name} {obj.candidate_last_name}"

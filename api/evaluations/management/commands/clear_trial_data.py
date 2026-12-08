@@ -57,6 +57,7 @@ from api.audit.services import AuditLogService
 from api.candidates.models import Candidate
 from api.core.constants import AuditLogAction, AuditLogCategory, AuditLogSeverity
 from api.evaluations.models import Evaluation
+from api.multi_role.models import MultiRoleAssessment
 from api.reports.models import EvaluationReport
 from api.sessions.models import InterviewSession
 
@@ -139,6 +140,10 @@ class Command(BaseCommand):
         if forbidden:
             raise CommandError(f"Refusing: the clear would cascade into {', '.join(forbidden)}.")
 
+        # A Multi-Role entry holds its session through a PROTECT key, so the
+        # Multi-Role assessments over these sessions are cleared before them.
+        multi_role_ids = list(MultiRoleAssessment.objects.filter(
+            roles__session__in=sessions).values_list("pk", flat=True).distinct())
         reports = EvaluationReport.objects.all() if everything else EvaluationReport.objects.filter(
             Q(evaluation__in=evaluations) | Q(session__in=sessions) | Q(candidate__in=candidates))
         files = sorted({
@@ -160,6 +165,7 @@ class Command(BaseCommand):
         for label, n in sorted(counts.items()):
             self.stdout.write(f"  {n:6}  {label}")
         self.stdout.write(f"  {reports.count():6}  reports.evaluationreport (cleared first)")
+        self.stdout.write(f"  {len(multi_role_ids):6}  multi_role.multiroleassessment (cleared before sessions)")
         self.stdout.write(f"  {len(files):6}  stored files (removed after commit)")
 
         if not options["execute"]:
@@ -187,6 +193,7 @@ class Command(BaseCommand):
             report_count = reports.count()
             QuerySet.delete(reports)
             evaluations.delete()
+            MultiRoleAssessment.objects.filter(pk__in=multi_role_ids).delete()
             sessions.delete()
             candidates.delete()
             if connection.vendor == "postgresql":

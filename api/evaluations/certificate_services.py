@@ -41,6 +41,9 @@ REQUIRED_DIMENSIONS_BY_ROLE = {
     "home_care_assistant": ("SAFETY", "HYGIENE", "COMMUNICATION", "PRACTICAL_TASKS", "BEHAVIORAL"),
     "livestock_support": ("SAFETY", "HYGIENE", "COMMUNICATION", "PRACTICAL_TASKS", "BEHAVIORAL"),
     "restaurant_staff": ("SAFETY", "HYGIENE", "COMMUNICATION", "PRACTICAL_TASKS", "BEHAVIORAL"),
+    # Cooking (Household), COOK1.0 - inactive until approved; its pooled
+    # profile governs readiness, this is the legacy fallback only.
+    "domestic_worker_cooking": ("SAFETY", "HYGIENE", "COMMUNICATION", "PRACTICAL_TASKS", "BEHAVIORAL"),
     "child_caregiver": ("SAFETY", "COMMUNICATION", "PRACTICAL_TASKS", "BEHAVIORAL"),
     "security_guard": ("SAFETY", "COMMUNICATION", "PRACTICAL_TASKS", "BEHAVIORAL"),
     "commercial_cleaner": ("SAFETY", "PRACTICAL_TASKS", "BEHAVIORAL"),
@@ -132,6 +135,7 @@ READINESS_GAUGE = {
 # English role_name rather than failing certificate generation.
 ROLE_NAME_AR = {
     "domestic_worker": "عاملة منزلية",  # approved Arabic term (29 Nov 2026)
+    "domestic_worker_cooking": "الطبخ المنزلي",  # Cooking (Household); pending bilingual review
     "child_caregiver": "مربية أطفال",
     "elderly_caregiver": "مرافق كبار السن",
     "special_needs_caregiver": "مرافق ذوي الاحتياجات الخاصة",
@@ -318,6 +322,48 @@ def role_competency_config(role_code, question_set_version="", evaluation_tier="
     )
 
 
+def zero_scored_critical_answers(session, response_results):
+    """OUT-07 (manager decision, 8 Dec 2026): answers in a Critical
+    competency of the role that scored 0. Such an answer shows the candidate
+    could not give any of the expected actions for a Critical situation, even
+    when the competency as a whole still meets its pass mark.
+
+    Not counted here: an answer with a critical failure (unsafe action -
+    OUT-03 already gives Not Ready), one awaiting human review, and one
+    whose question carries no points. Only sessions on a role profile with
+    Critical competencies (pooled GOV2.0+ banks, migrated roles) take part;
+    legacy sessions have no Critical marking to apply it to."""
+    if session is None:
+        return []
+    config = role_competency_config(
+        getattr(session, "role_code", ""),
+        getattr(session, "question_set_version", ""),
+        getattr(session, "evaluation_tier", ""),
+    ) or {}
+    critical = {dim for dim, level in config.items() if level == "CRITICAL"}
+    if not critical:
+        return []
+    answers = []
+    for result in response_results:
+        if result.critical_failure or result.requires_human_review:
+            continue
+        if result.max_score <= 0 or result.score > 0:
+            continue
+        dimension = _canonical_dimension(result.competency_code, result.competency_name)
+        if dimension not in critical:
+            continue
+        answers.append({
+            "response_id": str(result.response.public_id),
+            "question_id": str(result.question.public_id),
+            "question_order": result.question.question_order,
+            "question_code": (result.metadata or {}).get("question_code", ""),
+            "competency_code": result.competency_code,
+            "competency_name": result.competency_name,
+            "dimension": dimension,
+        })
+    return answers
+
+
 def evaluate_role_competency_readiness(summary, role_code):
     """Required/Critical readiness decision for a role in
     ROLE_COMPETENCY_CONFIG. Returns (status, reason) using ReadinessStatus
@@ -333,6 +379,8 @@ def evaluate_role_competency_readiness(summary, role_code):
     - A Critical dimension below its threshold -> NOT_READY.
     - A Non-Critical dimension below its threshold (with every Critical one
       passing) -> PARTIALLY_READY.
+    - An answer in a Critical dimension that scored 0 (no critical failure)
+      -> at most PARTIALLY_READY (OUT-07, 8 Dec 2026).
     - Everything passing -> READY.
     """
     session = getattr(summary, "session", None)
@@ -364,12 +412,21 @@ def evaluate_role_competency_readiness(summary, role_code):
             f"Critical competency below threshold: {', '.join(sorted(failed_critical))}.",
         )
 
+    reasons = []
     failed_non_critical = failed & non_critical_dims
     if failed_non_critical:
-        return (
-            ReadinessStatus.PARTIALLY_READY,
-            f"Non-critical competency below threshold: {', '.join(sorted(failed_non_critical))}.",
-        )
+        reasons.append(f"Non-critical competency below threshold: {', '.join(sorted(failed_non_critical))}.")
+    # OUT-07: a zero-scored answer in a Critical competency caps the result
+    # at Partially Ready, even when that competency meets its pass mark.
+    zero_critical = [
+        item for item in ((summary.metadata or {}).get("zero_scored_critical_answers") or [])
+        if item.get("dimension") in critical_dims
+    ]
+    if zero_critical:
+        codes = ", ".join(item.get("question_code") or f"Q{item.get('question_order')}" for item in zero_critical)
+        reasons.append(f"Critical question scored 0: {codes}.")
+    if reasons:
+        return ReadinessStatus.PARTIALLY_READY, " ".join(reasons)
 
     return (
         ReadinessStatus.READY,
@@ -507,7 +564,10 @@ def _readiness_gaps(evaluation, summary, language):
             if getattr(rating, field) is not None and getattr(rating, field) < 60
         ]
     gaps = []
-    for item in (summary.below_threshold_competencies if summary else None) or []:
+    items = list((summary.below_threshold_competencies if summary else None) or [])
+    # OUT-07: a Critical competency with a zero-scored answer is a gap too.
+    items += list(((summary.metadata or {}).get("zero_scored_critical_answers") if summary else None) or [])
+    for item in items:
         label = EvaluationReportService._friendly_competency_name(
             item.get("competency_code"), item.get("competency_name"), language=language,
         )

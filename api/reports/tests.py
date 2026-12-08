@@ -2233,7 +2233,8 @@ class ImprovementPlanTrainingRecommendationTests(TestCase):
         from api.reports import training_recommendations as training
 
         self.assertEqual(set(training.ROLE_GROUPS), set(REQUIRED_DIMENSIONS_BY_ROLE))
-        self.assertEqual(len(training.ROLE_GROUPS), 21)
+        # 21 live roles plus Cooking (Household), which joins "household".
+        self.assertEqual(len(training.ROLE_GROUPS), 22)
         self.assertEqual(len(set(training.ROLE_GROUPS.values())), 11)
         self.assertEqual(set(training.ROLE_GROUP_TRAINING_AREAS), set(training.ROLE_GROUPS.values()))
         self.assertEqual(set(training.ROLE_GROUP_TRAINING_FOCUS), set(training.ROLE_GROUPS.values()))

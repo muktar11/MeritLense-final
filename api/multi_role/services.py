@@ -16,6 +16,7 @@ Results:    per role, exactly what that role's Screening produced: readiness,
             did not complete. No ranking, no certificate.
 """
 import json
+import logging
 from functools import lru_cache
 from pathlib import Path
 
@@ -27,6 +28,8 @@ from api.core.constants import AuditLogCategory, InterviewEvaluationTier, Interv
 from api.interviews.models import InterviewConfiguration, QuestionBankVersion
 
 from .models import MultiRoleAssessment, MultiRoleAssessmentRole
+
+logger = logging.getLogger(__name__)
 
 OVERLAP_REGISTER = Path(__file__).resolve().parents[1] / "interviews/fixtures/question_bank/cross_role_overlap_v1.json"
 
@@ -61,6 +64,40 @@ def overlap_register():
         "version": data.get("register_version", ""),
         "neighbours": {code: frozenset(codes) for code, codes in neighbours.items()},
     }
+
+
+ROLE_NAME_CACHE_SECONDS = 30 * 24 * 3600
+
+
+def candidate_role_name(role_code, english_name, language):
+    """A role's name in the candidate's interface language, for the
+    between-roles screen: the approved Arabic name for Arabic, a cached
+    display translation for any other candidate language, and the English
+    name when no translation is available (never blank)."""
+    from django.core.cache import cache
+
+    from api.evaluations.certificate_services import ROLE_NAME_AR
+    from api.interviews.question_language import TranslationUnavailable, display_translate, language_key
+
+    key = language_key(language or "")
+    if not key or key == "EN" or not english_name:
+        return english_name
+    if key == "AR":
+        return ROLE_NAME_AR.get(role_code, english_name)
+    cache_key = f"multi-role:role-name:{role_code}:{key}"
+    cached = cache.get(cache_key)
+    if cached:
+        return cached
+    try:
+        text, _provider = display_translate(english_name, "EN", key)
+    except TranslationUnavailable:
+        return english_name
+    except Exception:  # noqa: BLE001 - a translation outage must not block the candidate
+        logger.exception("Role name translation failed for %s/%s", role_code, key)
+        return english_name
+    text = (text or "").strip() or english_name
+    cache.set(cache_key, text, ROLE_NAME_CACHE_SECONDS)
+    return text
 
 
 def overlapping_codes(asked_codes):
@@ -382,7 +419,12 @@ def role_result(entry, *, viewer=None, language="en"):
         "gaps": [
             {
                 "competency": item.get("competency"),
+                # Why it is a gap (e.g. OUT-07: a Critical answer scored 0),
+                # in the viewer's language, as on the report's gap card.
+                "gap": item.get("gap", ""),
+                "zero_scored_critical": bool(item.get("zero_scored_critical")),
                 "priority": item.get("priority"),
+                "priority_display": item.get("priority_display") or item.get("priority"),
                 "critical": bool(item.get("critical")),
                 "training_area": item.get("training_area") or item.get("recommended_action", ""),
                 "training_focus": item.get("training_focus", ""),

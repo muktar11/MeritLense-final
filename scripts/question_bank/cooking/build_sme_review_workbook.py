@@ -1,4 +1,5 @@
-"""Cooking (Household) bank - C1 SME review workbook.
+"""Cooking (Household) bank - SME and bilingual review workbook (C1; C2 adds
+the central proposals for COM-010/015 and the Arabic labels sheet).
 
 Reads the authoring handoff (MeritLense_Cooking_Skill_Question_Bank_Technical_
 Handoff_v1.0.xlsx) and writes one review workbook with a decision column for
@@ -107,6 +108,29 @@ AR_NEUTRAL_SCENARIO = {
 AR_ISSUE = {
     "COK-SAF-001": "Spelling: تشمين (should be تشمّين) and feminine address; neutral wording proposed.",
 }
+
+# Questions whose draft rule makes every point central (no 3 band): their
+# own partial-credit condition keeps point 2, proposed as the central outcome.
+CENTRAL_PROPOSALS = {
+    "COK-COM-010": ([2], "partial-credit condition: 'Asks for confirmation but omits identifying responsible person'"),
+    "COK-COM-015": ([2], "partial-credit condition: 'Confirms excluded item but omits cross-contact clarification'"),
+}
+
+# Role name and training wording shown to candidates and employers; English
+# from the handoff (Training Mapping), Arabic for the bilingual reviewer.
+LABELS = [
+    ("Role name", "Cooking (Household)", "الطبخ المنزلي"),
+    ("Training - Safety Awareness", "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
+     "التوعية بالسلامة في المطبخ: الغاز والحريق والأجهزة الكهربائية والحروق"),
+    ("Training - Practical Task Execution", "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
+     "أساسيات الطبخ المنزلي: التحضير وطرق الطهي وتنظيم الوجبات"),
+    ("Training - Hygiene & Standards", "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
+     "نظافة الغذاء: غسل اليدين ومنع التلوث المتبادل والتخزين الآمن"),
+    ("Training - Behavioral Indicators", "Workplace Responsibility: Instructions, Errors & Reporting",
+     "المسؤولية في العمل: اتباع التعليمات والتعامل مع الأخطاء والإبلاغ عنها"),
+    ("Training - Communication Ability", "Household Meal Communication: Clarification, Preferences & Updates",
+     "التواصل بشأن وجبات المنزل: الاستيضاح والتفضيلات وإبلاغ المستجدات"),
+]
 
 EN_TIDY = [  # article fixes for prompts turned into "Explain how to ..." / scenarios
     ("leave kitchen ready", "leave the kitchen ready"), ("keep worktop", "keep the worktop"),
@@ -259,6 +283,10 @@ def build(handoff, out):
         mi_ar = split_points(mi_ar_text)
         partial = r[idx["Partial-credit condition (EN)"]] or ""
         template, core, central, conditional, flags = draft_core(code, new_comp, mi_en, partial)
+        if code in CENTRAL_PROPOSALS:
+            central = CENTRAL_PROPOSALS[code][0]
+            flags = [f for f in flags if not f.startswith("ALL_CENTRAL")] + [
+                "CENTRAL_PROPOSED: " + CENTRAL_PROPOSALS[code][1]]
         if len(mi_en) != len(mi_ar):
             flags.append(f"EN/AR POINTS {len(mi_en)}/{len(mi_ar)}")
         ar_note = AR_ISSUE.get(code) or ("Feminine address; neutral wording proposed." if code in AR_NEUTRAL_SCENARIO else "")
@@ -316,7 +344,7 @@ def build(handoff, out):
          "'central' is what an answer must show safely to earn 3; 'conditional' points count only when the situation "
          "applies. A Core point is never an automatic zero: only an affirmed negative indicator scores 0.", False),
         ("4. Other sheets: allocation, the Screening-eligible proposal, exclusion groups, the EN/AR point fixes, "
-         "decisions for the SME, and sign-off.", False),
+         "decisions for the SME, the Arabic role name and training wording (bilingual reviewer), and sign-off.", False),
         ("", False),
         ("Summary of proposals", True),
         (f"Retags: {counts['RETAG']}  |  New Screening-eligible: {counts['SCREENING+']} (total 40)  |  "
@@ -390,6 +418,10 @@ def build(handoff, out):
     ]
     _sheet(wb, "Decisions for SME", ["ID", "Topic", "Proposal", "Recommendation", "SME decision / comment"],
            [7, 24, 60, 70, 40], decisions, decision_cols={5})
+
+    _sheet(wb, "Arabic labels", ["Item", "English", "Arabic (proposed)", "Bilingual decision", "Amendment"],
+           [30, 60, 60, 14, 40], [[item, en, ar, "", ""] for item, en, ar in LABELS],
+           proposal_cols={3}, decision_cols={4, 5}, rtl_cols={3}, decision_choices=["APPROVE", "AMEND"])
 
     sign = [["SME reviewer (name, role)", ""], ["Bilingual reviewer (name)", ""], ["Date reviewed", ""],
             ["All Questions rows decided (Y/N)", ""], ["Approved for staging import as COOK1.0 (inactive) (Y/N)", ""],

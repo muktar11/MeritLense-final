@@ -1,0 +1,16 @@
+{
+ "spec_version": "COOK1.0-rubrics-pre-review",
+ "bank_version": "COOK1.0",
+ "authority": "Rulebook v1.0 GOV-06, SCR-01 to SCR-08; GOV2.0 generic 5/3/0 note and rule templates (management decisions of 20 and 22 Oct 2026) applied unchanged to the Cooking bank.",
+ "ordinals": "Point numbers are 1-based positions in the question's English Must Include list.",
+ "generic_530": {
+  "applies_to": "Every Cooking question (all use the generic 5/3/0 note).",
+  "full_score": 5,
+  "partial_score": 3,
+  "partial_max_missing": 1,
+  "multi_omission_score": null,
+  "multi_omission_status": "PENDING_APPROVAL",
+  "multi_omission_note": "Two or more missing points on the generic note has no approved rule. Management (20 Oct 2026, decision A) directed that no interim zero be used for customer scoring: the answer is left unscored and the result is held as pending scoring-rule approval, then recalculated once the core/supporting classification is approved."
+ },
+ "questions": {}
+}

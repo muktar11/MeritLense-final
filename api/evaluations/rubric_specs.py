@@ -26,10 +26,12 @@ from functools import lru_cache
 from pathlib import Path
 
 SPEC_DIR = Path(__file__).resolve().parents[1] / "interviews" / "fixtures" / "question_bank"
-SPEC_FILES = ("rubric_specs_gov2_0.json",)
+# One file per pooled bank version. Cooking (COOK1.0) is inert until its
+# bank is activated: specs are looked up by the session's own version.
+SPEC_FILES = ("rubric_specs_gov2_0.json", "rubric_specs_cook1_0.json")
 # Reviewed Core / Supporting classification of the generic-note questions,
 # reusable rule templates, and each question's mapping onto its template.
-CLASSIFICATION_FILES = ("rubric_core_points_gov2_0.json",)
+CLASSIFICATION_FILES = ("rubric_core_points_gov2_0.json", "rubric_core_points_cook1_0.json")
 REVIEW_APPROVED = "APPROVED"
 # Acceptance categories a rule must cover and pass before it scores
 # (management review of 20 Oct 2026). "partial" is not required where the

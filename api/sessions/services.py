@@ -235,6 +235,7 @@ class QuestionGenerationService:
                 candidate_skills=session.candidate.get_skills_list(),
                 previous_codes=previous_codes,
                 avoid_codes=avoid_codes,
+                exclusion_groups=profile.get("exclusion_groups") or (),
             )
 
         try:

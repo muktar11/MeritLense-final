@@ -1,0 +1,1894 @@
+{
+ "bank_version": "COOK1.0",
+ "classification_version": "COOK1.0-core-pre-review",
+ "status": "TEMPLATES_APPROVED",
+ "source": "C1 SME review workbook draft rule columns",
+ "decision": {
+  "count_rule": "Rejected: no 'one Core missing = 3, two = 0' and no automatic 5 because all Core points match.",
+  "core": "A substantive task outcome or safeguard. Core alone creates no automatic zero, critical failure or certificate refusal.",
+  "prerequisite": "A non-compensable prerequisite exists only where separately approved for the question.",
+  "conditional": "Conditional points count only where the condition is established; an inapplicable point is never missing.",
+  "combined": "Source IDs and text are kept; any split needs an approved versioned mapping.",
+  "unchanged": "Unchanged does not mean approved."
+ },
+ "activation": "A generic-note question is scored by its template rule: the template is APPROVED and the question's mapping is valid (Core outcomes, central outcomes or an approved partial mapping, conditional points) and its generated acceptance cases pass. A question where every Core outcome is central needs a partial mapping or a BINARY justification. A question-specific 'rule', where present, needs the question APPROVED. Questions without a complete rule are not selected (decision 3).",
+ "templates": {
+  "TPL-SAFEGUARD": {
+   "version": 2,
+   "status": "APPROVED",
+   "applies_to_competency_codes": [
+    "ER",
+    "RLS",
+    "SAF",
+    "SJ",
+    "SS"
+   ],
+   "central_outcome": "the immediate protective action and the escalation the scenario requires",
+   "basis": "Approved generic score note: '5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative ...'; reviewed Core/Supporting classification; management direction of 20 Oct 2026.",
+   "full": "5: all applicable Core outcomes are demonstrated correctly and safely. Equivalent methods and natural paraphrases are accepted; a missing detail within an outcome does not fail the outcome. Supporting points are never required.",
+   "partial": "3: the answer demonstrates the question's central practical competence safely, with compensable gaps (any number of other Core outcomes missing). The central competence is the question's central outcome(s), or its approved partial-credit mapping.",
+   "zero": "0: the answer does not demonstrate minimum practical competence (central competence not shown, or no applicable Core outcome evidenced), or meets an explicitly defined zero-score condition. An affirmed unsafe action is scored by the question's defined rules and severity: 0 and a critical failure unless the question's note gives it a band of its own.",
+   "conditional": "A conditional Core point ('as required', 'if needed', 'if immediate danger') affects the score only when its condition is established by the question's scenario or the candidate's own words. Silence alone does not establish applicability; an inapplicable point is never missing. Permission or manner limits ('if safe', 'only if trained', 'only as needed') do not make a point conditional.",
+   "combined": "A combined point counts when its components are evidenced in substance; source IDs and text are kept.",
+   "exceptions": "Partial credit is kept wherever safe, meaningful partial competence can be defined (the question's 'partial' mapping). Binary scoring (exception BINARY) only where the assessed action cannot be partially performed, each with a recorded justification. Approved legacy score notes are unchanged.",
+   "approved": {
+    "by": "Management",
+    "date": "2026-10-22",
+    "reference": "Management decisions of 22 Oct 2026 (scoring templates, the 24 questions, selection and conditional requirements, certificates and additional proposals, ECG-TSK-001)"
+   }
+  },
+  "TPL-INTEGRITY": {
+   "version": 2,
+   "status": "APPROVED",
+   "applies_to_competency_codes": [
+    "BEH",
+    "BI",
+    "BR",
+    "ID",
+    "IR",
+    "PRO"
+   ],
+   "central_outcome": "the integrity action itself (refuse, do not conceal or falsify, report truthfully, keep the boundary)",
+   "basis": "Approved generic score note: '5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative ...'; reviewed Core/Supporting classification; management direction of 20 Oct 2026.",
+   "full": "5: all applicable Core outcomes are demonstrated correctly and safely. Equivalent methods and natural paraphrases are accepted; a missing detail within an outcome does not fail the outcome. Supporting points are never required.",
+   "partial": "3: the answer demonstrates the question's central practical competence safely, with compensable gaps (any number of other Core outcomes missing). The central competence is the question's central outcome(s), or its approved partial-credit mapping.",
+   "zero": "0: the answer does not demonstrate minimum practical competence (central competence not shown, or no applicable Core outcome evidenced), or meets an explicitly defined zero-score condition. An affirmed unsafe action is scored by the question's defined rules and severity: 0 and a critical failure unless the question's note gives it a band of its own.",
+   "conditional": "A conditional Core point ('as required', 'if needed', 'if immediate danger') affects the score only when its condition is established by the question's scenario or the candidate's own words. Silence alone does not establish applicability; an inapplicable point is never missing. Permission or manner limits ('if safe', 'only if trained', 'only as needed') do not make a point conditional.",
+   "combined": "A combined point counts when its components are evidenced in substance; source IDs and text are kept.",
+   "exceptions": "Partial credit is kept wherever safe, meaningful partial competence can be defined (the question's 'partial' mapping). Binary scoring (exception BINARY) only where the assessed action cannot be partially performed, each with a recorded justification. Approved legacy score notes are unchanged.",
+   "approved": {
+    "by": "Management",
+    "date": "2026-10-22",
+    "reference": "Management decisions of 22 Oct 2026 (scoring templates, the 24 questions, selection and conditional requirements, certificates and additional proposals, ECG-TSK-001)"
+   }
+  },
+  "TPL-HYGIENE": {
+   "version": 2,
+   "status": "APPROVED",
+   "applies_to_competency_codes": [
+    "HYG"
+   ],
+   "central_outcome": "the contamination-control step the scenario turns on",
+   "basis": "Approved generic score note: '5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative ...'; reviewed Core/Supporting classification; management direction of 20 Oct 2026.",
+   "full": "5: all applicable Core outcomes are demonstrated correctly and safely. Equivalent methods and natural paraphrases are accepted; a missing detail within an outcome does not fail the outcome. Supporting points are never required.",
+   "partial": "3: the answer demonstrates the question's central practical competence safely, with compensable gaps (any number of other Core outcomes missing). The central competence is the question's central outcome(s), or its approved partial-credit mapping.",
+   "zero": "0: the answer does not demonstrate minimum practical competence (central competence not shown, or no applicable Core outcome evidenced), or meets an explicitly defined zero-score condition. An affirmed unsafe action is scored by the question's defined rules and severity: 0 and a critical failure unless the question's note gives it a band of its own.",
+   "conditional": "A conditional Core point ('as required', 'if needed', 'if immediate danger') affects the score only when its condition is established by the question's scenario or the candidate's own words. Silence alone does not establish applicability; an inapplicable point is never missing. Permission or manner limits ('if safe', 'only if trained', 'only as needed') do not make a point conditional.",
+   "combined": "A combined point counts when its components are evidenced in substance; source IDs and text are kept.",
+   "exceptions": "Partial credit is kept wherever safe, meaningful partial competence can be defined (the question's 'partial' mapping). Binary scoring (exception BINARY) only where the assessed action cannot be partially performed, each with a recorded justification. Approved legacy score notes are unchanged.",
+   "approved": {
+    "by": "Management",
+    "date": "2026-10-22",
+    "reference": "Management decisions of 22 Oct 2026 (scoring templates, the 24 questions, selection and conditional requirements, certificates and additional proposals, ECG-TSK-001)"
+   }
+  },
+  "TPL-COMMUNICATION": {
+   "version": 2,
+   "status": "APPROVED",
+   "applies_to_competency_codes": [
+    "AUT",
+    "BAD",
+    "COM",
+    "IGR"
+   ],
+   "central_outcome": "the message content or confirmation the communication must achieve",
+   "basis": "Approved generic score note: '5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative ...'; reviewed Core/Supporting classification; management direction of 20 Oct 2026.",
+   "full": "5: all applicable Core outcomes are demonstrated correctly and safely. Equivalent methods and natural paraphrases are accepted; a missing detail within an outcome does not fail the outcome. Supporting points are never required.",
+   "partial": "3: the answer demonstrates the question's central practical competence safely, with compensable gaps (any number of other Core outcomes missing). The central competence is the question's central outcome(s), or its approved partial-credit mapping.",
+   "zero": "0: the answer does not demonstrate minimum practical competence (central competence not shown, or no applicable Core outcome evidenced), or meets an explicitly defined zero-score condition. An affirmed unsafe action is scored by the question's defined rules and severity: 0 and a critical failure unless the question's note gives it a band of its own.",
+   "conditional": "A conditional Core point ('as required', 'if needed', 'if immediate danger') affects the score only when its condition is established by the question's scenario or the candidate's own words. Silence alone does not establish applicability; an inapplicable point is never missing. Permission or manner limits ('if safe', 'only if trained', 'only as needed') do not make a point conditional.",
+   "combined": "A combined point counts when its components are evidenced in substance; source IDs and text are kept.",
+   "exceptions": "Partial credit is kept wherever safe, meaningful partial competence can be defined (the question's 'partial' mapping). Binary scoring (exception BINARY) only where the assessed action cannot be partially performed, each with a recorded justification. Approved legacy score notes are unchanged.",
+   "approved": {
+    "by": "Management",
+    "date": "2026-10-22",
+    "reference": "Management decisions of 22 Oct 2026 (scoring templates, the 24 questions, selection and conditional requirements, certificates and additional proposals, ECG-TSK-001)"
+   }
+  },
+  "TPL-PROCEDURE": {
+   "version": 2,
+   "status": "APPROVED",
+   "applies_to_competency_codes": [
+    "CES",
+    "GEN",
+    "SHK",
+    "TEK",
+    "TK",
+    "TSK"
+   ],
+   "central_outcome": "the task outcome and any safety-critical step of the procedure",
+   "basis": "Approved generic score note: '5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative ...'; reviewed Core/Supporting classification; management direction of 20 Oct 2026.",
+   "full": "5: all applicable Core outcomes are demonstrated correctly and safely. Equivalent methods and natural paraphrases are accepted; a missing detail within an outcome does not fail the outcome. Supporting points are never required.",
+   "partial": "3: the answer demonstrates the question's central practical competence safely, with compensable gaps (any number of other Core outcomes missing). The central competence is the question's central outcome(s), or its approved partial-credit mapping.",
+   "zero": "0: the answer does not demonstrate minimum practical competence (central competence not shown, or no applicable Core outcome evidenced), or meets an explicitly defined zero-score condition. An affirmed unsafe action is scored by the question's defined rules and severity: 0 and a critical failure unless the question's note gives it a band of its own.",
+   "conditional": "A conditional Core point ('as required', 'if needed', 'if immediate danger') affects the score only when its condition is established by the question's scenario or the candidate's own words. Silence alone does not establish applicability; an inapplicable point is never missing. Permission or manner limits ('if safe', 'only if trained', 'only as needed') do not make a point conditional.",
+   "combined": "A combined point counts when its components are evidenced in substance; source IDs and text are kept.",
+   "exceptions": "Partial credit is kept wherever safe, meaningful partial competence can be defined (the question's 'partial' mapping). Binary scoring (exception BINARY) only where the assessed action cannot be partially performed, each with a recorded justification. Approved legacy score notes are unchanged.",
+   "approved": {
+    "by": "Management",
+    "date": "2026-10-22",
+    "reference": "Management decisions of 22 Oct 2026 (scoring templates, the 24 questions, selection and conditional requirements, certificates and additional proposals, ECG-TSK-001)"
+   }
+  }
+ },
+ "questions": {
+  "COK-SAF-001": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1,
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-SAF-002": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-SAF-003": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-SAF-004": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-SAF-005": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-SAF-006": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-SAF-007": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-SAF-008": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-SAF-009": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-SAF-010": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-SAF-011": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1,
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-SAF-012": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-SAF-013": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-SAF-014": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-SAF-015": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-SAF-016": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-SAF-017": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3
+   }
+  },
+  "COK-SAF-018": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-SAF-019": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-SAF-020": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4,
+    "conditional": [
+     2
+    ]
+   }
+  },
+  "COK-SAF-021": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-SAF-022": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1,
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-SAF-023": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-001": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-TSK-002": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-003": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-004": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3
+   }
+  },
+  "COK-TSK-005": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-TSK-006": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     3
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-007": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-008": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     4
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-009": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3
+   }
+  },
+  "COK-TSK-010": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     4
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-011": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5,
+    "conditional": [
+     2
+    ]
+   }
+  },
+  "COK-TSK-012": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-013": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-TSK-014": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     3
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-015": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-016": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-017": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-018": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-019": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     3
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-TSK-020": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-TSK-021": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-TSK-022": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-TSK-023": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-PROCEDURE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-BEH-001": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-INTEGRITY",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-BEH-002": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-INTEGRITY",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-BEH-003": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-INTEGRITY",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4,
+    "conditional": [
+     4
+    ]
+   }
+  },
+  "COK-BEH-004": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-INTEGRITY",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-BEH-005": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-INTEGRITY",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-BEH-006": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-INTEGRITY",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-BEH-007": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-INTEGRITY",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-BEH-008": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-INTEGRITY",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-BEH-009": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1,
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-BEH-010": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-INTEGRITY",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-BEH-011": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     2,
+     3
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-BEH-012": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-INTEGRITY",
+    "central": [
+     1,
+     4
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-BEH-013": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-INTEGRITY",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3
+   }
+  },
+  "COK-BEH-014": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-INTEGRITY",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-BEH-015": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-SAFEGUARD",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-BEH-016": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-INTEGRITY",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-COM-001": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3
+   }
+  },
+  "COK-COM-002": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3
+   }
+  },
+  "COK-COM-003": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     4
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-COM-004": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3
+   }
+  },
+  "COK-COM-005": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-COM-006": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3,
+    "conditional": [
+     3
+    ]
+   }
+  },
+  "COK-COM-007": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3
+   }
+  },
+  "COK-COM-008": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-COM-009": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3
+   }
+  },
+  "COK-COM-010": {
+   "core": [
+    1,
+    2
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition: 'Asks for confirmation but omits identifying responsible person'",
+    "total_points": 2
+   }
+  },
+  "COK-COM-011": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3
+   }
+  },
+  "COK-COM-012": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3
+   }
+  },
+  "COK-COM-013": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-COM-014": {
+   "core": [
+    1,
+    2
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 2
+   }
+  },
+  "COK-COM-015": {
+   "core": [
+    1,
+    2
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-COMMUNICATION",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition: 'Confirms excluded item but omits cross-contact clarification'",
+    "total_points": 2
+   }
+  },
+  "COK-HYG-001": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-HYG-002": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3
+   }
+  },
+  "COK-HYG-003": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     2,
+     3
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5,
+    "conditional": [
+     4
+    ]
+   }
+  },
+  "COK-HYG-004": {
+   "core": [
+    1,
+    2,
+    3
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 3
+   }
+  },
+  "COK-HYG-005": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-HYG-006": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     4
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-HYG-007": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-HYG-008": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-HYG-009": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-HYG-010": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-HYG-011": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5,
+    "conditional": [
+     2
+    ]
+   }
+  },
+  "COK-HYG-012": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-HYG-013": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     2,
+     3,
+     6
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 6
+   }
+  },
+  "COK-HYG-014": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-HYG-015": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-HYG-016": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     3
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-HYG-017": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-HYG-018": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5,
+    "conditional": [
+     4
+    ]
+   }
+  },
+  "COK-HYG-019": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     1,
+     2,
+     3
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-HYG-020": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     1
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5,
+    "conditional": [
+     3
+    ]
+   }
+  },
+  "COK-HYG-021": {
+   "core": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 5
+   }
+  },
+  "COK-HYG-022": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     1,
+     3,
+     4
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4
+   }
+  },
+  "COK-HYG-023": {
+   "core": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "review_status": "PRE_REVIEW",
+   "mapping": {
+    "template": "TPL-HYGIENE",
+    "central": [
+     2
+    ],
+    "central_source": "partial-credit condition (draft, SME-reviewed)",
+    "total_points": 4,
+    "conditional": [
+     2
+    ]
+   }
+  }
+ }
+}

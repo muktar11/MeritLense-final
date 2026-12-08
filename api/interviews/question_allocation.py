@@ -112,7 +112,7 @@ def _skill_match(candidate_skills, question):
 
 def select_questions(
     *, pool, allocation, critical, tier, role_code, language,
-    candidate_skills=(), previous_codes=(), avoid_codes=(), rng=None,
+    candidate_skills=(), previous_codes=(), avoid_codes=(), exclusion_groups=(), rng=None,
 ):
     """avoid_codes (Multi-Role Suitability, 8 Dec 2026): questions that
     genuinely overlap one already asked for another role in the same
@@ -120,9 +120,17 @@ def select_questions(
     approved question of the same competency is preferred; the allocation,
     Critical coverage and gaps are exactly as without them, and if a
     competency has no alternative the overlapping question is still used.
-    Empty (every Screening and Full session) leaves selection unchanged."""
+    Empty (every Screening and Full session) leaves selection unchanged.
+
+    exclusion_groups (role profile, e.g. Cooking COOK1.0): groups of the
+    role's own near-duplicate questions - at most one question of a group
+    per session. Like avoid_codes it never changes the allocation or
+    coverage: a second question of a group is used only when its competency
+    has no other question left. Empty leaves selection unchanged."""
     rng = rng or random.Random()
     avoid = set(avoid_codes)
+    group_of = {code: index for index, group in enumerate(exclusion_groups or ()) for code in group}
+    used_groups = set()
     gaps = validate_allocation(allocation, tier, critical)
     if gaps:
         raise AllocationGap(gaps)
@@ -150,7 +158,25 @@ def select_questions(
             group,
             key=lambda q: (q.code in avoid, q.code in previous, -_skill_match(candidate_skills, q), rng.random()),
         )
-        chosen = ranked[:need]
+        if group_of:
+            # Same order, except a question whose exclusion group is already
+            # in the session moves behind every question that is not.
+            chosen = []
+            for q in ranked:
+                if len(chosen) == need:
+                    break
+                group_id = group_of.get(q.code)
+                if group_id is None or group_id not in used_groups:
+                    chosen.append(q)
+                    if group_id is not None:
+                        used_groups.add(group_id)
+            for q in ranked:  # no other question left in this competency
+                if len(chosen) == need:
+                    break
+                if q not in chosen:
+                    chosen.append(q)
+        else:
+            chosen = ranked[:need]
         reused.extend(q.code for q in chosen if q.code in previous)
         selected.extend(chosen)
 

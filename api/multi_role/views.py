@@ -238,12 +238,18 @@ class MultiRoleAssessmentViewSet(viewsets.GenericViewSet):
             return Response({"multi_role": False})
         assessment = entry.assessment
         nxt = None if assessment.status == MultiRoleAssessment.STATUS_CANCELLED else services.next_session(session)
-        roles = []
+        # The candidate's interface language (EN, AR or any candidate
+        # language); role names are shown in it, English as the fallback.
+        language = request.query_params.get("language") or ""
+        roles, display_names = [], {}
         for item in assessment.roles.select_related("session").order_by("position"):
             s = item.session
+            name = item.role_name or s.role_name
+            display_names[s.pk] = services.candidate_role_name(item.role_code, name, language)
             roles.append({
                 "position": item.position,
-                "role_name": item.role_name or s.role_name,
+                "role_name": name,
+                "role_name_display": display_names[s.pk],
                 "questions": s.total_questions,
                 "status": "COMPLETED" if s.status == InterviewSessionStatus.COMPLETED
                 else "CURRENT" if s.pk == session.pk
@@ -260,6 +266,7 @@ class MultiRoleAssessmentViewSet(viewsets.GenericViewSet):
                 "session_id": str(nxt.public_id),
                 "token": nxt.access_token,
                 "role_name": nxt.role_name,
+                "role_name_display": display_names.get(nxt.pk, nxt.role_name),
                 "interview_link": interview_link(nxt, request.query_params.get("locale")),
             } if nxt else None,
         })

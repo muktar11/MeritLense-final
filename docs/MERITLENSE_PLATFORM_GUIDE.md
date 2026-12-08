@@ -80,7 +80,12 @@ There is **no staging environment**. Merging to `main` in either repo deploys st
 - **Multi-Role Suitability (live 8 Dec 2026):**
   - one candidate, 2–4 roles from any sector, started from Start Session → **Multi-Role**; AI Assessment only;
   - each role runs its own 7-question Screening (Critical competencies only) and uses 1 Screening credit; one candidate link runs the roles in order;
-  - results side by side per role on the **Multi-Role** page, with no ranking and no certificate.
+  - results side by side per role on the **Multi-Role** page, with no ranking and no certificate;
+  - the candidate's between-role screen is in all 25 candidate languages (live 8 Dec, UI #276).
+- **Critical-competency gaps (live 8 Dec 2026, rule OUT-07, #259):**
+  - an answer in a Critical competency that scores 0 caps the role at Partially Ready and becomes a gap with training;
+  - every gap in a Critical competency is High priority;
+  - applies to all roles and assessment types, for results scored from 8 Dec; earlier results are unchanged.
 - **Language and consent:**
   - English/Arabic switcher on every page;
   - cookie banner (Accept All / Just This Time / Reject), with choices recorded.
@@ -530,12 +535,13 @@ Google Cloud billing must be **enabled** for production. Two Google services sto
   - **Trial-data clear:** `clear_trial_data` removes Multi-Role records before their sessions.
   - **Design note:** `docs/multi_role/MULTI_ROLE_DESIGN.md`.
   - [ ] Manager review pack on 4 Jan; any changes requested follow as updates.
-  - [x] Zero-scored Critical answer (decided 8 Dec, rule OUT-07, platform-wide): caps the role at Partially Ready and shows a High gap with training. Same decision: every gap in a Critical competency is High priority. Built on branch `feat/critical-zero-cap`; deploys with its PR.
-  - [x] Candidate between-role screen in all 25 candidate languages, with role names in the candidate's language (UI branch `feat/multirole-candidate-languages`). Afar, Akan, Luganda and Malagasy wording to be checked by native speakers.
+  - [x] Zero-scored Critical answer (decided 8 Dec, rule OUT-07, platform-wide): caps the role at Partially Ready and shows a High gap with training. Same decision: every gap in a Critical competency is High priority. **Deployed 8 Dec 2026** (backend #259, UI #276; production DB backed up first: `~/backups/meritlense_db_pre_out07_cook_20261208_1432.sql.gz`). New results only.
+  - [x] Candidate between-role screen in all 25 candidate languages, with role names in the candidate's language **Deployed 8 Dec 2026** (UI #276; backend #259 returns the role names). Afar, Akan, Luganda and Malagasy wording to be checked by native speakers.
   - [ ] Clear the live-test data (candidate passport `TEST-MR-20261208`, assessment 5cace33a-8317-4ee7-87b6-8b8693f0ef75) with the other test data.
 - [ ] **Cooking (Household) / الطبخ المنزلي (`domestic_worker_cooking`): the bank stays inactive.**
   - **SME review workbook:** `docs/cooking/MeritLense_Cooking_SME_Review_C2.xlsx` (send this one; C1 plus the central-point proposals for COM-010/015 and an Arabic labels sheet), built by `scripts/question_bank/cooking/build_sme_review_workbook.py`.
   - **Package (8 Dec):** COOK1.0 pre-review build in `api/interviews/fixtures/question_bank/` (all 100 questions rule-complete); process in `docs/cooking/COOK1.0_BUILD_AND_REVIEW.md`. Activation is refused until the sign-off is recorded.
+  - **Code deployed 8 Dec 2026 (#259), bank NOT loaded:** the package, rule files, import/activation guard and exclusion-group selection are on production, but `import_question_bank_draft` has not been run there, so Cooking is in no database and is offered nowhere.
   - **Contents:** prompt endings, 3 retags, 33 more Screening-eligible questions (40 in total), Arabic point fixes and neutral wording, 9 exclusion groups, draft Core points, and the 5/6/5/3/2 and 2/2/2/1 allocation.
   - [ ] SME and bilingual reviewer names from management, then their decisions and sign-off on C2.
   - [x] Within-role exclusion groups in the selector.

@@ -35,6 +35,7 @@ ROLE_GROUPS = {
     "nursing_assistant": "patient_care",
     "basic_patient_support": "patient_care",
     "domestic_worker": "household",
+    "domestic_worker_cooking": "household",  # Cooking (Household), COOK1.0 - inactive until approved
     "hotel_housekeeper": "hospitality",
     "front_desk_agent": "hospitality",
     "restaurant_staff": "hospitality",
@@ -613,9 +614,55 @@ ROLE_TRAINING_AREAS = {
             "مشكلات العمل)",
         ),
     },
+    # Cooking (Household): the Training Mapping modules of the authoring
+    # handoff (English as authored; Arabic pending the bilingual review).
+    "domestic_worker_cooking": {
+        SAFETY: (
+            "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
+            "التوعية بالسلامة في المطبخ: الغاز والحريق والأجهزة الكهربائية والحروق",
+        ),
+        PRACTICAL_TASKS: (
+            "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
+            "أساسيات الطبخ المنزلي: التحضير وطرق الطهي وتنظيم الوجبات",
+        ),
+        HYGIENE: (
+            "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
+            "نظافة الغذاء: غسل اليدين ومنع التلوث المتبادل والتخزين الآمن",
+        ),
+        BEHAVIORAL: (
+            "Workplace Responsibility: Instructions, Errors & Reporting",
+            "المسؤولية في العمل: اتباع التعليمات والتعامل مع الأخطاء والإبلاغ عنها",
+        ),
+        COMMUNICATION: (
+            "Household Meal Communication: Clarification, Preferences & Updates",
+            "التواصل بشأن وجبات المنزل: الاستيضاح والتفضيلات وإبلاغ المستجدات",
+        ),
+    },
 }
 
 ROLE_TRAINING_FOCUS = {
+    "domestic_worker_cooking": {
+        SAFETY: (
+            "the kitchen safety skills (gas, fire, electrical appliances and burns)",
+            "مهارات السلامة في المطبخ (الغاز والحريق والأجهزة الكهربائية والحروق)",
+        ),
+        PRACTICAL_TASKS: (
+            "the home cooking skills (preparation, cooking methods and meal organization)",
+            "مهارات الطبخ المنزلي (التحضير وطرق الطهي وتنظيم الوجبات)",
+        ),
+        HYGIENE: (
+            "the food hygiene practices (handwashing, cross-contamination and safe storage)",
+            "ممارسات نظافة الغذاء (غسل اليدين ومنع التلوث المتبادل والتخزين الآمن)",
+        ),
+        BEHAVIORAL: (
+            "the workplace responsibility standards (following instructions, handling errors and reporting)",
+            "معايير المسؤولية في العمل (اتباع التعليمات والتعامل مع الأخطاء والإبلاغ عنها)",
+        ),
+        COMMUNICATION: (
+            "the household meal communication skills (clarification, preferences and updates)",
+            "مهارات التواصل بشأن وجبات المنزل (الاستيضاح والتفضيلات وإبلاغ المستجدات)",
+        ),
+    },
     "hotel_housekeeper": {
         COMMUNICATION: (
             "the professional communication skills for hotel housekeeping (understanding supervisor instructions, "
@@ -751,14 +798,22 @@ def priority_display(priority, language="en"):
     return _pick(PRIORITY_DISPLAY.get(priority, (priority, priority)), language)
 
 
-def gap_statement(competency, *, critical=False, language="en"):
+def gap_statement(competency, *, critical=False, zero_scored=False, language="en"):
     """Spec section 3 - standard or critical wording, chosen by the existing
-    assessment output (a recorded critical failure), never by a new rule."""
+    assessment output (a recorded critical failure), never by a new rule.
+    `zero_scored`: OUT-07 (8 Dec 2026) - an answer in a Critical competency
+    scored 0 while the competency itself met its pass mark."""
     if critical:
         return (
             f"{competency}: لم يُستوفَ متطلب أساسي في هذا التقييم."
             if language == "ar"
             else f"{competency}: A critical requirement was not met in this assessment."
+        )
+    if zero_scored:
+        return (
+            f"{competency}: لم تتضمن إحدى إجابات المرشح في هذه الكفاءة الحرجة أيًّا من الإجراءات المتوقعة."
+            if language == "ar"
+            else f"{competency}: One of the candidate's answers in this Critical competency included none of the expected actions."
         )
     return (
         f"{competency}: جاءت نتيجة تقييم المرشح دون المستوى المتوقع لهذه الوظيفة."
@@ -793,7 +848,7 @@ def reassessment_text(competency, language="en"):
 
 def build_plan_item(
     *, dimension, competency, priority, critical, result, risk_score_display, risk_level, evidence, gap_detail,
-    role_code, language="en",
+    role_code, language="en", zero_scored=False,
 ):
     """One confirmed competency gap card (spec section 2 field order).
     Every value comes from the existing assessment output: `result` is the
@@ -806,12 +861,14 @@ def build_plan_item(
         return None
     evidence = [line for line in (evidence or []) if line]
     # Every confirmed gap shows a High / Medium / Low Training Priority.
-    priority = training_priority(critical=critical, risk_level=priority)
+    # OUT-07: a zero-scored answer in a Critical competency is High.
+    priority = training_priority(critical=critical or zero_scored, risk_level=priority)
     return {
         "dimension": dimension,
         "competency": competency,
         "critical": bool(critical),
-        "gap": gap_statement(competency, critical=critical, language=language),
+        "zero_scored_critical": bool(zero_scored and not critical),
+        "gap": gap_statement(competency, critical=critical, zero_scored=zero_scored, language=language),
         "result": result or "",
         "risk_score_display": risk_score_display or "",
         "risk_level": risk_level or "",

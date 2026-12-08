@@ -530,15 +530,16 @@ Google Cloud billing must be **enabled** for production. Two Google services sto
   - **Trial-data clear:** `clear_trial_data` removes Multi-Role records before their sessions.
   - **Design note:** `docs/multi_role/MULTI_ROLE_DESIGN.md`.
   - [ ] Manager review pack on 4 Jan; any changes requested follow as updates.
-  - [ ] Manager decision on a zero-scored Critical question. The recommendation is to always show it as a gap with training and cap the role at Partially Ready. This would apply platform-wide.
-  - [ ] Candidate between-role screen in languages other than English/Arabic, and the next role's name in the candidate's language.
+  - [x] Zero-scored Critical answer (decided 8 Dec, rule OUT-07, platform-wide): caps the role at Partially Ready and shows a High gap with training. Same decision: every gap in a Critical competency is High priority. Built on branch `feat/critical-zero-cap`; deploys with its PR.
+  - [x] Candidate between-role screen in all 25 candidate languages, with role names in the candidate's language (UI branch `feat/multirole-candidate-languages`). Afar, Akan, Luganda and Malagasy wording to be checked by native speakers.
   - [ ] Clear the live-test data (candidate passport `TEST-MR-20261208`, assessment 5cace33a-8317-4ee7-87b6-8b8693f0ef75) with the other test data.
 - [ ] **Cooking (Household) / الطبخ المنزلي (`domestic_worker_cooking`): the bank stays inactive.**
-  - **SME review workbook:** `docs/cooking/MeritLense_Cooking_SME_Review_C1.xlsx`, built by `scripts/question_bank/cooking/build_sme_review_workbook.py`.
+  - **SME review workbook:** `docs/cooking/MeritLense_Cooking_SME_Review_C2.xlsx` (send this one; C1 plus the central-point proposals for COM-010/015 and an Arabic labels sheet), built by `scripts/question_bank/cooking/build_sme_review_workbook.py`.
+  - **Package (8 Dec):** COOK1.0 pre-review build in `api/interviews/fixtures/question_bank/` (all 100 questions rule-complete); process in `docs/cooking/COOK1.0_BUILD_AND_REVIEW.md`. Activation is refused until the sign-off is recorded.
   - **Contents:** prompt endings, 3 retags, 33 more Screening-eligible questions (40 in total), Arabic point fixes and neutral wording, 9 exclusion groups, draft Core points, and the 5/6/5/3/2 and 2/2/2/1 allocation.
-  - [ ] SME and bilingual sign-off.
-  - [ ] Within-role exclusion groups in the selector.
-  - [ ] Staging import as COOK1.0 (inactive), then tests. Activate only after all approvals.
+  - [ ] SME and bilingual reviewer names from management, then their decisions and sign-off on C2.
+  - [x] Within-role exclusion groups in the selector.
+  - [ ] Rebuild from the signed workbook, run `api.interviews.tests_cooking_bank`, staging import (inactive). Activate only after all approvals.
 
 ### 10.3 Production data clean-up: **done 23 Oct 2026**
 

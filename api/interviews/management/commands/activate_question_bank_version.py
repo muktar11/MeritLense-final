@@ -43,6 +43,14 @@ def _config_for(role_code, language, tier):
 def activate(bank):
     if bank.status == QuestionBankVersion.STATUS_ACTIVE:
         raise CommandError(f"{bank.version} is already active.")
+    unsigned = [p["role_code"] for p in bank.role_profiles if p.get("requires_sign_off") and not p.get("sign_off")]
+    if unsigned:
+        # e.g. Cooking COOK1.0: a pre-review build, or a review without a
+        # complete Sign-off sheet, never goes live.
+        raise CommandError(
+            f"{bank.version} has no recorded SME and bilingual sign-off for: {', '.join(unsigned)}. "
+            "Rebuild the package from the signed review workbook first."
+        )
     plan, missing = [], []
     for profile in bank.role_profiles:
         for language in LANGUAGES:

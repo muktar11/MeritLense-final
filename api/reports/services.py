@@ -2008,6 +2008,7 @@ class EvaluationReportService:
             role_code=getattr(session, "role_code", "") or "",
             response_evidence_summary=response_evidence_summary,
             session=session,
+            zero_scored_critical=(summary.metadata or {}).get("zero_scored_critical_answers") or [],
         )
         improvement_evidence_limits = cls._build_improvement_evidence_limits(
             competency_breakdown=competency_breakdown,
@@ -2709,12 +2710,13 @@ class EvaluationReportService:
     @classmethod
     def _build_improvement_plan(
         cls, *, readiness_indicator, competency_breakdown, risk_indicators, critical_failures, language="en", role_code="",
-        response_evidence_summary=None, session=None,
+        response_evidence_summary=None, session=None, zero_scored_critical=(),
     ):
         """One card per confirmed competency gap (Improvement Plan spec, 28
         Nov 2026). A confirmed gap is what the existing scoring already
-        records: the competency is BELOW_THRESHOLD, or one of its answers
-        has a critical failure. Risk level, risk score and priority are the
+        records: the competency is BELOW_THRESHOLD, one of its answers has a
+        critical failure, or (OUT-07, 8 Dec 2026) one of its answers in a
+        Critical competency scored 0. Risk level, risk score and priority are the
         existing Risk Indicator values; the evidence is the per-question
         record. Every confirmed gap gets a card unless the role profile marks
         the competency Not Applicable (see _plan_dimensions).
@@ -2725,6 +2727,24 @@ class EvaluationReportService:
         failed_keys = {
             cls._risk_key_for_competency(f.get("competency_code"), f.get("competency_name")) for f in critical_failures
         }
+        zero_keys = {
+            cls._risk_key_for_competency(z.get("competency_code"), z.get("competency_name"))
+            for z in zero_scored_critical or ()
+        }
+        # Manager decision, 8 Dec 2026: every gap in a Critical competency of
+        # the role is High priority (a competency below its pass mark used to
+        # take its risk level, often Medium, while a single zero answer was
+        # High). Roles without a Critical marking keep the risk level.
+        critical_dims = set()
+        if session is not None:
+            from api.evaluations.certificate_services import role_competency_config
+
+            config = role_competency_config(
+                getattr(session, "role_code", ""),
+                getattr(session, "question_set_version", ""),
+                getattr(session, "evaluation_tier", ""),
+            ) or {}
+            critical_dims = {dim for dim, level in config.items() if level == "CRITICAL"}
 
         def breakdown_row(risk_key):
             for row in competency_breakdown:
@@ -2741,10 +2761,11 @@ class EvaluationReportService:
                 continue
             row = breakdown_row(risk_key)
             critical = risk_key in failed_keys
+            zero_scored = risk_key in zero_keys
             below = bool(row) and CompetencyEvaluationResult.STATUS_BELOW_THRESHOLD in {
                 row.get("status"), row.get("assessment_status"),
             }
-            if not (critical or below):
+            if not (critical or below or zero_scored):
                 continue
             risk = risk_indicators.get(risk_key) or {}
             level = risk.get("level") if risk.get("level") in {"High", "Medium", "Low"} else ""
@@ -2760,7 +2781,7 @@ class EvaluationReportService:
             item = training.build_plan_item(
                 dimension=dimension,
                 competency=competency,
-                priority=training.training_priority(critical=critical, risk_level=level),
+                priority=training.training_priority(critical=critical or dimension in critical_dims, risk_level=level),
                 critical=critical,
                 result=(row or {}).get("score_display") or "",
                 risk_score_display=f"{risk['risk_score']}/100" if isinstance(risk.get("risk_score"), int) else "",
@@ -2769,6 +2790,8 @@ class EvaluationReportService:
                 gap_detail=gap_detail,
                 role_code=role_code,
                 language=language,
+                # A below-threshold competency keeps its standard wording.
+                zero_scored=zero_scored and not below,
             )
             if item is not None:
                 items.append(item)

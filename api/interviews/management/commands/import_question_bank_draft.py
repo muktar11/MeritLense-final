@@ -7,8 +7,9 @@ approval and cutover:
   question_set_version - live session generation only reads active rows.
 - ScoringRuleSet / ScoringRule rows: is_active=False - live scoring only
   resolves active rule sets.
-- No InterviewConfiguration changes - live configs keep pointing at the
-  current version.
+- No change to any existing InterviewConfiguration - live configs keep
+  pointing at the current version. A role new to the platform (profile
+  "new_role") gets its configurations created INACTIVE.
 - InterviewRubric rows: is_active=False under the package's own
   rubric_version. Safe only because the interpretation prompt now looks
   rubrics up by the session's rubric_version (api/translation/services.py).
@@ -37,7 +38,7 @@ from api.core.constants import (
     QuestionLifecycleStatus,
 )
 from api.evaluations.models import ScoringRule, ScoringRuleSet
-from api.interviews.models import InterviewRubric, QuestionBankVersion
+from api.interviews.models import InterviewConfiguration, InterviewRubric, QuestionBankVersion
 from api.interviews.management.commands.import_governance_question_bank import (
     VERSION_TAG as LIVE_VERSION_TAG,
     _scoring_shape,
@@ -86,7 +87,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"Loaded {package['version']} as an inactive draft: {counts['templates']} templates, "
             f"{counts['rule_sets']} rule sets, {counts['rules']} rules, {counts['rubrics']} rubrics, "
-            f"{counts['indicators']} indicators. "
+            f"{counts['indicators']} indicators, {counts['configurations']} new inactive configurations. "
             "Live bank untouched."
         ))
 
@@ -114,9 +115,12 @@ class Command(BaseCommand):
         if dupes:
             raise CommandError(f"Duplicate question codes: {dupes[:10]}")
         per_role = Counter(q["role"] for q in questions)
+        # A single-role package (Cooking COOK1.0) may hold fewer than 100
+        # where the SME rejected questions; it states its own count.
+        expected = package.get("questions_per_role", QUESTIONS_PER_ROLE)
         for role in role_map:
-            if per_role.get(role) != QUESTIONS_PER_ROLE:
-                raise CommandError(f"{role}: expected {QUESTIONS_PER_ROLE} questions, found {per_role.get(role)}")
+            if per_role.get(role) != expected:
+                raise CommandError(f"{role}: expected {expected} questions, found {per_role.get(role)}")
 
         required = ("question_en", "question_ar", "must_include_en", "must_include_ar",
                     "negative_indicators", "competency_code", "criticality", "score_note")
@@ -263,8 +267,48 @@ class Command(BaseCommand):
                         rules += 1
         rubrics = self.load_rubrics(package, role_map, version)
         indicators = self.load_indicator_registry(package, version)
+        configurations = self.create_new_role_configurations(package, role_map, version)
         return {"templates": len(templates), "rule_sets": rule_sets, "rules": rules, "rubrics": rubrics,
-                "indicators": indicators}
+                "indicators": indicators, "configurations": configurations}
+
+    @staticmethod
+    def create_new_role_configurations(package, role_map, version):
+        """A role new to the platform (profile "new_role", e.g. Cooking) has
+        no assessment configuration for activation to point at: create its
+        EN/AR Full and Screening configurations INACTIVE, so the role is not
+        offered anywhere until activate_question_bank_version switches it
+        on. A role that already has a configuration is never touched."""
+        created = 0
+        for profile in package["role_profiles"]:
+            if not profile.get("new_role"):
+                continue
+            role_code = role_map[profile["role"]]
+            for language in LANGUAGES:
+                for tier, total in ((InterviewEvaluationTier.FULL, profile.get("full_count", 21)),
+                                    (InterviewEvaluationTier.SCREENING, profile.get("screening_count", 7))):
+                    if InterviewConfiguration.objects.filter(
+                        role_code=role_code, language=language, evaluation_tier=tier,
+                    ).exists():
+                        continue
+                    # Same settings as the 21 live roles' configurations.
+                    InterviewConfiguration.objects.create(
+                        role_name=profile["role"],
+                        role_code=role_code,
+                        language=language,
+                        evaluation_tier=tier,
+                        duration_minutes=30 if tier == InterviewEvaluationTier.SCREENING else 45,
+                        total_questions=total,
+                        allow_retries=True,
+                        max_retries=1,
+                        enable_translation=language == "AR",
+                        enable_task_module=tier == InterviewEvaluationTier.FULL,
+                        enable_integrity_checks=tier == InterviewEvaluationTier.FULL,
+                        rubric_version=version,
+                        question_set_version=version,
+                        is_active=False,
+                    )
+                    created += 1
+        return created
 
     @staticmethod
     def load_indicator_registry(package, version):

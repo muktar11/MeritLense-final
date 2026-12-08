@@ -15,6 +15,7 @@ from .certificate_services import (
     evaluate_role_competency_readiness,
     minimum_required_dimensions_for_role,
     required_dimensions_for_role,
+    zero_scored_critical_answers,
 )
 from . import rubric_specs
 from .readiness_record_services import EvaluationReadinessRecordService
@@ -677,6 +678,11 @@ class Week6ScoringService:
                     # Answers whose band awaits an approved scoring rule
                     # (decision A, 20 Oct 2026); recalculated on approval.
                     "rubric_pending_question_codes": list(rubric_pending),
+                    # OUT-07 (8 Dec 2026): zero-scored answers in a Critical
+                    # competency - cap readiness and become plan gaps.
+                    "zero_scored_critical_answers": zero_scored_critical_answers(
+                        evaluation.session, response_results,
+                    ),
                 },
                 "generated_at": timezone.now(),
             },
@@ -772,6 +778,9 @@ class Week6ScoringService:
                     override_triggered = True
                     evaluation.readiness_override_reason = readiness_reason
                     record_metadata["role_competency_status"] = status
+                    zero_critical = (summary.metadata or {}).get("zero_scored_critical_answers") or []
+                    if zero_critical:
+                        record_metadata["zero_scored_critical_answers"] = zero_critical
             else:
                 covered_dimensions = assessed_dimensions(summary)
                 role_required_dimensions = required_dimensions_for_role(role_code)

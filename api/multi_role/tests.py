@@ -1,4 +1,4 @@
-"""Multi-Role Suitability Assessment (Option D, approved 8 Dec 2026).
+﻿"""Multi-Role Suitability Assessment (Option D, approved 8 Dec 2026).
 
 Runs on the real GOV2.0-RC1 bank (imported and activated as on production)
 through the production session, entitlement and scoring code; the LLM is the
@@ -259,16 +259,19 @@ class CreationTests(_BankMixin, TestCase):
 
 
 class ResultTests(_BankMixin, TestCase):
-    def _answer(self, session, *, skip_competencies=(), mode="complete"):
+    def _answer(self, session, *, skip_competencies=(), mode="complete", blank_question_ids=()):
         """Answers the session's questions (except those of skipped
-        competencies) and scores it, as the interview flow would."""
+        competencies) and scores it, as the interview flow would. Questions
+        in `blank_question_ids` get an answer with none of the expected
+        points (scores 0, no critical failure)."""
         evaluation = session.linked_evaluation
-        with mock.patch.object(ResponseInterpretationService, "get_provider", return_value=Extractor(mode)):
-            for q in session.questions.select_related("question_template"):
-                if q.question_template.skill_id in skip_competencies:
-                    continue
-                r = CandidateResponse.objects.create(session=session, question=q, transcript="(answer)",
-                                                     original_transcript="(answer)", transcript_language="en")
+        for q in session.questions.select_related("question_template"):
+            if q.question_template.skill_id in skip_competencies:
+                continue
+            r = CandidateResponse.objects.create(session=session, question=q, transcript="(answer)",
+                                                 original_transcript="(answer)", transcript_language="en")
+            extractor = Extractor("none" if q.pk in blank_question_ids else mode)
+            with mock.patch.object(ResponseInterpretationService, "get_provider", return_value=extractor):
                 AIProcessingOrchestrationService.interpret_response(response=r)
                 r.refresh_from_db()
                 AIProcessingOrchestrationService.prepare_evaluation_input(response=r)
@@ -278,6 +281,71 @@ class ResultTests(_BankMixin, TestCase):
         evaluation.status = "COMPLETED"
         evaluation.save(update_fields=["status"])
         Week6ScoringService.run_for_evaluation(evaluation=evaluation)
+
+    def test_zero_scored_critical_answer_caps_ready_and_becomes_a_gap(self):
+        """OUT-07 (manager decision 8 Dec 2026): one Driver Practical Task
+        answer with none of the expected actions. The competency still meets
+        its pass mark (2 of 3 answers), but the role is Partially Ready, not
+        Ready, and the plan lists the gap with its training. The other role,
+        answered fully, stays Ready."""
+        from api.evaluations.models import SessionEvaluationSummary
+        from api.reports.services import EvaluationReportService
+
+        assessment = self._create(["driver", "security_guard"])
+        s1, s2 = [e.session for e in assessment.roles.select_related("session").order_by("position")]
+        blank = s1.questions.filter(question_template__skill_id="task_execution").order_by("question_order").first()
+        self._answer(s1, blank_question_ids={blank.pk})
+        self._answer(s2)
+        from api.sessions.identity_services import InterviewSessionPrecheckService
+
+        for session in (s1, s2):
+            InterviewSessionPrecheckService.record_candidate_consent(
+                session, ip_address="127.0.0.1", user_agent="test", actor=None, display_language="EN",
+            )
+            EvaluationReportService.generate_for_evaluation(evaluation=session.linked_evaluation, actor=self.owner)
+
+        driver_summary = SessionEvaluationSummary.objects.get(evaluation=s1.linked_evaluation)
+        zero = driver_summary.metadata["zero_scored_critical_answers"]
+        self.assertEqual([z["question_id"] for z in zero], [str(blank.public_id)])
+        self.assertEqual(driver_summary.critical_failures, [])
+
+        summary = services.assessment_summary(assessment, viewer=self.owner)
+        driver, guard = summary["roles"]
+        task = next(c for c in driver["competencies"] if c["competency_code"] == "task_execution")
+        self.assertNotEqual(task["assessment_status"], "BELOW_THRESHOLD")
+        self.assertEqual(driver["readiness_status"], "PARTIALLY_READY")
+        s1.linked_evaluation.refresh_from_db()
+        self.assertIn("Critical question scored 0", s1.linked_evaluation.readiness_override_reason)
+        self.assertEqual(len(driver["gaps"]), 1)
+        self.assertEqual(driver["gaps"][0]["priority"], "High")
+        self.assertTrue(driver["gaps"][0]["training_area"])
+        self.assertTrue(driver["gaps"][0]["zero_scored_critical"])
+        self.assertIn("included none of the expected actions", driver["gaps"][0]["gap"])
+        self.assertEqual(guard["readiness_status"], "READY")
+        self.assertEqual(guard["gaps"], [])
+
+    def test_gap_in_a_critical_competency_below_its_pass_mark_is_high_priority(self):
+        """Manager decision, 8 Dec 2026: every gap in a Critical competency is
+        High priority, not only one with a zero-scored answer. Two blank
+        Driver Practical Task answers put the competency below its pass mark."""
+        from api.reports.services import EvaluationReportService
+        from api.sessions.identity_services import InterviewSessionPrecheckService
+
+        assessment = self._create(["driver", "security_guard"])
+        s1 = assessment.roles.get(position=1).session
+        blanks = list(s1.questions.filter(question_template__skill_id="task_execution")
+                      .order_by("question_order").values_list("pk", flat=True)[:2])
+        self._answer(s1, blank_question_ids=set(blanks))
+        InterviewSessionPrecheckService.record_candidate_consent(
+            s1, ip_address="127.0.0.1", user_agent="test", actor=None, display_language="EN",
+        )
+        EvaluationReportService.generate_for_evaluation(evaluation=s1.linked_evaluation, actor=self.owner)
+
+        driver = services.assessment_summary(assessment, viewer=self.owner)["roles"][0]
+        task = next(c for c in driver["competencies"] if c["competency_code"] == "task_execution")
+        self.assertEqual(task["assessment_status"], "BELOW_THRESHOLD")
+        self.assertEqual([g["priority"] for g in driver["gaps"]], ["High"])
+        self.assertFalse(driver["gaps"][0]["zero_scored_critical"])  # the standard below-level wording
 
     def test_side_by_side_states_and_no_certificate_or_ranking(self):
         assessment = self._create(["nursing_assistant", "driver", "domestic_worker"])
@@ -367,6 +435,33 @@ class ApiTests(_BankMixin, TestCase):
 
         denied = anon.get(f"/api/v1/multi-role/assessments/candidate-progress/?session_id={s1.public_id}&token=wrong")
         self.assertEqual(denied.status_code, 403)
+
+    def test_candidate_progress_role_names_in_candidate_language(self):
+        from django.core.cache import cache
+
+        from api.evaluations.certificate_services import ROLE_NAME_AR
+        from api.interviews.question_language import TranslationUnavailable
+
+        cache.clear()
+        assessment = self._create(["nursing_assistant", "driver"])
+        s1 = assessment.roles.get(position=1).session
+        anon = APIClient()
+        url = f"/api/v1/multi-role/assessments/candidate-progress/?session_id={s1.public_id}&token={s1.access_token}"
+
+        ar = anon.get(url + "&language=ar").data
+        self.assertEqual(ar["next"]["role_name"], "Driver")
+        self.assertEqual(ar["next"]["role_name_display"], ROLE_NAME_AR["driver"])
+
+        with mock.patch("api.interviews.question_language.display_translate", return_value=("ሹፌር", "STUB")) as tr:
+            am = anon.get(url + "&language=am").data
+        self.assertEqual(am["next"]["role_name_display"], "ሹፌር")
+        self.assertEqual(tr.call_args.args[1:], ("EN", "AM"))
+
+        cache.clear()
+        with mock.patch("api.interviews.question_language.display_translate", side_effect=TranslationUnavailable("down")):
+            so = anon.get(url + "&language=so").data
+        self.assertEqual(so["next"]["role_name_display"], "Driver")
+        self.assertEqual(anon.get(url).data["next"]["role_name_display"], "Driver")
 
     def test_evaluations_list_marks_multi_role_roles(self):
         assessment = self._create(["nursing_assistant", "driver"])

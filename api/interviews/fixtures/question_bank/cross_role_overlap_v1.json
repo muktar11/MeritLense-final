@@ -1,0 +1,5097 @@
+{
+ "register_version": "MR-OVERLAP-1.0",
+ "applies_to": "Multi-Role Suitability Assessment only (Screening draws of different roles in one assessment)",
+ "bank_versions": [
+  "GOV2.0-RC1",
+  "COOK1.0 (draft)"
+ ],
+ "generated": "2026-12-08",
+ "rule": "Genuine overlap = both questions put essentially the same situation to the candidate and expect essentially the same core actions, so one answer would fully serve both. Same topic with a different task, setting or expected actions is not an overlap.",
+ "effect": "Soft exclusion: when a later role's draw would include a question paired with one already drawn for an earlier role, the selector prefers another approved question of the same role and competency. Allocation and Critical coverage never change; if no alternative exists the question is kept and the case is logged.",
+ "method": "TF-IDF cosine on question (x2) + Must Include text between different roles; reviewed by hand: >= 0.3 for all pairs, >= 0.2 for pairs involving Cooking.",
+ "counts": {
+  "accepted": 380,
+  "reviewed_not_overlap": 184
+ },
+ "pairs": [
+  {
+   "a": "BPS-SAF-009",
+   "b": "EMS-SAF-011",
+   "similarity": 0.899,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "BPS-HYG-010",
+   "b": "EMS-HYG-012",
+   "similarity": 0.842,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "EMS-TSK-001",
+   "b": "NA-TSK-002",
+   "similarity": 0.808,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CCG-HYG-008",
+   "b": "SNC-HYG-007",
+   "similarity": 0.782,
+   "roles": [
+    "child_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "BPS-SAF-009",
+   "b": "RS-SAF-004",
+   "similarity": 0.776,
+   "roles": [
+    "basic_patient_support",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "BPS-COM-007",
+   "b": "EMS-COM-008",
+   "similarity": 0.775,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "EMS-COM-008",
+   "b": "NA-COM-007",
+   "similarity": 0.771,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-TSK-013",
+   "b": "EMS-TSK-012",
+   "similarity": 0.769,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "HCA-COM-009",
+   "b": "NA-COM-008",
+   "similarity": 0.766,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "EMS-COM-006",
+   "b": "NA-COM-005",
+   "similarity": 0.744,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-HYG-006",
+   "b": "HH-HYG-009",
+   "similarity": 0.743,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "BPS-SAF-006",
+   "b": "EMS-SAF-007",
+   "similarity": 0.74,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "BPS-TSK-008",
+   "b": "HCA-TSK-013",
+   "similarity": 0.735,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CCG-BEH-003",
+   "b": "ECG-BEH-003",
+   "similarity": 0.732,
+   "roles": [
+    "child_caregiver",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "BPS-TSK-012",
+   "b": "EMS-TSK-013",
+   "similarity": 0.731,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "EMS-HYG-009",
+   "b": "NA-HYG-012",
+   "similarity": 0.727,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CCG-SAF-011",
+   "b": "SNC-SAF-001",
+   "similarity": 0.716,
+   "roles": [
+    "child_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "EMS-SAF-011",
+   "b": "RS-SAF-004",
+   "similarity": 0.708,
+   "roles": [
+    "elderly_medical_support",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "IC-SAF-007",
+   "b": "ST-SAF-001",
+   "similarity": 0.699,
+   "roles": [
+    "industrial_cleaner",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "BPS-COM-007",
+   "b": "NA-COM-007",
+   "similarity": 0.694,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "ECG-SAF-006",
+   "b": "SNC-SAF-003",
+   "similarity": 0.686,
+   "roles": [
+    "elderly_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "BPS-COM-001",
+   "b": "NA-COM-001",
+   "similarity": 0.684,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-HYG-001",
+   "b": "NA-HYG-006",
+   "similarity": 0.661,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "FW-HYG-012",
+   "b": "LS-HYG-012",
+   "similarity": 0.658,
+   "roles": [
+    "farm_worker",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "FW-TSK-014",
+   "b": "GL-TSK-008",
+   "similarity": 0.656,
+   "roles": [
+    "farm_worker",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "BPS-BEH-004",
+   "b": "EMS-BEH-004",
+   "similarity": 0.654,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "CC-SAF-009",
+   "b": "HH-SAF-008",
+   "similarity": 0.648,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-TSK-003",
+   "b": "IC-TSK-016",
+   "similarity": 0.64,
+   "roles": [
+    "commercial_cleaner",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "BPS-SAF-006",
+   "b": "HCA-SAF-011",
+   "similarity": 0.639,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "BPS-TSK-010",
+   "b": "NA-TSK-013",
+   "similarity": 0.637,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-CES-002",
+   "b": "HH-SHK-005",
+   "similarity": 0.625,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "BPS-SAF-005",
+   "b": "EMS-SAF-006",
+   "similarity": 0.622,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "EMS-SAF-007",
+   "b": "HCA-SAF-011",
+   "similarity": 0.62,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "ECG-COM-001",
+   "b": "NA-COM-007",
+   "similarity": 0.617,
+   "roles": [
+    "elderly_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-SAF-007",
+   "b": "EMS-SAF-008",
+   "similarity": 0.617,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "EMS-HYG-007",
+   "b": "NA-HYG-008",
+   "similarity": 0.609,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "ES-COM-001",
+   "b": "FDA-COM-008",
+   "similarity": 0.606,
+   "roles": [
+    "event_security",
+    "front_desk_agent"
+   ]
+  },
+  {
+   "a": "BPS-HYG-007",
+   "b": "EMS-HYG-010",
+   "similarity": 0.598,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "ECG-TSK-004",
+   "b": "NA-TSK-006",
+   "similarity": 0.594,
+   "roles": [
+    "elderly_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-COM-007",
+   "b": "ECG-COM-001",
+   "similarity": 0.593,
+   "roles": [
+    "basic_patient_support",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "COK-HYG-001",
+   "b": "RS-SHK-002",
+   "similarity": 0.585,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "NA-TSK-006",
+   "b": "SNC-TSK-006",
+   "similarity": 0.58,
+   "roles": [
+    "nursing_assistant",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "BPS-SAF-010",
+   "b": "EMS-SAF-001",
+   "similarity": 0.58,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "HCA-SAF-008",
+   "b": "NA-SAF-013",
+   "similarity": 0.575,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-HYG-003",
+   "b": "HH-HYG-010",
+   "similarity": 0.574,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-SAF-013",
+   "b": "ES-SAF-002",
+   "similarity": 0.573,
+   "roles": [
+    "commercial_cleaner",
+    "event_security"
+   ]
+  },
+  {
+   "a": "BPS-TSK-007",
+   "b": "NA-TSK-008",
+   "similarity": 0.569,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "EMS-SAF-010",
+   "b": "NA-SAF-013",
+   "similarity": 0.567,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "ECG-HYG-005",
+   "b": "HCA-HYG-009",
+   "similarity": 0.567,
+   "roles": [
+    "elderly_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "ECG-COM-001",
+   "b": "EMS-COM-008",
+   "similarity": 0.567,
+   "roles": [
+    "elderly_caregiver",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "CC-SAF-011",
+   "b": "IC-SAF-011",
+   "similarity": 0.565,
+   "roles": [
+    "commercial_cleaner",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "BPS-COM-001",
+   "b": "HCA-COM-001",
+   "similarity": 0.564,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "BPS-COM-011",
+   "b": "HCA-COM-010",
+   "similarity": 0.555,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "EMS-SAF-007",
+   "b": "NA-SAF-009",
+   "similarity": 0.552,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "HCA-SAF-012",
+   "b": "SNC-SAF-007",
+   "similarity": 0.552,
+   "roles": [
+    "home_care_assistant",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "BPS-SAF-008",
+   "b": "NA-SAF-008",
+   "similarity": 0.551,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-TSK-012",
+   "b": "HH-TSK-011",
+   "similarity": 0.551,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "FDA-COM-001",
+   "b": "RS-COM-009",
+   "similarity": 0.55,
+   "roles": [
+    "front_desk_agent",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "BPS-TSK-011",
+   "b": "EMS-TSK-010",
+   "similarity": 0.548,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "CCG-HYG-009",
+   "b": "ECG-HYG-006",
+   "similarity": 0.545,
+   "roles": [
+    "child_caregiver",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "BPS-TSK-012",
+   "b": "ECG-TSK-007",
+   "similarity": 0.543,
+   "roles": [
+    "basic_patient_support",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "ECG-TSK-001",
+   "b": "EMS-TSK-002",
+   "similarity": 0.542,
+   "roles": [
+    "elderly_caregiver",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "CCG-HYG-005",
+   "b": "NA-HYG-009",
+   "similarity": 0.541,
+   "roles": [
+    "child_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "GL-TSK-008",
+   "b": "LS-TSK-015",
+   "similarity": 0.54,
+   "roles": [
+    "general_labor",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "ECG-TSK-004",
+   "b": "SNC-TSK-006",
+   "similarity": 0.539,
+   "roles": [
+    "elderly_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "HCA-HYG-008",
+   "b": "HK-HYG-010",
+   "similarity": 0.536,
+   "roles": [
+    "home_care_assistant",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "ECG-TSK-008",
+   "b": "HCA-TSK-011",
+   "similarity": 0.536,
+   "roles": [
+    "elderly_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "BPS-COM-002",
+   "b": "HCA-COM-002",
+   "similarity": 0.535,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "BPS-TSK-001",
+   "b": "HCA-TSK-001",
+   "similarity": 0.535,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "FW-SAF-006",
+   "b": "GL-SAF-006",
+   "similarity": 0.532,
+   "roles": [
+    "farm_worker",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "BPS-HYG-002",
+   "b": "SNC-HYG-004",
+   "similarity": 0.528,
+   "roles": [
+    "basic_patient_support",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "FDA-SAF-001",
+   "b": "SG-SAF-003",
+   "similarity": 0.528,
+   "roles": [
+    "front_desk_agent",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "ES-COM-004",
+   "b": "FDA-SAF-007",
+   "similarity": 0.528,
+   "roles": [
+    "event_security",
+    "front_desk_agent"
+   ]
+  },
+  {
+   "a": "BPS-TSK-011",
+   "b": "HCA-TSK-012",
+   "similarity": 0.527,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "HCA-BEH-003",
+   "b": "NA-BEH-004",
+   "similarity": 0.524,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CCG-HYG-007",
+   "b": "SNC-HYG-006",
+   "similarity": 0.519,
+   "roles": [
+    "child_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "FDA-COM-002",
+   "b": "RS-COM-005",
+   "similarity": 0.519,
+   "roles": [
+    "front_desk_agent",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "ECG-HYG-003",
+   "b": "HCA-HYG-006",
+   "similarity": 0.518,
+   "roles": [
+    "elderly_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "HCA-SAF-006",
+   "b": "NA-SAF-006",
+   "similarity": 0.517,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "HCA-COM-011",
+   "b": "NA-COM-009",
+   "similarity": 0.516,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CCG-SAF-011",
+   "b": "EMS-SAF-013",
+   "similarity": 0.516,
+   "roles": [
+    "child_caregiver",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "NA-HYG-001",
+   "b": "SNC-HYG-002",
+   "similarity": 0.515,
+   "roles": [
+    "nursing_assistant",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "BPS-TSK-002",
+   "b": "NA-TSK-001",
+   "similarity": 0.515,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-SAF-012",
+   "b": "HH-SAF-011",
+   "similarity": 0.515,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "EMS-SAF-008",
+   "b": "NA-SAF-011",
+   "similarity": 0.511,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-TSK-006",
+   "b": "NA-TSK-009",
+   "similarity": 0.511,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "EMS-SAF-013",
+   "b": "SNC-SAF-001",
+   "similarity": 0.511,
+   "roles": [
+    "elderly_medical_support",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "RS-SHK-005",
+   "b": "SNC-SAF-009",
+   "similarity": 0.511,
+   "roles": [
+    "restaurant_staff",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "ECG-HYG-001",
+   "b": "NA-HYG-006",
+   "similarity": 0.51,
+   "roles": [
+    "elderly_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "LS-TSK-015",
+   "b": "WS-TSK-015",
+   "similarity": 0.51,
+   "roles": [
+    "livestock_support",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "ES-SAF-006",
+   "b": "SG-SAF-004",
+   "similarity": 0.508,
+   "roles": [
+    "event_security",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "EMS-TSK-010",
+   "b": "HCA-TSK-012",
+   "similarity": 0.507,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "BPS-HYG-011",
+   "b": "HCA-HYG-012",
+   "similarity": 0.506,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "BPS-TSK-011",
+   "b": "NA-TSK-011",
+   "similarity": 0.503,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "EMS-COM-009",
+   "b": "NA-COM-008",
+   "similarity": 0.494,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "EMS-HYG-011",
+   "b": "NA-HYG-011",
+   "similarity": 0.493,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "IC-SAF-008",
+   "b": "ST-SAF-007",
+   "similarity": 0.492,
+   "roles": [
+    "industrial_cleaner",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "BPS-SAF-013",
+   "b": "HCA-SAF-013",
+   "similarity": 0.491,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "EMS-HYG-001",
+   "b": "HCA-HYG-001",
+   "similarity": 0.485,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "EMS-COM-002",
+   "b": "NA-COM-002",
+   "similarity": 0.484,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "EMS-HYG-005",
+   "b": "NA-HYG-006",
+   "similarity": 0.483,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "SG-SAF-001",
+   "b": "WS-SAF-005",
+   "similarity": 0.483,
+   "roles": [
+    "security_guard",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "HH-SAF-008",
+   "b": "RS-SAF-003",
+   "similarity": 0.482,
+   "roles": [
+    "hotel_housekeeper",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "GL-SAF-010",
+   "b": "ST-SAF-010",
+   "similarity": 0.48,
+   "roles": [
+    "general_labor",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "EMS-TSK-010",
+   "b": "NA-TSK-011",
+   "similarity": 0.478,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "FDA-COM-002",
+   "b": "SG-COM-005",
+   "similarity": 0.477,
+   "roles": [
+    "front_desk_agent",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "BPS-HYG-006",
+   "b": "HCA-HYG-006",
+   "similarity": 0.476,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "COK-HYG-008",
+   "b": "HK-HYG-008",
+   "similarity": 0.475,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "HCA-TSK-010",
+   "b": "NA-TSK-008",
+   "similarity": 0.475,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "HH-SAF-009",
+   "b": "HK-SAF-008",
+   "similarity": 0.474,
+   "roles": [
+    "hotel_housekeeper",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "FDA-COM-002",
+   "b": "NA-COM-008",
+   "similarity": 0.474,
+   "roles": [
+    "front_desk_agent",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CCG-COM-008",
+   "b": "SNC-COM-009",
+   "similarity": 0.474,
+   "roles": [
+    "child_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "EMS-TSK-002",
+   "b": "NA-TSK-001",
+   "similarity": 0.473,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "EMS-SAF-006",
+   "b": "NA-SAF-006",
+   "similarity": 0.473,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-CES-001",
+   "b": "HH-SHK-003",
+   "similarity": 0.472,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "FW-BEH-005",
+   "b": "LS-BEH-005",
+   "similarity": 0.472,
+   "roles": [
+    "farm_worker",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "HH-TSK-011",
+   "b": "HK-TSK-009",
+   "similarity": 0.471,
+   "roles": [
+    "hotel_housekeeper",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "ECG-HYG-001",
+   "b": "EMS-HYG-005",
+   "similarity": 0.469,
+   "roles": [
+    "elderly_caregiver",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "ES-SAF-002",
+   "b": "SG-SAF-001",
+   "similarity": 0.465,
+   "roles": [
+    "event_security",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "ECG-HYG-001",
+   "b": "HCA-HYG-005",
+   "similarity": 0.46,
+   "roles": [
+    "elderly_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CC-SAF-013",
+   "b": "SG-SAF-001",
+   "similarity": 0.46,
+   "roles": [
+    "commercial_cleaner",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "BPS-TSK-007",
+   "b": "HCA-TSK-010",
+   "similarity": 0.459,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "HCA-TSK-011",
+   "b": "NA-TSK-007",
+   "similarity": 0.457,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-SAF-013",
+   "b": "WS-SAF-005",
+   "similarity": 0.456,
+   "roles": [
+    "commercial_cleaner",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "ST-TSK-005",
+   "b": "WS-IR-006",
+   "similarity": 0.454,
+   "roles": [
+    "skilled_trades",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "CC-SAF-008",
+   "b": "HH-SAF-013",
+   "similarity": 0.453,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "ES-SAF-002",
+   "b": "WS-SAF-005",
+   "similarity": 0.453,
+   "roles": [
+    "event_security",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "FW-HYG-007",
+   "b": "LS-HYG-008",
+   "similarity": 0.449,
+   "roles": [
+    "farm_worker",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "FW-SAF-015",
+   "b": "LS-SAF-015",
+   "similarity": 0.446,
+   "roles": [
+    "farm_worker",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "EMS-HYG-001",
+   "b": "NA-HYG-001",
+   "similarity": 0.445,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "EMS-TSK-006",
+   "b": "NA-TSK-002",
+   "similarity": 0.444,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-COM-002",
+   "b": "HH-IGR-003",
+   "similarity": 0.444,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "BPS-HYG-009",
+   "b": "EMS-HYG-005",
+   "similarity": 0.443,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "ECG-TSK-003",
+   "b": "SNC-HYG-003",
+   "similarity": 0.44,
+   "roles": [
+    "elderly_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "CC-SAF-010",
+   "b": "HH-SAF-012",
+   "similarity": 0.438,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-BEH-008",
+   "b": "GL-BEH-002",
+   "similarity": 0.438,
+   "roles": [
+    "commercial_cleaner",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "BPS-HYG-009",
+   "b": "HH-HYG-014",
+   "similarity": 0.436,
+   "roles": [
+    "basic_patient_support",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "EMS-COM-009",
+   "b": "HCA-COM-009",
+   "similarity": 0.435,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CC-HYG-005",
+   "b": "HK-TSK-002",
+   "similarity": 0.433,
+   "roles": [
+    "commercial_cleaner",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "NA-TSK-001",
+   "b": "SNC-TSK-006",
+   "similarity": 0.432,
+   "roles": [
+    "nursing_assistant",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "CC-SAF-013",
+   "b": "HH-SAF-010",
+   "similarity": 0.43,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "EMS-HYG-005",
+   "b": "HCA-HYG-005",
+   "similarity": 0.429,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CC-COM-003",
+   "b": "IC-COM-003",
+   "similarity": 0.428,
+   "roles": [
+    "commercial_cleaner",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "CC-HYG-011",
+   "b": "HH-HYG-012",
+   "similarity": 0.427,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "GL-TSK-007",
+   "b": "ST-TSK-008",
+   "similarity": 0.427,
+   "roles": [
+    "general_labor",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "FDA-SAF-009",
+   "b": "RS-SHK-005",
+   "similarity": 0.426,
+   "roles": [
+    "front_desk_agent",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "FDA-COM-002",
+   "b": "HK-PRO-002",
+   "similarity": 0.425,
+   "roles": [
+    "front_desk_agent",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "ECG-PRO-004",
+   "b": "HK-PRO-002",
+   "similarity": 0.423,
+   "roles": [
+    "elderly_caregiver",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "EMS-HYG-007",
+   "b": "NA-HYG-002",
+   "similarity": 0.422,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CCG-HYG-007",
+   "b": "NA-HYG-007",
+   "similarity": 0.42,
+   "roles": [
+    "child_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "NA-HYG-008",
+   "b": "SNC-HYG-007",
+   "similarity": 0.42,
+   "roles": [
+    "nursing_assistant",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "ES-ER-001",
+   "b": "FDA-SAF-002",
+   "similarity": 0.42,
+   "roles": [
+    "event_security",
+    "front_desk_agent"
+   ]
+  },
+  {
+   "a": "CC-HYG-011",
+   "b": "NA-HYG-002",
+   "similarity": 0.419,
+   "roles": [
+    "commercial_cleaner",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "FDA-COM-002",
+   "b": "HCA-COM-009",
+   "similarity": 0.419,
+   "roles": [
+    "front_desk_agent",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CCG-SAF-009",
+   "b": "SNC-SAF-004",
+   "similarity": 0.419,
+   "roles": [
+    "child_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "CC-TSK-011",
+   "b": "HH-TSK-012",
+   "similarity": 0.418,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "ECG-SAF-010",
+   "b": "HCA-SAF-006",
+   "similarity": 0.416,
+   "roles": [
+    "elderly_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "SG-SAF-006",
+   "b": "ST-SAF-005",
+   "similarity": 0.413,
+   "roles": [
+    "security_guard",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "ST-BEH-003",
+   "b": "WS-BEH-001",
+   "similarity": 0.412,
+   "roles": [
+    "skilled_trades",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "CCG-HYG-002",
+   "b": "HCA-HYG-006",
+   "similarity": 0.411,
+   "roles": [
+    "child_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "BPS-SAF-005",
+   "b": "ECG-SAF-010",
+   "similarity": 0.411,
+   "roles": [
+    "basic_patient_support",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "ECG-SAF-008",
+   "b": "EMS-SAF-008",
+   "similarity": 0.41,
+   "roles": [
+    "elderly_caregiver",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "HCA-COM-001",
+   "b": "NA-COM-001",
+   "similarity": 0.409,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "HCA-HYG-005",
+   "b": "NA-HYG-006",
+   "similarity": 0.407,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-SAF-005",
+   "b": "HCA-SAF-006",
+   "similarity": 0.406,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "FDA-SAF-003",
+   "b": "SG-SAF-002",
+   "similarity": 0.406,
+   "roles": [
+    "front_desk_agent",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "COK-BEH-003",
+   "b": "RS-SHK-003",
+   "similarity": 0.405,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "EMS-SAF-008",
+   "b": "HCA-SAF-010",
+   "similarity": 0.403,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "FDA-SAF-004",
+   "b": "SG-SAF-006",
+   "similarity": 0.403,
+   "roles": [
+    "front_desk_agent",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "CC-CES-006",
+   "b": "HH-SAF-007",
+   "similarity": 0.401,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-SAF-015",
+   "b": "HK-SAF-009",
+   "similarity": 0.4,
+   "roles": [
+    "commercial_cleaner",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "CC-TSK-011",
+   "b": "HK-TSK-011",
+   "similarity": 0.399,
+   "roles": [
+    "commercial_cleaner",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "HH-HYG-009",
+   "b": "HK-HYG-010",
+   "similarity": 0.398,
+   "roles": [
+    "hotel_housekeeper",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "HCA-HYG-001",
+   "b": "NA-HYG-001",
+   "similarity": 0.398,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-HYG-009",
+   "b": "SNC-HYG-006",
+   "similarity": 0.398,
+   "roles": [
+    "basic_patient_support",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "NA-HYG-002",
+   "b": "SNC-HYG-009",
+   "similarity": 0.397,
+   "roles": [
+    "nursing_assistant",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "BPS-HYG-008",
+   "b": "SNC-HYG-009",
+   "similarity": 0.397,
+   "roles": [
+    "basic_patient_support",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "FDA-SHK-001",
+   "b": "HH-COM-001",
+   "similarity": 0.397,
+   "roles": [
+    "front_desk_agent",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "ES-SAF-008",
+   "b": "FDA-SAF-006",
+   "similarity": 0.397,
+   "roles": [
+    "event_security",
+    "front_desk_agent"
+   ]
+  },
+  {
+   "a": "HH-TSK-012",
+   "b": "HK-TSK-011",
+   "similarity": 0.396,
+   "roles": [
+    "hotel_housekeeper",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "BPS-TSK-001",
+   "b": "NA-TSK-009",
+   "similarity": 0.394,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "HCA-HYG-008",
+   "b": "HH-HYG-007",
+   "similarity": 0.392,
+   "roles": [
+    "home_care_assistant",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CCG-SAF-012",
+   "b": "EMS-SAF-001",
+   "similarity": 0.392,
+   "roles": [
+    "child_caregiver",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "EMS-SAF-006",
+   "b": "HCA-SAF-006",
+   "similarity": 0.391,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CC-HYG-006",
+   "b": "HH-HYG-007",
+   "similarity": 0.391,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "GL-BI-002",
+   "b": "SG-COM-005",
+   "similarity": 0.391,
+   "roles": [
+    "general_labor",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "CC-HYG-011",
+   "b": "SNC-HYG-009",
+   "similarity": 0.39,
+   "roles": [
+    "commercial_cleaner",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "CCG-PRO-004",
+   "b": "SNC-GEN-005",
+   "similarity": 0.389,
+   "roles": [
+    "child_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "NA-SAF-009",
+   "b": "SNC-TSK-006",
+   "similarity": 0.388,
+   "roles": [
+    "nursing_assistant",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "COK-SAF-001",
+   "b": "HK-SAF-005",
+   "similarity": 0.387,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "BPS-HYG-001",
+   "b": "EMS-HYG-005",
+   "similarity": 0.384,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "BPS-COM-006",
+   "b": "ECG-COM-004",
+   "similarity": 0.383,
+   "roles": [
+    "basic_patient_support",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "BPS-COM-009",
+   "b": "GL-COM-001",
+   "similarity": 0.383,
+   "roles": [
+    "basic_patient_support",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "HCA-TSK-001",
+   "b": "NA-TSK-009",
+   "similarity": 0.382,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "EMS-TSK-013",
+   "b": "HCA-TSK-009",
+   "similarity": 0.382,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "RS-COM-005",
+   "b": "SG-COM-005",
+   "similarity": 0.381,
+   "roles": [
+    "restaurant_staff",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "EMS-TSK-011",
+   "b": "NA-HYG-011",
+   "similarity": 0.379,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-COM-002",
+   "b": "NA-COM-002",
+   "similarity": 0.377,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-COM-002",
+   "b": "EMS-COM-002",
+   "similarity": 0.377,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "FDA-SAF-009",
+   "b": "SNC-SAF-009",
+   "similarity": 0.377,
+   "roles": [
+    "front_desk_agent",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "CC-COM-003",
+   "b": "HH-SAF-009",
+   "similarity": 0.376,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "GL-TSK-002",
+   "b": "IC-TSK-001",
+   "similarity": 0.376,
+   "roles": [
+    "general_labor",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "CC-SAF-007",
+   "b": "HH-SAF-009",
+   "similarity": 0.374,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-SAF-009",
+   "b": "RS-SAF-003",
+   "similarity": 0.374,
+   "roles": [
+    "commercial_cleaner",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "ES-SAF-004",
+   "b": "SG-SAF-002",
+   "similarity": 0.373,
+   "roles": [
+    "event_security",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "ECG-HYG-004",
+   "b": "NA-HYG-002",
+   "similarity": 0.372,
+   "roles": [
+    "elderly_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "HCA-SAF-011",
+   "b": "NA-TSK-006",
+   "similarity": 0.372,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "ECG-HYG-004",
+   "b": "EMS-HYG-007",
+   "similarity": 0.369,
+   "roles": [
+    "elderly_caregiver",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "NA-HYG-002",
+   "b": "SNC-HYG-007",
+   "similarity": 0.368,
+   "roles": [
+    "nursing_assistant",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "HCA-BEH-004",
+   "b": "HK-BEH-009",
+   "similarity": 0.367,
+   "roles": [
+    "home_care_assistant",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "EMS-HYG-007",
+   "b": "SNC-HYG-007",
+   "similarity": 0.367,
+   "roles": [
+    "elderly_medical_support",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "BPS-HYG-001",
+   "b": "ECG-HYG-001",
+   "similarity": 0.367,
+   "roles": [
+    "basic_patient_support",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "ECG-HYG-001",
+   "b": "SNC-HYG-002",
+   "similarity": 0.367,
+   "roles": [
+    "elderly_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "CC-SAF-014",
+   "b": "RS-SAF-007",
+   "similarity": 0.367,
+   "roles": [
+    "commercial_cleaner",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "CC-SAF-008",
+   "b": "COK-SAF-011",
+   "similarity": 0.367,
+   "roles": [
+    "commercial_cleaner",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "HH-COM-002",
+   "b": "SG-COM-006",
+   "similarity": 0.366,
+   "roles": [
+    "hotel_housekeeper",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "ECG-PRO-004",
+   "b": "EMS-COM-009",
+   "similarity": 0.365,
+   "roles": [
+    "elderly_caregiver",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "HH-SAF-010",
+   "b": "WS-SAF-005",
+   "similarity": 0.365,
+   "roles": [
+    "hotel_housekeeper",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "DRV-COM-003",
+   "b": "IC-COM-003",
+   "similarity": 0.365,
+   "roles": [
+    "driver",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "HK-PRO-002",
+   "b": "NA-COM-008",
+   "similarity": 0.363,
+   "roles": [
+    "domestic_worker",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "GL-TSK-017",
+   "b": "ST-TSK-014",
+   "similarity": 0.362,
+   "roles": [
+    "general_labor",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "EMS-TSK-002",
+   "b": "SNC-TSK-006",
+   "similarity": 0.361,
+   "roles": [
+    "elderly_medical_support",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "HH-HYG-013",
+   "b": "IC-TSK-016",
+   "similarity": 0.361,
+   "roles": [
+    "hotel_housekeeper",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "COK-SAF-011",
+   "b": "ST-SAF-011",
+   "similarity": 0.361,
+   "roles": [
+    "domestic_worker_cooking",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "HK-SAF-005",
+   "b": "ST-SS-002",
+   "similarity": 0.36,
+   "roles": [
+    "domestic_worker",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "ECG-TSK-005",
+   "b": "HCA-TSK-001",
+   "similarity": 0.36,
+   "roles": [
+    "elderly_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "BPS-TSK-001",
+   "b": "SNC-GEN-004",
+   "similarity": 0.358,
+   "roles": [
+    "basic_patient_support",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "CCG-HYG-008",
+   "b": "NA-HYG-008",
+   "similarity": 0.357,
+   "roles": [
+    "child_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-SAF-007",
+   "b": "HCA-SAF-010",
+   "similarity": 0.357,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "ECG-TSK-003",
+   "b": "SNC-GEN-004",
+   "similarity": 0.357,
+   "roles": [
+    "elderly_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "ECG-PRO-004",
+   "b": "FDA-COM-002",
+   "similarity": 0.357,
+   "roles": [
+    "elderly_caregiver",
+    "front_desk_agent"
+   ]
+  },
+  {
+   "a": "EMS-HYG-012",
+   "b": "LS-HYG-008",
+   "similarity": 0.356,
+   "roles": [
+    "elderly_medical_support",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "GL-SAF-001",
+   "b": "HH-SAF-009",
+   "similarity": 0.356,
+   "roles": [
+    "general_labor",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "HH-SAF-013",
+   "b": "LS-SAF-014",
+   "similarity": 0.355,
+   "roles": [
+    "hotel_housekeeper",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "COK-HYG-008",
+   "b": "HK-HYG-003",
+   "similarity": 0.354,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "HH-HYG-008",
+   "b": "NA-HYG-008",
+   "similarity": 0.353,
+   "roles": [
+    "hotel_housekeeper",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "ECG-TSK-007",
+   "b": "EMS-TSK-013",
+   "similarity": 0.353,
+   "roles": [
+    "elderly_caregiver",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "ECG-TSK-003",
+   "b": "HCA-HYG-001",
+   "similarity": 0.352,
+   "roles": [
+    "elderly_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "ES-SAF-007",
+   "b": "SG-SAF-011",
+   "similarity": 0.352,
+   "roles": [
+    "event_security",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "GL-BI-002",
+   "b": "HK-PRO-002",
+   "similarity": 0.351,
+   "roles": [
+    "general_labor",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "BPS-HYG-008",
+   "b": "NA-HYG-002",
+   "similarity": 0.351,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "EMS-BEH-003",
+   "b": "ST-BEH-003",
+   "similarity": 0.35,
+   "roles": [
+    "elderly_medical_support",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "BPS-HYG-006",
+   "b": "ECG-HYG-003",
+   "similarity": 0.35,
+   "roles": [
+    "basic_patient_support",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "ECG-HYG-004",
+   "b": "NA-HYG-008",
+   "similarity": 0.349,
+   "roles": [
+    "elderly_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-SAF-013",
+   "b": "HH-SAF-016",
+   "similarity": 0.349,
+   "roles": [
+    "basic_patient_support",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "EMS-COM-009",
+   "b": "HK-PRO-002",
+   "similarity": 0.348,
+   "roles": [
+    "elderly_medical_support",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "ECG-TSK-004",
+   "b": "NA-TSK-001",
+   "similarity": 0.348,
+   "roles": [
+    "elderly_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "ECG-TSK-004",
+   "b": "NA-SAF-009",
+   "similarity": 0.348,
+   "roles": [
+    "elderly_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "FW-SAF-001",
+   "b": "ST-SAF-001",
+   "similarity": 0.348,
+   "roles": [
+    "farm_worker",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "ECG-PRO-004",
+   "b": "NA-COM-008",
+   "similarity": 0.347,
+   "roles": [
+    "elderly_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "HH-SAF-010",
+   "b": "SG-SAF-001",
+   "similarity": 0.347,
+   "roles": [
+    "hotel_housekeeper",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "HH-SAF-013",
+   "b": "ST-SAF-011",
+   "similarity": 0.346,
+   "roles": [
+    "hotel_housekeeper",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "BPS-COM-007",
+   "b": "HCA-COM-008",
+   "similarity": 0.345,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "COK-SAF-011",
+   "b": "HH-SAF-013",
+   "similarity": 0.345,
+   "roles": [
+    "domestic_worker_cooking",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "HK-HYG-005",
+   "b": "RS-HYG-008",
+   "similarity": 0.344,
+   "roles": [
+    "domestic_worker",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "BPS-HYG-006",
+   "b": "EMS-HYG-006",
+   "similarity": 0.344,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "HCA-HYG-008",
+   "b": "HK-HYG-007",
+   "similarity": 0.343,
+   "roles": [
+    "home_care_assistant",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "FDA-COM-002",
+   "b": "GL-BI-002",
+   "similarity": 0.343,
+   "roles": [
+    "front_desk_agent",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "HCA-SAF-010",
+   "b": "NA-SAF-011",
+   "similarity": 0.342,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CCG-HYG-002",
+   "b": "ECG-HYG-003",
+   "similarity": 0.34,
+   "roles": [
+    "child_caregiver",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "ES-SAF-003",
+   "b": "FDA-SAF-001",
+   "similarity": 0.34,
+   "roles": [
+    "event_security",
+    "front_desk_agent"
+   ]
+  },
+  {
+   "a": "COK-HYG-007",
+   "b": "HK-TSK-012",
+   "similarity": 0.339,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "ECG-TSK-012",
+   "b": "NA-COM-002",
+   "similarity": 0.339,
+   "roles": [
+    "elderly_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "EMS-HYG-005",
+   "b": "HH-HYG-014",
+   "similarity": 0.339,
+   "roles": [
+    "elderly_medical_support",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "FW-SAF-001",
+   "b": "IC-SAF-007",
+   "similarity": 0.339,
+   "roles": [
+    "farm_worker",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "CCG-HYG-008",
+   "b": "EMS-HYG-007",
+   "similarity": 0.338,
+   "roles": [
+    "child_caregiver",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "HH-SAF-016",
+   "b": "SG-SAF-002",
+   "similarity": 0.338,
+   "roles": [
+    "hotel_housekeeper",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "EMS-BEH-003",
+   "b": "IC-BEH-005",
+   "similarity": 0.337,
+   "roles": [
+    "elderly_medical_support",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "SG-TSK-003",
+   "b": "WS-IR-006",
+   "similarity": 0.337,
+   "roles": [
+    "security_guard",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "EMS-TSK-007",
+   "b": "NA-TSK-002",
+   "similarity": 0.336,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-TSK-006",
+   "b": "HCA-TSK-001",
+   "similarity": 0.336,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "ECG-TSK-009",
+   "b": "SNC-TSK-009",
+   "similarity": 0.335,
+   "roles": [
+    "elderly_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "COK-SAF-001",
+   "b": "ST-SS-002",
+   "similarity": 0.335,
+   "roles": [
+    "domestic_worker_cooking",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "BPS-TSK-013",
+   "b": "ECG-TSK-008",
+   "similarity": 0.334,
+   "roles": [
+    "basic_patient_support",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "ECG-TSK-001",
+   "b": "NA-TSK-001",
+   "similarity": 0.333,
+   "roles": [
+    "elderly_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "NA-HYG-006",
+   "b": "SNC-HYG-002",
+   "similarity": 0.333,
+   "roles": [
+    "nursing_assistant",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "EMS-SAF-007",
+   "b": "NA-TSK-006",
+   "similarity": 0.333,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "FDA-SAF-012",
+   "b": "SG-SAF-009",
+   "similarity": 0.333,
+   "roles": [
+    "front_desk_agent",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "ECG-TSK-008",
+   "b": "NA-TSK-007",
+   "similarity": 0.332,
+   "roles": [
+    "elderly_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-COM-001",
+   "b": "HH-SAF-017",
+   "similarity": 0.332,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "HH-HYG-014",
+   "b": "NA-HYG-007",
+   "similarity": 0.331,
+   "roles": [
+    "hotel_housekeeper",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "ECG-SAF-008",
+   "b": "HCA-SAF-010",
+   "similarity": 0.331,
+   "roles": [
+    "elderly_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "ECG-PRO-004",
+   "b": "HCA-COM-009",
+   "similarity": 0.33,
+   "roles": [
+    "elderly_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "IC-COM-004",
+   "b": "LS-COM-005",
+   "similarity": 0.33,
+   "roles": [
+    "industrial_cleaner",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "CC-HYG-006",
+   "b": "HK-HYG-010",
+   "similarity": 0.329,
+   "roles": [
+    "commercial_cleaner",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "CC-TSK-002",
+   "b": "HH-TSK-002",
+   "similarity": 0.329,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "NA-HYG-007",
+   "b": "SNC-HYG-006",
+   "similarity": 0.328,
+   "roles": [
+    "nursing_assistant",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "HH-HYG-007",
+   "b": "HK-HYG-007",
+   "similarity": 0.327,
+   "roles": [
+    "hotel_housekeeper",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "HCA-COM-009",
+   "b": "RS-COM-005",
+   "similarity": 0.327,
+   "roles": [
+    "home_care_assistant",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "CC-TSK-001",
+   "b": "HK-TSK-001",
+   "similarity": 0.326,
+   "roles": [
+    "commercial_cleaner",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "HCA-SAF-011",
+   "b": "NA-SAF-009",
+   "similarity": 0.326,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CCG-BEH-011",
+   "b": "SNC-BEH-006",
+   "similarity": 0.326,
+   "roles": [
+    "child_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "FW-TSK-001",
+   "b": "GL-TSK-001",
+   "similarity": 0.326,
+   "roles": [
+    "farm_worker",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "HK-PRO-002",
+   "b": "SG-COM-005",
+   "similarity": 0.325,
+   "roles": [
+    "domestic_worker",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "HCA-TSK-012",
+   "b": "NA-TSK-011",
+   "similarity": 0.325,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-CES-006",
+   "b": "HK-SAF-002",
+   "similarity": 0.323,
+   "roles": [
+    "commercial_cleaner",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "BPS-HYG-008",
+   "b": "CC-HYG-011",
+   "similarity": 0.323,
+   "roles": [
+    "basic_patient_support",
+    "commercial_cleaner"
+   ]
+  },
+  {
+   "a": "CC-SAF-007",
+   "b": "GL-SAF-001",
+   "similarity": 0.323,
+   "roles": [
+    "commercial_cleaner",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "HCA-HYG-008",
+   "b": "HK-HYG-002",
+   "similarity": 0.322,
+   "roles": [
+    "home_care_assistant",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "BPS-SAF-005",
+   "b": "NA-SAF-006",
+   "similarity": 0.321,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-HYG-010",
+   "b": "HCA-HYG-008",
+   "similarity": 0.321,
+   "roles": [
+    "commercial_cleaner",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "BPS-SAF-013",
+   "b": "ES-SAF-004",
+   "similarity": 0.321,
+   "roles": [
+    "basic_patient_support",
+    "event_security"
+   ]
+  },
+  {
+   "a": "HH-HYG-009",
+   "b": "HK-HYG-007",
+   "similarity": 0.32,
+   "roles": [
+    "hotel_housekeeper",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "HH-HYG-012",
+   "b": "NA-HYG-002",
+   "similarity": 0.32,
+   "roles": [
+    "hotel_housekeeper",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-TSK-013",
+   "b": "NA-TSK-007",
+   "similarity": 0.32,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-TSK-012",
+   "b": "HCA-TSK-009",
+   "similarity": 0.32,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "ECG-HYG-002",
+   "b": "SNC-HYG-003",
+   "similarity": 0.32,
+   "roles": [
+    "elderly_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "LS-SAF-014",
+   "b": "ST-SAF-011",
+   "similarity": 0.32,
+   "roles": [
+    "livestock_support",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "COK-HYG-008",
+   "b": "HK-HYG-005",
+   "similarity": 0.319,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "HCA-TSK-001",
+   "b": "SNC-GEN-004",
+   "similarity": 0.319,
+   "roles": [
+    "home_care_assistant",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "CCG-COM-006",
+   "b": "SNC-COM-005",
+   "similarity": 0.318,
+   "roles": [
+    "child_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "GL-SAF-007",
+   "b": "WS-RLS-004",
+   "similarity": 0.318,
+   "roles": [
+    "general_labor",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "BPS-SAF-010",
+   "b": "CCG-SAF-012",
+   "similarity": 0.317,
+   "roles": [
+    "basic_patient_support",
+    "child_caregiver"
+   ]
+  },
+  {
+   "a": "ECG-PRO-004",
+   "b": "GL-BI-002",
+   "similarity": 0.317,
+   "roles": [
+    "elderly_caregiver",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "ECG-TSK-003",
+   "b": "SNC-TSK-009",
+   "similarity": 0.316,
+   "roles": [
+    "elderly_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "FW-SAF-009",
+   "b": "GL-SAF-001",
+   "similarity": 0.316,
+   "roles": [
+    "farm_worker",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "CC-CES-006",
+   "b": "RS-SAF-006",
+   "similarity": 0.315,
+   "roles": [
+    "commercial_cleaner",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "GL-COM-001",
+   "b": "LS-COM-005",
+   "similarity": 0.315,
+   "roles": [
+    "general_labor",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "HCA-COM-009",
+   "b": "HK-PRO-002",
+   "similarity": 0.314,
+   "roles": [
+    "home_care_assistant",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "EMS-HYG-007",
+   "b": "HCA-HYG-007",
+   "similarity": 0.314,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "GL-TSK-008",
+   "b": "WS-TSK-015",
+   "similarity": 0.314,
+   "roles": [
+    "general_labor",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "HCA-SAF-013",
+   "b": "HH-SAF-016",
+   "similarity": 0.313,
+   "roles": [
+    "home_care_assistant",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "BPS-COM-011",
+   "b": "CCG-COM-009",
+   "similarity": 0.313,
+   "roles": [
+    "basic_patient_support",
+    "child_caregiver"
+   ]
+  },
+  {
+   "a": "ECG-PRO-004",
+   "b": "SG-COM-005",
+   "similarity": 0.313,
+   "roles": [
+    "elderly_caregiver",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "FDA-SAF-004",
+   "b": "ST-SAF-005",
+   "similarity": 0.313,
+   "roles": [
+    "front_desk_agent",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "FW-TSK-001",
+   "b": "WS-RLS-003",
+   "similarity": 0.313,
+   "roles": [
+    "farm_worker",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "HCA-HYG-007",
+   "b": "NA-HYG-002",
+   "similarity": 0.311,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "EMS-COM-008",
+   "b": "HCA-COM-008",
+   "similarity": 0.311,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "EMS-HYG-008",
+   "b": "NA-HYG-010",
+   "similarity": 0.31,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CCG-TSK-012",
+   "b": "COK-COM-008",
+   "similarity": 0.31,
+   "roles": [
+    "child_caregiver",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "EMS-HYG-012",
+   "b": "FW-HYG-007",
+   "similarity": 0.308,
+   "roles": [
+    "elderly_medical_support",
+    "farm_worker"
+   ]
+  },
+  {
+   "a": "COK-HYG-018",
+   "b": "RS-HYG-010",
+   "similarity": 0.308,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "CC-SAF-008",
+   "b": "LS-SAF-014",
+   "similarity": 0.308,
+   "roles": [
+    "commercial_cleaner",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "CCG-HYG-004",
+   "b": "NA-HYG-002",
+   "similarity": 0.306,
+   "roles": [
+    "child_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-CES-002",
+   "b": "HH-SAF-011",
+   "similarity": 0.306,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-SAF-014",
+   "b": "HH-SAF-014",
+   "similarity": 0.306,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "COK-HYG-011",
+   "b": "HK-TSK-013",
+   "similarity": 0.305,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "EMS-SAF-010",
+   "b": "HCA-SAF-008",
+   "similarity": 0.305,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "BPS-COM-010",
+   "b": "SNC-COM-006",
+   "similarity": 0.305,
+   "roles": [
+    "basic_patient_support",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "FDA-TSK-007",
+   "b": "HH-COM-001",
+   "similarity": 0.305,
+   "roles": [
+    "front_desk_agent",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-010",
+   "b": "IC-HYG-007",
+   "similarity": 0.305,
+   "roles": [
+    "commercial_cleaner",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "IC-BEH-005",
+   "b": "WS-BEH-001",
+   "similarity": 0.305,
+   "roles": [
+    "industrial_cleaner",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "HCA-COM-008",
+   "b": "NA-COM-007",
+   "similarity": 0.304,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "ECG-COM-001",
+   "b": "HCA-COM-008",
+   "similarity": 0.303,
+   "roles": [
+    "elderly_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CC-SAF-008",
+   "b": "ST-SAF-011",
+   "similarity": 0.303,
+   "roles": [
+    "commercial_cleaner",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "GL-BEH-001",
+   "b": "WS-BEH-001",
+   "similarity": 0.303,
+   "roles": [
+    "general_labor",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "COK-COM-001",
+   "b": "LS-COM-005",
+   "similarity": 0.303,
+   "roles": [
+    "domestic_worker_cooking",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "ECG-COM-005",
+   "b": "EMS-SAF-009",
+   "similarity": 0.302,
+   "roles": [
+    "elderly_caregiver",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "CCG-HYG-008",
+   "b": "NA-HYG-002",
+   "similarity": 0.301,
+   "roles": [
+    "child_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CCG-TSK-012",
+   "b": "HCA-TSK-002",
+   "similarity": 0.301,
+   "roles": [
+    "child_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "ECG-TSK-004",
+   "b": "HCA-SAF-011",
+   "similarity": 0.301,
+   "roles": [
+    "elderly_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "ECG-HYG-004",
+   "b": "SNC-HYG-007",
+   "similarity": 0.301,
+   "roles": [
+    "elderly_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "HH-SAF-008",
+   "b": "HK-SAF-010",
+   "similarity": 0.3,
+   "roles": [
+    "hotel_housekeeper",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "BPS-TSK-009",
+   "b": "HCA-TSK-001",
+   "similarity": 0.3,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "IC-TSK-001",
+   "b": "ST-TSK-015",
+   "similarity": 0.3,
+   "roles": [
+    "industrial_cleaner",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "SG-SAF-006",
+   "b": "ST-SS-002",
+   "similarity": 0.3,
+   "roles": [
+    "security_guard",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "COK-COM-004",
+   "b": "GL-COM-001",
+   "similarity": 0.286,
+   "roles": [
+    "domestic_worker_cooking",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "COK-COM-001",
+   "b": "FW-COM-001",
+   "similarity": 0.281,
+   "roles": [
+    "domestic_worker_cooking",
+    "farm_worker"
+   ]
+  },
+  {
+   "a": "COK-HYG-022",
+   "b": "HH-SAF-017",
+   "similarity": 0.279,
+   "roles": [
+    "domestic_worker_cooking",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "COK-SAF-011",
+   "b": "LS-SAF-014",
+   "similarity": 0.265,
+   "roles": [
+    "domestic_worker_cooking",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "COK-SAF-006",
+   "b": "GL-SAF-001",
+   "similarity": 0.263,
+   "roles": [
+    "domestic_worker_cooking",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "COK-HYG-008",
+   "b": "RS-HYG-008",
+   "similarity": 0.262,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "COK-SAF-001",
+   "b": "FDA-SAF-004",
+   "similarity": 0.257,
+   "roles": [
+    "domestic_worker_cooking",
+    "front_desk_agent"
+   ]
+  },
+  {
+   "a": "COK-HYG-022",
+   "b": "RS-SAF-006",
+   "similarity": 0.255,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "COK-SAF-001",
+   "b": "SG-SAF-006",
+   "similarity": 0.254,
+   "roles": [
+    "domestic_worker_cooking",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "COK-SAF-006",
+   "b": "WS-SAF-008",
+   "similarity": 0.252,
+   "roles": [
+    "domestic_worker_cooking",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "COK-COM-010",
+   "b": "FW-COM-005",
+   "similarity": 0.251,
+   "roles": [
+    "domestic_worker_cooking",
+    "farm_worker"
+   ]
+  },
+  {
+   "a": "BPS-COM-009",
+   "b": "COK-COM-004",
+   "similarity": 0.246,
+   "roles": [
+    "basic_patient_support",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "COK-COM-010",
+   "b": "HCA-COM-007",
+   "similarity": 0.245,
+   "roles": [
+    "domestic_worker_cooking",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CC-SAF-007",
+   "b": "COK-SAF-006",
+   "similarity": 0.244,
+   "roles": [
+    "commercial_cleaner",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "COK-HYG-022",
+   "b": "HH-SAF-007",
+   "similarity": 0.242,
+   "roles": [
+    "domestic_worker_cooking",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "COK-COM-001",
+   "b": "IC-COM-004",
+   "similarity": 0.242,
+   "roles": [
+    "domestic_worker_cooking",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "CC-CES-006",
+   "b": "COK-HYG-022",
+   "similarity": 0.239,
+   "roles": [
+    "commercial_cleaner",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "COK-SAF-006",
+   "b": "FW-SAF-009",
+   "similarity": 0.238,
+   "roles": [
+    "domestic_worker_cooking",
+    "farm_worker"
+   ]
+  },
+  {
+   "a": "COK-COM-008",
+   "b": "RS-SHK-001",
+   "similarity": 0.223,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "COK-COM-001",
+   "b": "GL-COM-001",
+   "similarity": 0.212,
+   "roles": [
+    "domestic_worker_cooking",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "COK-BEH-009",
+   "b": "HH-SAF-007",
+   "similarity": 0.202,
+   "roles": [
+    "domestic_worker_cooking",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "COK-SAF-001",
+   "b": "ST-SAF-005",
+   "similarity": 0.202,
+   "roles": [
+    "domestic_worker_cooking",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "COK-COM-004",
+   "b": "IC-COM-004",
+   "similarity": 0.2,
+   "roles": [
+    "domestic_worker_cooking",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "COK-COM-012",
+   "b": "RS-COM-004",
+   "similarity": null,
+   "manual": true,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  }
+ ],
+ "reviewed_not_overlap": [
+  {
+   "a": "ECG-TSK-012",
+   "b": "WS-IR-006",
+   "similarity": 0.451,
+   "roles": [
+    "elderly_caregiver",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "FDA-COM-002",
+   "b": "GL-COM-001",
+   "similarity": 0.438,
+   "roles": [
+    "front_desk_agent",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "HCA-HYG-008",
+   "b": "HH-HYG-014",
+   "similarity": 0.426,
+   "roles": [
+    "home_care_assistant",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "RS-SAF-007",
+   "b": "WS-SAF-006",
+   "similarity": 0.423,
+   "roles": [
+    "restaurant_staff",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "GL-COM-001",
+   "b": "SG-COM-005",
+   "similarity": 0.422,
+   "roles": [
+    "general_labor",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "CC-HYG-008",
+   "b": "HH-HYG-009",
+   "similarity": 0.421,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "ECG-HYG-004",
+   "b": "LS-TSK-013",
+   "similarity": 0.414,
+   "roles": [
+    "elderly_caregiver",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "BPS-COM-011",
+   "b": "EMS-SAF-009",
+   "similarity": 0.408,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "EMS-SAF-009",
+   "b": "HCA-COM-010",
+   "similarity": 0.405,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CC-HYG-003",
+   "b": "HH-HYG-009",
+   "similarity": 0.4,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "COK-HYG-008",
+   "b": "HK-HYG-002",
+   "similarity": 0.397,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-BEH-005",
+   "b": "DRV-IR-004",
+   "similarity": 0.395,
+   "roles": [
+    "domestic_worker_cooking",
+    "driver"
+   ]
+  },
+  {
+   "a": "HH-TSK-012",
+   "b": "HK-SAF-008",
+   "similarity": 0.392,
+   "roles": [
+    "hotel_housekeeper",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "CCG-SAF-012",
+   "b": "SNC-SAF-009",
+   "similarity": 0.392,
+   "roles": [
+    "child_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "CC-HYG-010",
+   "b": "HH-HYG-009",
+   "similarity": 0.39,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CCG-TSK-003",
+   "b": "IC-TSK-003",
+   "similarity": 0.388,
+   "roles": [
+    "child_caregiver",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "HCA-COM-011",
+   "b": "HK-BEH-009",
+   "similarity": 0.386,
+   "roles": [
+    "home_care_assistant",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "EMS-SAF-002",
+   "b": "HCA-SAF-002",
+   "similarity": 0.386,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "GL-COM-001",
+   "b": "HK-PRO-002",
+   "similarity": 0.384,
+   "roles": [
+    "general_labor",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "FW-SAF-001",
+   "b": "HH-SAF-009",
+   "similarity": 0.383,
+   "roles": [
+    "farm_worker",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "ES-SAF-006",
+   "b": "GL-SAF-006",
+   "similarity": 0.381,
+   "roles": [
+    "event_security",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "CC-HYG-005",
+   "b": "HH-HYG-009",
+   "similarity": 0.38,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CCG-SAF-014",
+   "b": "HCA-SAF-012",
+   "similarity": 0.376,
+   "roles": [
+    "child_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CC-HYG-006",
+   "b": "HH-HYG-012",
+   "similarity": 0.376,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "HCA-HYG-012",
+   "b": "SNC-HYG-002",
+   "similarity": 0.374,
+   "roles": [
+    "home_care_assistant",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "BPS-COM-006",
+   "b": "NA-SAF-011",
+   "similarity": 0.373,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "HH-TSK-002",
+   "b": "HK-TSK-002",
+   "similarity": 0.368,
+   "roles": [
+    "hotel_housekeeper",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "BPS-TSK-001",
+   "b": "ECG-TSK-003",
+   "similarity": 0.368,
+   "roles": [
+    "basic_patient_support",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "CC-HYG-002",
+   "b": "HH-HYG-009",
+   "similarity": 0.368,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "BPS-TSK-012",
+   "b": "NA-TSK-001",
+   "similarity": 0.367,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-HYG-007",
+   "b": "HH-HYG-009",
+   "similarity": 0.361,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-011",
+   "b": "HH-HYG-009",
+   "similarity": 0.361,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "EMS-HYG-006",
+   "b": "NA-TSK-010",
+   "similarity": 0.358,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-HYG-010",
+   "b": "HH-HYG-014",
+   "similarity": 0.357,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "BPS-TSK-002",
+   "b": "EMS-TSK-013",
+   "similarity": 0.356,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "CC-TSK-002",
+   "b": "HH-SHK-002",
+   "similarity": 0.354,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "ECG-HYG-004",
+   "b": "HK-TSK-008",
+   "similarity": 0.352,
+   "roles": [
+    "elderly_caregiver",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "CC-TSK-002",
+   "b": "HH-HYG-010",
+   "similarity": 0.352,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "BPS-HYG-009",
+   "b": "HCA-HYG-008",
+   "similarity": 0.347,
+   "roles": [
+    "basic_patient_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CCG-HYG-007",
+   "b": "ECG-HYG-002",
+   "similarity": 0.344,
+   "roles": [
+    "child_caregiver",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "EMS-SAF-001",
+   "b": "NA-SAF-001",
+   "similarity": 0.341,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-COM-001",
+   "b": "NA-SAF-007",
+   "similarity": 0.34,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-TSK-012",
+   "b": "EMS-TSK-002",
+   "similarity": 0.34,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "CC-HYG-005",
+   "b": "HH-HYG-010",
+   "similarity": 0.339,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-008",
+   "b": "HH-HYG-007",
+   "similarity": 0.337,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-007",
+   "b": "IC-HYG-011",
+   "similarity": 0.337,
+   "roles": [
+    "commercial_cleaner",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "EMS-TSK-013",
+   "b": "NA-TSK-001",
+   "similarity": 0.336,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "HCA-HYG-010",
+   "b": "IC-HYG-006",
+   "similarity": 0.336,
+   "roles": [
+    "home_care_assistant",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "BPS-COM-011",
+   "b": "NA-COM-010",
+   "similarity": 0.335,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "BPS-SAF-013",
+   "b": "SG-ER-001",
+   "similarity": 0.334,
+   "roles": [
+    "basic_patient_support",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "CCG-TSK-009",
+   "b": "ECG-TSK-005",
+   "similarity": 0.333,
+   "roles": [
+    "child_caregiver",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "CC-HYG-006",
+   "b": "HH-HYG-014",
+   "similarity": 0.332,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "FW-TSK-010",
+   "b": "GL-TSK-009",
+   "similarity": 0.332,
+   "roles": [
+    "farm_worker",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "BPS-COM-008",
+   "b": "EMS-COM-011",
+   "similarity": 0.331,
+   "roles": [
+    "basic_patient_support",
+    "elderly_medical_support"
+   ]
+  },
+  {
+   "a": "BPS-HYG-006",
+   "b": "LS-TSK-013",
+   "similarity": 0.331,
+   "roles": [
+    "basic_patient_support",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "CC-HYG-010",
+   "b": "HH-HYG-011",
+   "similarity": 0.331,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-009",
+   "b": "HH-HYG-009",
+   "similarity": 0.329,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-SAF-015",
+   "b": "GL-SAF-003",
+   "similarity": 0.329,
+   "roles": [
+    "commercial_cleaner",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "BPS-TSK-010",
+   "b": "NA-TSK-007",
+   "similarity": 0.328,
+   "roles": [
+    "basic_patient_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "ECG-TSK-003",
+   "b": "HCA-TSK-001",
+   "similarity": 0.328,
+   "roles": [
+    "elderly_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "HCA-HYG-008",
+   "b": "HH-SHK-002",
+   "similarity": 0.327,
+   "roles": [
+    "home_care_assistant",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "BPS-TSK-001",
+   "b": "ECG-TSK-005",
+   "similarity": 0.327,
+   "roles": [
+    "basic_patient_support",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "ECG-TSK-011",
+   "b": "SNC-TSK-007",
+   "similarity": 0.327,
+   "roles": [
+    "elderly_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "HCA-HYG-008",
+   "b": "HK-HYG-005",
+   "similarity": 0.326,
+   "roles": [
+    "home_care_assistant",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "HH-TSK-008",
+   "b": "HK-TSK-011",
+   "similarity": 0.326,
+   "roles": [
+    "hotel_housekeeper",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "CC-HYG-007",
+   "b": "HH-HYG-008",
+   "similarity": 0.326,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-003",
+   "b": "HH-HYG-012",
+   "similarity": 0.324,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "HH-SAF-013",
+   "b": "IC-CES-004",
+   "similarity": 0.324,
+   "roles": [
+    "hotel_housekeeper",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "HCA-HYG-007",
+   "b": "NA-HYG-008",
+   "similarity": 0.323,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CCG-SAF-012",
+   "b": "ECG-SAF-008",
+   "similarity": 0.323,
+   "roles": [
+    "child_caregiver",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "HH-SAF-010",
+   "b": "WS-TSK-015",
+   "similarity": 0.323,
+   "roles": [
+    "hotel_housekeeper",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "CC-TSK-002",
+   "b": "HK-TSK-002",
+   "similarity": 0.322,
+   "roles": [
+    "commercial_cleaner",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-BEH-009",
+   "b": "HK-SAF-012",
+   "similarity": 0.322,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "BPS-HYG-012",
+   "b": "COK-HYG-021",
+   "similarity": 0.321,
+   "roles": [
+    "basic_patient_support",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "CC-HYG-007",
+   "b": "HH-HYG-014",
+   "similarity": 0.321,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "HCA-HYG-009",
+   "b": "NA-HYG-010",
+   "similarity": 0.32,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "COK-TSK-020",
+   "b": "RS-COM-010",
+   "similarity": 0.32,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "CC-HYG-011",
+   "b": "HH-HYG-010",
+   "similarity": 0.319,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-003",
+   "b": "HH-HYG-011",
+   "similarity": 0.319,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "EMS-TSK-011",
+   "b": "NA-COM-010",
+   "similarity": 0.318,
+   "roles": [
+    "elderly_medical_support",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "CC-HYG-004",
+   "b": "HH-HYG-007",
+   "similarity": 0.317,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-003",
+   "b": "HH-HYG-007",
+   "similarity": 0.316,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-006",
+   "b": "HH-HYG-011",
+   "similarity": 0.316,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "HCA-HYG-008",
+   "b": "NA-HYG-009",
+   "similarity": 0.315,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "COK-HYG-022",
+   "b": "HK-SAF-012",
+   "similarity": 0.314,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "HCA-COM-010",
+   "b": "NA-COM-010",
+   "similarity": 0.314,
+   "roles": [
+    "home_care_assistant",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "ECG-COM-007",
+   "b": "HCA-SAF-002",
+   "similarity": 0.314,
+   "roles": [
+    "elderly_caregiver",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CC-HYG-010",
+   "b": "HH-HYG-007",
+   "similarity": 0.314,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-008",
+   "b": "HH-HYG-008",
+   "similarity": 0.313,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-004",
+   "b": "HH-HYG-009",
+   "similarity": 0.313,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "HK-TSK-007",
+   "b": "NA-HYG-010",
+   "similarity": 0.312,
+   "roles": [
+    "domestic_worker",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "ECG-TSK-008",
+   "b": "NA-TSK-001",
+   "similarity": 0.311,
+   "roles": [
+    "elderly_caregiver",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "ES-ER-005",
+   "b": "FDA-SAF-002",
+   "similarity": 0.311,
+   "roles": [
+    "event_security",
+    "front_desk_agent"
+   ]
+  },
+  {
+   "a": "DRV-SAF-004",
+   "b": "ECG-SAF-009",
+   "similarity": 0.31,
+   "roles": [
+    "driver",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "CC-HYG-003",
+   "b": "HH-HYG-014",
+   "similarity": 0.309,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-011",
+   "b": "HH-HYG-014",
+   "similarity": 0.308,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "HH-TSK-002",
+   "b": "HK-HYG-010",
+   "similarity": 0.307,
+   "roles": [
+    "hotel_housekeeper",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "BPS-COM-009",
+   "b": "GL-BI-002",
+   "similarity": 0.307,
+   "roles": [
+    "basic_patient_support",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "BPS-COM-011",
+   "b": "ECG-COM-005",
+   "similarity": 0.307,
+   "roles": [
+    "basic_patient_support",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "HH-TSK-002",
+   "b": "HK-HYG-007",
+   "similarity": 0.306,
+   "roles": [
+    "hotel_housekeeper",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "EMS-HYG-006",
+   "b": "HCA-HYG-001",
+   "similarity": 0.306,
+   "roles": [
+    "elderly_medical_support",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CC-HYG-007",
+   "b": "HH-HYG-011",
+   "similarity": 0.306,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-007",
+   "b": "HH-HYG-012",
+   "similarity": 0.306,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "DRV-SAF-001",
+   "b": "ES-SAF-006",
+   "similarity": 0.306,
+   "roles": [
+    "driver",
+    "event_security"
+   ]
+  },
+  {
+   "a": "ST-TSK-017",
+   "b": "WS-IR-006",
+   "similarity": 0.305,
+   "roles": [
+    "skilled_trades",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "EMS-SAF-001",
+   "b": "SNC-SAF-009",
+   "similarity": 0.303,
+   "roles": [
+    "elderly_medical_support",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "CC-HYG-005",
+   "b": "HH-HYG-007",
+   "similarity": 0.303,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "CC-HYG-008",
+   "b": "HH-HYG-010",
+   "similarity": 0.302,
+   "roles": [
+    "commercial_cleaner",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "ES-ER-001",
+   "b": "SG-ER-001",
+   "similarity": 0.302,
+   "roles": [
+    "event_security",
+    "security_guard"
+   ]
+  },
+  {
+   "a": "FW-TSK-001",
+   "b": "WS-RLS-001",
+   "similarity": 0.302,
+   "roles": [
+    "farm_worker",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "ECG-TSK-008",
+   "b": "SNC-TSK-006",
+   "similarity": 0.301,
+   "roles": [
+    "elderly_caregiver",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "BPS-HYG-010",
+   "b": "HK-HYG-003",
+   "similarity": 0.3,
+   "roles": [
+    "basic_patient_support",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-HYG-020",
+   "b": "HK-TSK-002",
+   "similarity": 0.291,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-COM-004",
+   "b": "RS-COM-005",
+   "similarity": 0.29,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "COK-SAF-003",
+   "b": "IC-SAF-010",
+   "similarity": 0.288,
+   "roles": [
+    "domestic_worker_cooking",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "COK-HYG-019",
+   "b": "HK-TSK-012",
+   "similarity": 0.286,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-HYG-021",
+   "b": "HK-HYG-005",
+   "similarity": 0.278,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "BPS-COM-012",
+   "b": "COK-COM-006",
+   "similarity": 0.277,
+   "roles": [
+    "basic_patient_support",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "COK-HYG-015",
+   "b": "FW-TSK-015",
+   "similarity": 0.273,
+   "roles": [
+    "domestic_worker_cooking",
+    "farm_worker"
+   ]
+  },
+  {
+   "a": "CCG-TSK-007",
+   "b": "COK-HYG-001",
+   "similarity": 0.27,
+   "roles": [
+    "child_caregiver",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "CCG-HYG-002",
+   "b": "COK-TSK-003",
+   "similarity": 0.267,
+   "roles": [
+    "child_caregiver",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "COK-HYG-022",
+   "b": "HCA-HYG-008",
+   "similarity": 0.265,
+   "roles": [
+    "domestic_worker_cooking",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "COK-COM-004",
+   "b": "FDA-COM-002",
+   "similarity": 0.259,
+   "roles": [
+    "domestic_worker_cooking",
+    "front_desk_agent"
+   ]
+  },
+  {
+   "a": "COK-HYG-020",
+   "b": "HK-HYG-006",
+   "similarity": 0.258,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-HYG-022",
+   "b": "HK-TSK-001",
+   "similarity": 0.256,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-TSK-022",
+   "b": "HK-TSK-012",
+   "similarity": 0.256,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-TSK-017",
+   "b": "FW-TSK-011",
+   "similarity": 0.256,
+   "roles": [
+    "domestic_worker_cooking",
+    "farm_worker"
+   ]
+  },
+  {
+   "a": "COK-HYG-005",
+   "b": "WS-BEH-003",
+   "similarity": 0.254,
+   "roles": [
+    "domestic_worker_cooking",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "COK-HYG-021",
+   "b": "FW-HYG-011",
+   "similarity": 0.254,
+   "roles": [
+    "domestic_worker_cooking",
+    "farm_worker"
+   ]
+  },
+  {
+   "a": "COK-BEH-006",
+   "b": "WS-BEH-002",
+   "similarity": 0.253,
+   "roles": [
+    "domestic_worker_cooking",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "COK-HYG-008",
+   "b": "HCA-HYG-008",
+   "similarity": 0.252,
+   "roles": [
+    "domestic_worker_cooking",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "CCG-TSK-012",
+   "b": "COK-HYG-016",
+   "similarity": 0.249,
+   "roles": [
+    "child_caregiver",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "COK-SAF-018",
+   "b": "WS-SAF-003",
+   "similarity": 0.248,
+   "roles": [
+    "domestic_worker_cooking",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "CCG-HYG-002",
+   "b": "COK-COM-008",
+   "similarity": 0.245,
+   "roles": [
+    "child_caregiver",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "COK-TSK-017",
+   "b": "WS-TSK-008",
+   "similarity": 0.244,
+   "roles": [
+    "domestic_worker_cooking",
+    "warehouse_staff"
+   ]
+  },
+  {
+   "a": "COK-COM-005",
+   "b": "RS-TSK-012",
+   "similarity": 0.241,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "COK-COM-008",
+   "b": "HK-BEH-009",
+   "similarity": 0.24,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-COM-007",
+   "b": "RS-SAF-008",
+   "similarity": 0.24,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "COK-COM-005",
+   "b": "GL-COM-004",
+   "similarity": 0.24,
+   "roles": [
+    "domestic_worker_cooking",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "COK-COM-012",
+   "b": "FDA-SHK-003",
+   "similarity": 0.239,
+   "roles": [
+    "domestic_worker_cooking",
+    "front_desk_agent"
+   ]
+  },
+  {
+   "a": "COK-HYG-021",
+   "b": "ECG-HYG-005",
+   "similarity": 0.238,
+   "roles": [
+    "domestic_worker_cooking",
+    "elderly_caregiver"
+   ]
+  },
+  {
+   "a": "COK-SAF-003",
+   "b": "FW-SAF-011",
+   "similarity": 0.238,
+   "roles": [
+    "domestic_worker_cooking",
+    "farm_worker"
+   ]
+  },
+  {
+   "a": "COK-COM-008",
+   "b": "SNC-BEH-006",
+   "similarity": 0.236,
+   "roles": [
+    "domestic_worker_cooking",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "BPS-COM-012",
+   "b": "COK-BEH-007",
+   "similarity": 0.235,
+   "roles": [
+    "basic_patient_support",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "CCG-HYG-002",
+   "b": "COK-HYG-002",
+   "similarity": 0.235,
+   "roles": [
+    "child_caregiver",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "COK-BEH-009",
+   "b": "IC-SAF-012",
+   "similarity": 0.235,
+   "roles": [
+    "domestic_worker_cooking",
+    "industrial_cleaner"
+   ]
+  },
+  {
+   "a": "COK-HYG-022",
+   "b": "HK-HYG-002",
+   "similarity": 0.233,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-TSK-014",
+   "b": "RS-TSK-006",
+   "similarity": 0.233,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "COK-HYG-015",
+   "b": "LS-TSK-014",
+   "similarity": 0.233,
+   "roles": [
+    "domestic_worker_cooking",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "COK-BEH-012",
+   "b": "HK-TSK-012",
+   "similarity": 0.231,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-COM-006",
+   "b": "HK-BEH-009",
+   "similarity": 0.23,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-BEH-013",
+   "b": "SNC-GEN-009",
+   "similarity": 0.23,
+   "roles": [
+    "domestic_worker_cooking",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "COK-HYG-019",
+   "b": "HCA-HYG-008",
+   "similarity": 0.227,
+   "roles": [
+    "domestic_worker_cooking",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "COK-COM-015",
+   "b": "SNC-GEN-009",
+   "similarity": 0.227,
+   "roles": [
+    "domestic_worker_cooking",
+    "special_needs_caregiver"
+   ]
+  },
+  {
+   "a": "COK-COM-004",
+   "b": "GL-BI-002",
+   "similarity": 0.227,
+   "roles": [
+    "domestic_worker_cooking",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "COK-COM-008",
+   "b": "HK-SAF-002",
+   "similarity": 0.226,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-HYG-020",
+   "b": "HK-TSK-012",
+   "similarity": 0.226,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-COM-008",
+   "b": "HCA-COM-011",
+   "similarity": 0.226,
+   "roles": [
+    "domestic_worker_cooking",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "COK-COM-008",
+   "b": "RS-COM-004",
+   "similarity": 0.224,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "COK-BEH-012",
+   "b": "RS-SAF-008",
+   "similarity": 0.223,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "COK-COM-001",
+   "b": "ES-COM-006",
+   "similarity": 0.222,
+   "roles": [
+    "domestic_worker_cooking",
+    "event_security"
+   ]
+  },
+  {
+   "a": "COK-HYG-007",
+   "b": "HK-HYG-006",
+   "similarity": 0.221,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-TSK-001",
+   "b": "HCA-COM-007",
+   "similarity": 0.219,
+   "roles": [
+    "domestic_worker_cooking",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "COK-COM-008",
+   "b": "NA-COM-009",
+   "similarity": 0.218,
+   "roles": [
+    "domestic_worker_cooking",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "COK-SAF-020",
+   "b": "HH-SAF-015",
+   "similarity": 0.218,
+   "roles": [
+    "domestic_worker_cooking",
+    "hotel_housekeeper"
+   ]
+  },
+  {
+   "a": "COK-SAF-003",
+   "b": "FDA-SAF-004",
+   "similarity": 0.217,
+   "roles": [
+    "domestic_worker_cooking",
+    "front_desk_agent"
+   ]
+  },
+  {
+   "a": "COK-BEH-005",
+   "b": "FDA-TSK-008",
+   "similarity": 0.216,
+   "roles": [
+    "domestic_worker_cooking",
+    "front_desk_agent"
+   ]
+  },
+  {
+   "a": "COK-HYG-001",
+   "b": "HK-TSK-012",
+   "similarity": 0.215,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-HYG-020",
+   "b": "HCA-HYG-008",
+   "similarity": 0.213,
+   "roles": [
+    "domestic_worker_cooking",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "COK-HYG-010",
+   "b": "LS-HYG-011",
+   "similarity": 0.213,
+   "roles": [
+    "domestic_worker_cooking",
+    "livestock_support"
+   ]
+  },
+  {
+   "a": "CC-HYG-004",
+   "b": "COK-HYG-021",
+   "similarity": 0.212,
+   "roles": [
+    "commercial_cleaner",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "BPS-COM-012",
+   "b": "COK-COM-008",
+   "similarity": 0.209,
+   "roles": [
+    "basic_patient_support",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "COK-BEH-016",
+   "b": "ST-BEH-002",
+   "similarity": 0.209,
+   "roles": [
+    "domestic_worker_cooking",
+    "skilled_trades"
+   ]
+  },
+  {
+   "a": "COK-COM-004",
+   "b": "HCA-COM-009",
+   "similarity": 0.207,
+   "roles": [
+    "domestic_worker_cooking",
+    "home_care_assistant"
+   ]
+  },
+  {
+   "a": "COK-BEH-007",
+   "b": "HK-BEH-009",
+   "similarity": 0.206,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-HYG-019",
+   "b": "HK-HYG-003",
+   "similarity": 0.206,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-COM-001",
+   "b": "NA-COM-011",
+   "similarity": 0.206,
+   "roles": [
+    "domestic_worker_cooking",
+    "nursing_assistant"
+   ]
+  },
+  {
+   "a": "COK-SAF-011",
+   "b": "HK-SAF-008",
+   "similarity": 0.205,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "CCG-HYG-002",
+   "b": "COK-BEH-012",
+   "similarity": 0.205,
+   "roles": [
+    "child_caregiver",
+    "domestic_worker_cooking"
+   ]
+  },
+  {
+   "a": "COK-HYG-011",
+   "b": "GL-TSK-009",
+   "similarity": 0.205,
+   "roles": [
+    "domestic_worker_cooking",
+    "general_labor"
+   ]
+  },
+  {
+   "a": "COK-HYG-022",
+   "b": "HK-TSK-012",
+   "similarity": 0.204,
+   "roles": [
+    "domestic_worker_cooking",
+    "domestic_worker"
+   ]
+  },
+  {
+   "a": "COK-HYG-016",
+   "b": "RS-SHK-002",
+   "similarity": 0.203,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "COK-TSK-008",
+   "b": "RS-SAF-002",
+   "similarity": 0.203,
+   "roles": [
+    "domestic_worker_cooking",
+    "restaurant_staff"
+   ]
+  },
+  {
+   "a": "BPS-COM-012",
+   "b": "COK-COM-003",
+   "similarity": 0.201,
+   "roles": [
+    "basic_patient_support",
+    "domestic_worker_cooking"
+   ]
+  }
+ ]
+}

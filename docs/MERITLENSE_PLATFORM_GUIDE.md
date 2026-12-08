@@ -510,6 +510,21 @@ Google Cloud billing must be **enabled** for production. Two Google services sto
     - `api-qa.meritlense.com` uses its own database `meritlense_staging_db` (a copy of the QA database), Stripe test keys, and emails written to the server log only;
     - `qa.meritlense.com` deploys from UI branch `staging/influencer-referrals`, which must **never** be merged;
     - to restore the old QA slot, use the backups of the QA database, `.env` and commit in `~/backups/` (dated 20261205).
+- [ ] **Multi-Role Suitability Assessment (Option D, approved 8 Dec 2026): in development, not deployed.**
+  - **Scope:** 2–4 roles from any sector; each role runs its own approved Screening (7 questions) and uses 1 Screening credit through the existing ledger. Results are side by side, with no ranking and no certificate.
+  - **Backend:** built on branch `feat/multi-role-assessment` with 22 tests, and 410 regression tests passing. AI Assessment only in v1 (no scheduled start).
+  - **UI (M3):** built on the `MeritLense-ui` branch of the same name. Includes the Start-session modal type, the Multi-Role results page (side by side, "Critical competencies only · Not assessed" note), candidate continuation, and an evaluations-list badge.
+  - **Overlap register:** MR-OVERLAP-1.0, 380 accepted pairs.
+  - **Full simulation (M4, 8 Dec):** all 7,525 combinations × EN/AR × 2 orders = 30,100 assessments, with 0 failures. Repeated situations: 8,260 without the register, 0 with it. Script `scripts/multi_role/simulate_all_combinations.py`; results in `docs/multi_role/M4_SIMULATION_RESULTS.json`.
+  - **Trial-data clear:** `clear_trial_data` removes Multi-Role records before their sessions.
+  - **Design note:** `docs/multi_role/MULTI_ROLE_DESIGN.md`.
+  - [ ] Bilingual staging runs (M4), review pack on 4 Jan (M5). Release only after management approval.
+- [ ] **Cooking (Household) / الطبخ المنزلي (`domestic_worker_cooking`): the bank stays inactive.**
+  - **SME review workbook:** `docs/cooking/MeritLense_Cooking_SME_Review_C1.xlsx`, built by `scripts/question_bank/cooking/build_sme_review_workbook.py`.
+  - **Contents:** prompt endings, 3 retags, 33 more Screening-eligible questions (40 in total), Arabic point fixes and neutral wording, 9 exclusion groups, draft Core points, and the 5/6/5/3/2 and 2/2/2/1 allocation.
+  - [ ] SME and bilingual sign-off.
+  - [ ] Within-role exclusion groups in the selector.
+  - [ ] Staging import as COOK1.0 (inactive), then tests. Activate only after all approvals.
 
 ### 10.3 Production data clean-up: **done 23 Oct 2026**
 

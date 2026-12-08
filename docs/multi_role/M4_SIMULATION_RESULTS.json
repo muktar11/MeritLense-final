@@ -1,0 +1,39 @@
+{
+  "run_date": "2026-12-08",
+  "bank": "GOV2.0-RC1",
+  "overlap_register": "MR-OVERLAP-1.0",
+  "seed": 2026,
+  "combinations": {
+    "2": 210,
+    "3": 1330,
+    "4": 5985
+  },
+  "by_role_count": {
+    "2": {
+      "assessments": 840,
+      "role_draws": 1680,
+      "overlaps_without_register": 48,
+      "overlaps_with_register": 0
+    },
+    "3": {
+      "assessments": 5320,
+      "role_draws": 15960,
+      "overlaps_without_register": 797,
+      "overlaps_with_register": 0
+    },
+    "4": {
+      "assessments": 23940,
+      "role_draws": 95760,
+      "overlaps_without_register": 7415,
+      "overlaps_with_register": 0
+    }
+  },
+  "totals": {
+    "assessments": 30100,
+    "role_draws": 113400,
+    "overlaps_without_register": 8260,
+    "overlaps_with_register": 0
+  },
+  "failures": [],
+  "assessments_with_kept_overlap": []
+}

@@ -713,10 +713,16 @@ class EvaluationReportApiTests(TestCase):
             if flag["flag_type"] == "transcript_issue"
         ]
         self.assertEqual(transcript_flags[0], "The response needs review.")
-        self.assertIn(
-            "The response needs review.",
-            report.report_payload["risk_indicators"]["integrity_risk"]["evidence"],
-        )
+        # Management decision A1 (9 Dec 2026): the note is listed under the
+        # competency of the answer it came from, never as an integrity finding.
+        risks = report.report_payload["risk_indicators"]
+        self.assertNotIn("The response needs review.", risks["integrity_risk"]["evidence"])
+        self.assertTrue(any(
+            "The response needs review." in (risks[key].get("evidence") or [])
+            for key in ("safety_risk", "hygiene_risk", "communication_risk", "practical_tasks_risk")
+        ))
+        self.assertFalse(report.report_payload["assessment_context"]["human_review_required"])
+        self.assertFalse(report.requires_human_review)
 
     def test_incomplete_assessment_hides_overall_score_from_employer_view(self):
         summary = SessionEvaluationSummary.objects.get(evaluation=self.evaluation, rule_set=self.rule_set)
@@ -823,6 +829,49 @@ class EvaluationReportApiTests(TestCase):
                 {"label": "Behavioral Indicators", "covered": False, "not_applicable": False, "outside_scope": False},
             ],
         )
+
+    def test_competency_status_follows_confirmed_gaps_not_the_risk_band(self):
+        """Management decision A1 (9 Dec 2026): one status per competency.
+        66.67% Practical Task is a Medium risk band; it reads Meets Standard
+        unless the improvement plan holds a gap card for it, and then Gap
+        Confirmed with that card's priority - never "Review Needed" next to
+        "PASSED". A non-Low risk level always states its reason."""
+        breakdown = [{"competency_code": "task_execution", "competency_name": "Practical Task Execution",
+                      "display_name": "Practical Task Execution", "assessment_status": "ASSESSED", "status": "PASSED",
+                      "score_display": "10.00/15.00", "percentage": 66.67, "score": 10, "max_score": 15}]
+        risk = EvaluationReportService._risk_block(
+            competency_item=breakdown[0], competency_percentage=66.67, has_critical_failure=False, fallback_evidence=[],
+        )
+        self.assertEqual(risk["level"], "Medium")
+        self.assertEqual(risk["evidence"], [
+            "Practical Task Execution scored 66.67%; scores from 40% to 70% carry a Medium risk level."])
+
+        def practical(plan):
+            status = EvaluationReportService._build_critical_competency_status(
+                competency_breakdown=breakdown, risk_indicators={"practical_tasks_risk": risk}, improvement_plan=plan,
+            )
+            return {item["label"]: item for item in status}["Practical Task Execution"]
+
+        no_gap = practical([])
+        self.assertEqual((no_gap["status_label"], no_gap["tone"], no_gap["risk_level"]), ("Meets Standard", "good", "Medium"))
+        gap = practical([{"dimension": "PRACTICAL_TASKS", "priority_display": "High"}])
+        self.assertEqual((gap["status_label"], gap["tone"]), ("Gap Confirmed · High", "danger"))
+        self.assertTrue(gap["gap_confirmed"])
+
+    def test_gap_without_approved_training_still_gets_a_card(self):
+        """Every confirmed gap gets a card; none is dropped for lack of
+        approved training, and no training wording is invented."""
+        from api.reports import training_recommendations as training
+
+        with patch.object(training, "training_area", return_value=""):
+            item = training.build_plan_item(
+                dimension=training.PRACTICAL_TASKS, competency="Practical Task Execution", priority="High",
+                critical=False, result="10.00/15.00", risk_score_display="33/100", risk_level="Medium",
+                evidence=["Question 1: scored 0."], gap_detail="no expected action was given", role_code="driver",
+            )
+        self.assertEqual(item["status"], "NO_APPROVED_TRAINING")
+        self.assertEqual(item["training_area"], "No approved training on file for this competency; a reviewer will assign it.")
+        self.assertEqual(item["status_display"], "Training to be assigned")
 
     def test_screening_non_critical_competency_is_not_assessed_not_na(self):
         """Management decision A1 (9 Dec 2026). A Driver Screening covers

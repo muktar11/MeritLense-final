@@ -854,11 +854,19 @@ def build_plan_item(
     Every value comes from the existing assessment output: `result` is the
     competency result, `risk_score_display`/`risk_level` the existing Risk
     Indicator, `evidence` the recorded findings, `priority` the existing
-    level. Returns None when no approved training wording exists for the
-    competency - no recommendation is generated without one."""
+    level. Management decision A1 (9 Dec 2026): every confirmed gap gets a
+    card. When no approved training wording exists for the competency, no
+    recommendation is invented: the card says so and asks a reviewer to
+    assign one (status NO_APPROVED_TRAINING)."""
     area = training_area(dimension, role_code, language)
+    status = "RECOMMENDED"
     if not area:
-        return None
+        status = "NO_APPROVED_TRAINING"
+        area = (
+            "لا يوجد تدريب معتمد مسجّل لهذه الكفاءة؛ يحدّده المراجع."
+            if language == "ar"
+            else "No approved training on file for this competency; a reviewer will assign it."
+        )
     evidence = [line for line in (evidence or []) if line]
     # Every confirmed gap shows a High / Medium / Low Training Priority.
     # OUT-07: a zero-scored answer in a Critical competency is High.
@@ -881,10 +889,16 @@ def build_plan_item(
         "training_area": area,
         "training_focus": training_focus_display(dimension, role_code, language),
         "recommended_action": area,
-        "rationale": why_this_training(gap_detail, dimension, role_code, language),
+        "rationale": (
+            why_this_training(gap_detail, dimension, role_code, language) if status == "RECOMMENDED"
+            else (f"الفجوة المحددة: {gap_detail}." if language == "ar" else f"The identified gap: {gap_detail}.")
+        ),
         "reassessment": reassessment_text(competency, language),
-        "status": "RECOMMENDED",
-        "status_display": _pick(STATUS_DISPLAY, language),
+        "status": status,
+        "status_display": (
+            _pick(STATUS_DISPLAY, language) if status == "RECOMMENDED"
+            else ("بانتظار تحديد التدريب" if language == "ar" else "Training to be assigned")
+        ),
     }
 
 

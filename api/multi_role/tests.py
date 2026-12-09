@@ -452,16 +452,47 @@ class ApiTests(_BankMixin, TestCase):
         self.assertEqual(ar["next"]["role_name"], "Driver")
         self.assertEqual(ar["next"]["role_name_display"], ROLE_NAME_AR["driver"])
 
-        with mock.patch("api.interviews.question_language.display_translate", return_value=("ሹፌር", "STUB")) as tr:
+        # The reviewed table wins; machine translation is not called.
+        with mock.patch("api.interviews.question_language.display_translate") as tr:
             am = anon.get(url + "&language=am").data
+            mg = anon.get(url + "&language=mg").data
         self.assertEqual(am["next"]["role_name_display"], "ሹፌር")
-        self.assertEqual(tr.call_args.args[1:], ("EN", "AM"))
+        self.assertEqual(mg["next"]["role_name_display"], "Mpamily")
+        tr.assert_not_called()
 
-        cache.clear()
-        with mock.patch("api.interviews.question_language.display_translate", side_effect=TranslationUnavailable("down")):
-            so = anon.get(url + "&language=so").data
-        self.assertEqual(so["next"]["role_name_display"], "Driver")
+        # A role the table doesn't cover: cached display translation, then English.
+        with mock.patch("api.multi_role.services.role_name_table", return_value={}):
+            with mock.patch("api.interviews.question_language.display_translate", return_value=("ሹፌር-T", "STUB")) as tr:
+                am = anon.get(url + "&language=am").data
+            self.assertEqual(am["next"]["role_name_display"], "ሹፌር-T")
+            self.assertEqual(tr.call_args.args[1:], ("EN", "AM"))
+            cache.clear()
+            with mock.patch("api.interviews.question_language.display_translate", side_effect=TranslationUnavailable("down")):
+                so = anon.get(url + "&language=so").data
+            self.assertEqual(so["next"]["role_name_display"], "Driver")
         self.assertEqual(anon.get(url).data["next"]["role_name_display"], "Driver")
+
+    def test_role_name_table_covers_every_active_role_and_language(self):
+        """MR-ROLENAMES-1.0: 24 candidate languages x every live role, no
+        blanks, no known machine-translation errors (9 Dec validation)."""
+        from api.multi_role.services import role_name_table
+
+        table = role_name_table()
+        live_roles = set(next(iter(table.values())))
+        self.assertEqual(len(table), 24)
+        self.assertEqual(len(live_roles), 21)
+        for lang, names in table.items():
+            self.assertEqual(set(names), live_roles, lang)
+            for code, name in names.items():
+                self.assertTrue(name.strip(), f"{lang}:{code}")
+                self.assertEqual(name, name.strip(), f"{lang}:{code}")
+                self.assertFalse(name.endswith("።"), f"{lang}:{code}")
+        self.assertEqual(table["ZH"]["industrial_cleaner"], "工业清洁工")
+        self.assertEqual(table["VI"]["industrial_cleaner"], "Nhân viên vệ sinh công nghiệp")
+        self.assertEqual(table["AM"]["domestic_worker"], "የቤት ሰራተኛ")
+        self.assertEqual(table["MG"]["domestic_worker"], "Mpiasa an-trano")
+        self.assertNotEqual(table["UR"]["domestic_worker"], "نوکرانی")
+        self.assertTrue(all(n[:1].isupper() for n in table["AA"].values()))
 
     def test_evaluations_list_marks_multi_role_roles(self):
         assessment = self._create(["nursing_assistant", "driver"])

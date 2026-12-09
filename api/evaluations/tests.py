@@ -3245,6 +3245,42 @@ class CertificateEligibilityTests(TestCase):
         self.evaluation.refresh_from_db()
         self.assertEqual(self.evaluation.certificate_status, CertificateStatus.ISSUED)
 
+    def test_informational_review_notes_do_not_block_the_certificate(self):
+        # Management decisions A4/A7 (9 Dec 2026): transcript notes and
+        # low-confidence notes are information on the report; nothing is
+        # queued, so they must not hold the certificate.
+        from unittest.mock import patch
+        summary = self._summary()
+        notes = [
+            {"flag_type": flag_type, "message": "note", "requires_review": True}
+            for flag_type in ("transcript_issue", "translation_issue")
+        ]
+        with patch("api.reports.services.EvaluationReportService._build_human_review_flags", return_value=notes):
+            eligible, reason = certificate_eligibility(self.evaluation, summary)
+        self.assertTrue(eligible, reason)
+
+    def test_safety_findings_still_block_the_certificate(self):
+        # An unsafe answer stays a certificate barrier until a reviewer
+        # approves, whether recorded as a critical failure or as a concern
+        # on the response (flag type low_confidence_interpretation).
+        from unittest.mock import patch
+        summary = self._summary()
+        for flag_type in ("critical_failure", "low_confidence_interpretation", "missing_required_indicator"):
+            with self.subTest(flag_type=flag_type):
+                finding = [{"flag_type": flag_type, "message": "Possible safety concern", "requires_review": True}]
+                with patch("api.reports.services.EvaluationReportService._build_human_review_flags", return_value=finding):
+                    self.assertEqual(certificate_eligibility(self.evaluation, summary), (False, "HUMAN_REVIEW_PENDING"))
+
+    def test_actual_pending_review_still_blocks_the_certificate(self):
+        summary = self._summary()
+        summary.status = summary.STATUS_REQUIRES_HUMAN_REVIEW
+        summary.save(update_fields=["status"])
+        self.assertEqual(certificate_eligibility(self.evaluation, summary), (False, "HUMAN_REVIEW_PENDING"))
+
+        self.evaluation.review_status = self.evaluation.REVIEW_REQUIRED
+        self.evaluation.save(update_fields=["review_status"])
+        self.assertEqual(certificate_eligibility(self.evaluation, self._summary()), (False, "HUMAN_REVIEW_PENDING"))
+
     def test_partially_ready_complete_and_verified_gets_a_certificate(self):
         # PARTIALLY_READY isn't a stored readiness_status value (only READY/
         # NOT_READY/PENDING/INCOMPLETE are) - it's the resolved display

@@ -16,6 +16,14 @@ from .readiness_record_services import EvaluationReadinessRecordService
 
 READINESS_FRAMEWORK_VERSION = "v1.0"
 MINIMUM_CERTIFICATE_QUALITY = "Good"
+# Report notes that never hold a certificate (A4/A7, 9 Dec 2026): notes
+# about the transcript or its translation, not about what was answered.
+# "low_confidence_interpretation" is NOT here: despite its name it also
+# carries safety concerns and negative-indicator evidence for a response.
+INFORMATIONAL_REVIEW_FLAG_TYPES = frozenset({
+    "transcript_issue",
+    "translation_issue",
+})
 MINIMUM_REQUIRED_DIMENSIONS = 4
 REQUIRED_DIMENSIONS = (
     "SAFETY",
@@ -777,9 +785,15 @@ def certificate_eligibility(evaluation, summary):
             failed_required_dimensions = below_threshold_dimensions(summary) & set(required_dimensions_for_role(role_code))
             if failed_required_dimensions:
                 return False, "REQUIRED_COMPETENCY_BELOW_THRESHOLD"
-    # A reviewer's recorded approval resolves the review flags; the
+    # Management decisions A4/A7 (9 Dec 2026): informational notes
+    # (transcript, translation) are shown on the report but queue nothing,
+    # so they no longer hold the certificate. Substantive findings - a
+    # critical failure, a safety concern on a response, a missing required
+    # indicator, an unusable response - still do, as does a summary actually
+    # awaiting review. A reviewer's recorded approval resolves both; the
     # threshold and coverage checks above still apply to the actual scores.
-    if not review_approved and (human_review_flags or _human_review_pending(summary)):
+    blocking_flags = [f for f in human_review_flags if f.get("flag_type") not in INFORMATIONAL_REVIEW_FLAG_TYPES]
+    if not review_approved and (blocking_flags or _human_review_pending(summary)):
         return False, "HUMAN_REVIEW_PENDING"
     if session and session.is_scheduled_interview and getattr(evaluation, "evaluator_rating", None) is None:
         return False, "EVALUATOR_RATING_PENDING"

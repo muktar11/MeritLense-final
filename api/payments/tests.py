@@ -3236,6 +3236,79 @@ class PackageRequestServiceTests(TestCase):
         self.assertIsNotNone(invoice.paid_at)
         self.assertTrue(mail.outbox[-1].attachments)
 
+    def _activated_one_time_request(self, mock_stripe, mock_get_or_create_customer, customer_id):
+        from api.payments.package_request_services import PackageRequestService
+
+        self._mock_stripe_for_approval(mock_stripe)
+        mock_get_or_create_customer.return_value = Customer.objects.create(
+            user=self.owner, stripe_customer_id=customer_id, email=self.owner.email,
+        )
+        package_request = PackageRequestService.submit(
+            company=self.company, requested_by=self.owner, deal_type=self.DealRecord.STARTER,
+            requested_slot_grant=10, requested_points_grant=100,
+        )
+        approved = PackageRequestService.approve(
+            package_request=package_request, actor=self.superadmin,
+            slot_grant=10, points_grant=100, unit_amount=Decimal("500.00"), billing_type="ONE_TIME",
+        )
+        return PackageRequestService.activate_after_payment(approved.public_id)
+
+    @patch("api.payments.services.stripe")
+    @patch("api.payments.services.StripeService.get_or_create_customer")
+    @patch("api.payments.package_request_services.stripe")
+    def test_full_refund_of_payment_link_payment_revokes_the_plan(self, mock_stripe, mock_get_or_create_customer, mock_services_stripe):
+        """Management decision A8 (9 Dec 2026): a refunded package-request
+        payment cancels its plan and revokes what is left of it; what was
+        already used stays used. Redelivery changes nothing."""
+        from api.payments.entitlement_services import EntitlementService
+        from api.payments.models import BalanceTransaction, Subscription
+
+        activated = self._activated_one_time_request(mock_stripe, mock_get_or_create_customer, "cus_pkgreq_refund")
+        EntitlementService._consume_b2b(self.company, PackageBalance.SLOTS, reference="used-before-refund")
+        balance = PackageBalance.objects.get(owner_company=self.company, balance_type=PackageBalance.SLOTS)
+        self.assertEqual(balance.current_balance, 9)
+
+        mock_services_stripe.PaymentIntent.retrieve.return_value = {
+            "id": "pi_pkgreq_refund", "metadata": {"package_request_id": str(activated.public_id)},
+        }
+        charge = {"payment_intent": "pi_pkgreq_refund", "refunded": True, "metadata": {}}
+        StripeService().handle_charge_refunded(charge)
+
+        subscription = Subscription.objects.get(metadata__package_request_id=str(activated.public_id))
+        self.assertEqual(subscription.status, "CANCELED")
+        self.assertIsNotNone(subscription.canceled_at)
+        activated.deal_record.refresh_from_db()
+        self.assertFalse(activated.deal_record.is_active)
+        balance.refresh_from_db()
+        self.assertEqual(balance.current_balance, 0)
+        refund_rows = BalanceTransaction.objects.filter(balance=balance, transaction_type=BalanceTransaction.REFUND)
+        self.assertEqual([row.amount for row in refund_rows], [-9])
+        with self.assertRaises(ValueError):
+            EntitlementService._consume_b2b(self.company, PackageBalance.SLOTS, reference="after-refund")
+
+        StripeService().handle_charge_refunded(charge)
+        self.assertEqual(
+            BalanceTransaction.objects.filter(balance=balance, transaction_type=BalanceTransaction.REFUND).count(), 1,
+        )
+
+    @patch("api.payments.services.stripe")
+    @patch("api.payments.services.StripeService.get_or_create_customer")
+    @patch("api.payments.package_request_services.stripe")
+    def test_partial_refund_of_payment_link_payment_revokes_nothing(self, mock_stripe, mock_get_or_create_customer, mock_services_stripe):
+        from api.payments.models import Subscription
+
+        activated = self._activated_one_time_request(mock_stripe, mock_get_or_create_customer, "cus_pkgreq_partial")
+        charge = {"payment_intent": "pi_pkgreq_partial", "refunded": False,
+                  "metadata": {"package_request_id": str(activated.public_id)}}
+
+        StripeService().handle_charge_refunded(charge)
+
+        subscription = Subscription.objects.get(metadata__package_request_id=str(activated.public_id))
+        self.assertEqual(subscription.status, "ACTIVE")
+        activated.deal_record.refresh_from_db()
+        self.assertTrue(activated.deal_record.is_active)
+        mock_services_stripe.PaymentIntent.retrieve.assert_not_called()
+
     @patch("api.payments.services.StripeService.get_or_create_customer")
     @patch("api.payments.package_request_services.stripe")
     def test_activate_after_payment_is_idempotent(self, mock_stripe, mock_get_or_create_customer):

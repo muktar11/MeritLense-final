@@ -324,6 +324,43 @@ class ResultTests(_BankMixin, TestCase):
         self.assertEqual(guard["readiness_status"], "READY")
         self.assertEqual(guard["gaps"], [])
 
+        # Consolidated report (decision A1, 9 Dec 2026): four states per
+        # competency, no overall verdict, real review status, next step.
+        states = {row["competency_code"]: row["state"] for row in driver["competency_matrix"]}
+        self.assertEqual(states, {
+            "safety_awareness": services.MEETS_STANDARD,
+            "hygiene_standards": services.NOT_APPLICABLE,
+            "communication_ability": services.NOT_ASSESSED,
+            "task_execution": services.GAP_CONFIRMED,
+            "behavior_integrity": services.NOT_ASSESSED,
+        })
+        task_row = next(r for r in driver["competency_matrix"] if r["competency_code"] == "task_execution")
+        self.assertEqual(task_row["priority"], "High")
+        self.assertEqual(driver["strengths"], ["Safety Awareness"])
+        self.assertEqual((driver["critical_met"], driver["critical_total"]), (1, 2))
+        self.assertEqual(driver["next_step"], "TRAIN_THEN_REASSESS")
+        self.assertFalse(driver["held_for_human_review"])
+        self.assertIsNone(driver["earlier_rule_note"])  # scored under OUT-07
+        self.assertEqual(guard["next_step"], "PROCEED")
+        self.assertNotIn(services.GAP_CONFIRMED, [r["state"] for r in guard["competency_matrix"]])
+        self.assertEqual(summary["counts"], {"roles": 2, "with_result": 2, "ready": 1, "partially_ready": 1,
+                                             "not_ready": 0})
+        self.assertNotIn("overall_readiness", summary)
+
+        ar_driver = services.assessment_summary(assessment, viewer=self.owner, language="ar")["roles"][0]
+        self.assertEqual(ar_driver["competency_matrix"][0]["label"], "الوعي بالسلامة")
+
+        # A result scored before OUT-07 went live keeps its stored outcome;
+        # the report only notes what the current rule would give.
+        with mock.patch.object(services, "OUT07_LIVE_AT", timezone.now() + timedelta(days=1)), \
+                mock.patch("api.evaluations.readiness_record_services.EvaluationReadinessRecordService"
+                           ".current_readiness_status", return_value="READY"):
+            old = services.assessment_summary(assessment, viewer=self.owner)["roles"][0]
+        self.assertEqual(old["readiness_status"], "READY")
+        self.assertEqual(old["earlier_rule_note"]["rule"], "OUT-07")
+        self.assertEqual(old["earlier_rule_note"]["current_rule_outcome"], "PARTIALLY_READY")
+        self.assertEqual(old["earlier_rule_note"]["zero_scored_critical_answers"], 1)
+
     def test_gap_in_a_critical_competency_below_its_pass_mark_is_high_priority(self):
         """Manager decision, 8 Dec 2026: every gap in a Critical competency is
         High priority, not only one with a zero-scored answer. Two blank

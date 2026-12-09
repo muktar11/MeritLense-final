@@ -188,9 +188,7 @@ class EvaluationReportService:
                 response_evidence_summary = composed["response_evidence_summary"]
                 human_review_flags = composed["human_review_flags"]
                 report_payload = composed["report_payload"]
-                requires_human_review = bool(
-                    human_review_flags or summary.status == SessionEvaluationSummary.STATUS_REQUIRES_HUMAN_REVIEW
-                )
+                requires_human_review = cls._actual_human_review_required(evaluation, summary)
                 pdf_bytes, pdf_hash = cls._render_employer_pdf(
                     report_payload=report_payload,
                     report_number=report_number,
@@ -1828,6 +1826,16 @@ class EvaluationReportService:
         return rows
 
     @classmethod
+    def _actual_human_review_required(cls, evaluation, summary):
+        """Management decision A1 point 5 (9 Dec 2026): "Human Review
+        Required" shows whether the result is actually held for review - the
+        evaluation's own review status, or a summary awaiting review - not
+        whether the AI or the scoring engine left a note. Those notes stay in
+        human_review_flags and are shown as information only."""
+        held = bool(getattr(evaluation, "is_held_for_review", False))
+        return held or summary.status == SessionEvaluationSummary.STATUS_REQUIRES_HUMAN_REVIEW
+
+    @classmethod
     def _build_human_review_flags(cls, *, evaluation, summary, response_results, competency_results, language="en"):
         """Every message this method writes itself is in the report's
         language (the dashboard shows them as review notes). Raw external
@@ -2063,6 +2071,7 @@ class EvaluationReportService:
             language=language,
             role_code=session.role_code,
             session=session,
+            improvement_plan=improvement_plan,
         )
         required_competency_coverage = cls._build_required_competency_coverage(
             role_code=session.role_code,
@@ -2134,7 +2143,10 @@ class EvaluationReportService:
                 "competencies_required_count": len(critical_competency_status),
                 "competencies_minimum_required": cls._minimum_assessed_competencies(session.role_code),
                 "required_competency_coverage": required_competency_coverage,
-                "human_review_required": bool(human_review_flags),
+                "human_review_required": cls._actual_human_review_required(evaluation, summary),
+                # AI and scoring notes stay listed for the reader, marked as
+                # information only; they do not mean the result is held.
+                "human_review_notes_count": len(human_review_flags),
             },
             "executive_summary": {
                 "readiness_indicator": readiness_indicator,
@@ -2211,7 +2223,7 @@ class EvaluationReportService:
                 "summary_status": summary.status,
                 "scoring_rule_set_name": summary.rule_set.name,
                 "scoring_rule_version": summary.rule_set.version,
-                "requires_human_review": bool(human_review_flags),
+                "requires_human_review": cls._actual_human_review_required(evaluation, summary),
             },
         }
         payload["document_integrity"]["hash_value"] = cls._calculate_document_hash(payload)
@@ -2515,12 +2527,10 @@ class EvaluationReportService:
         for flag in human_review_flags:
             if flag.get("flag_type") not in {"critical_failure", "low_confidence_interpretation", "transcript_issue"}:
                 continue
-            # Transcript problems are about evidence quality, not one
-            # competency, and stay in the integrity block as before.
-            risk_key = (
-                "integrity_risk" if flag.get("flag_type") == "transcript_issue"
-                else response_risk_keys.get(str(flag.get("candidate_response_id"))) or "integrity_risk"
-            )
+            # Management decision A1 (9 Dec 2026): a transcript note is about
+            # the answer it came from, so it is listed under that answer's
+            # competency - never as an integrity finding.
+            risk_key = response_risk_keys.get(str(flag.get("candidate_response_id"))) or "integrity_risk"
             flag_messages_by_risk_key.setdefault(risk_key, []).append(cls._normalize_text(flag.get("message")))
         integrity_flag_messages = flag_messages_by_risk_key.get("integrity_risk", [])
 
@@ -2566,8 +2576,7 @@ class EvaluationReportService:
                 integrity_percentage=integrity_pct,
                 human_review_flags=[
                     flag for flag in human_review_flags
-                    if flag.get("flag_type") == "transcript_issue"
-                    or (response_risk_keys.get(str(flag.get("candidate_response_id"))) or "integrity_risk") == "integrity_risk"
+                    if (response_risk_keys.get(str(flag.get("candidate_response_id"))) or "integrity_risk") == "integrity_risk"
                 ],
                 integrity_flag_messages=integrity_flag_messages,
                 language=language,
@@ -2622,6 +2631,23 @@ class EvaluationReportService:
                 "لم يتم استيفاء متطلب سلامة أساسي في إحدى الإجابات."
                 if language == "ar"
                 else "A critical requirement was not met in at least one answer."
+            )
+        if level != "Low" and not evidence:
+            # Management decision A1 (9 Dec 2026): a risk level is never shown
+            # without its reason - here, the competency's own score.
+            label = (
+                competency_item.get("display_name") or competency_item.get("competency_name")
+                or competency_item.get("competency_code")
+            )
+            pct = f"{float(competency_percentage or 0):.2f}"
+            evidence.append(
+                f"حصلت {label} على {pct}٪؛ الدرجات بين 40٪ و70٪ تُعدّ مستوى مخاطر متوسطًا."
+                if language == "ar" and level == "Medium"
+                else f"حصلت {label} على {pct}٪، أي أقل من 40٪."
+                if language == "ar"
+                else f"{label} scored {pct}%; scores from 40% to 70% carry a Medium risk level."
+                if level == "Medium"
+                else f"{label} scored {pct}%, below 40%."
             )
         return {
             "level": level,
@@ -2793,8 +2819,7 @@ class EvaluationReportService:
                 # A below-threshold competency keeps its standard wording.
                 zero_scored=zero_scored and not below,
             )
-            if item is not None:
-                items.append(item)
+            items.append(item)
         # High-priority gaps first; otherwise the report's dimension order.
         order = {"High": 0, "Medium": 1, "Low": 2}
         items.sort(key=lambda item: order.get(item["priority"], 3))
@@ -3152,7 +3177,10 @@ class EvaluationReportService:
     }
 
     @classmethod
-    def _build_critical_competency_status(cls, *, competency_breakdown, risk_indicators, language="en", role_code=None, session=None):
+    def _build_critical_competency_status(
+        cls, *, competency_breakdown, risk_indicators, language="en", role_code=None, session=None, improvement_plan=None,
+    ):
+        gap_cards = {card.get("dimension"): card for card in improvement_plan or []}
         # Labels come from CANONICAL_COMPETENCY_DIMENSIONS - not hardcoded
         # short names - so this section can't drift out of sync with the
         # full names Assessment Methodology and Full Competency Breakdown
@@ -3169,13 +3197,46 @@ class EvaluationReportService:
             (label, tokens, risk_key)
             for label, (tokens, risk_key) in zip(dimensions, matchers)
         ]
-        from api.evaluations.certificate_services import role_competency_config
+        from api.evaluations.certificate_services import role_competency_config, role_dimension_criticality
 
         role_config = role_competency_config(
             role_code, getattr(session, "question_set_version", ""), getattr(session, "evaluation_tier", "")
         )
+        role_marking = role_dimension_criticality(role_code, getattr(session, "question_set_version", "")) or {}
         items = []
         for label, tokens, risk_key in categories:
+            # Management decision A1 (9 Dec 2026): a competency the role has
+            # but this tier's questions don't cover (a Non-Critical one in a
+            # Screening) is Not Assessed - never N/A, never a gap, never a 0.
+            dimension = cls.RISK_KEY_TO_DIMENSION.get(risk_key)
+            if (
+                role_config is not None and dimension not in role_config
+                and role_marking.get(dimension) in ("CRITICAL", "NON_CRITICAL")
+            ):
+                not_assessed_label = "غير مقيَّم" if language == "ar" else "Not Assessed"
+                items.append(
+                    {
+                        "label": label,
+                        "status_label": not_assessed_label,
+                        "tone": "neutral",
+                        "not_applicable": False,
+                        "outside_scope": True,
+                        "risk_level": "Low",
+                        "risk_score": 0,
+                        "score_display": not_assessed_label,
+                        "percentage": 0,
+                        "score": 0,
+                        "max_score": 0,
+                        "pass_threshold": 0,
+                        "summary": (
+                            "لا يشمله هذا الفحص الأولي، فهو يقيّم الكفاءات الحرجة للدور فقط. ليس فجوة ولا يُحتسب صفرًا."
+                            if language == "ar" else
+                            "Not covered by this screening, which assesses the role's Critical competencies only. "
+                            "It is not a gap and is not scored as zero."
+                        ),
+                    }
+                )
+                continue
             # A dimension this role's Required/Critical config doesn't list
             # at all is Not Applicable - a deliberate exclusion, not a gap
             # in coverage - so it must never read the same as "we should
@@ -3219,32 +3280,39 @@ class EvaluationReportService:
             assessment_status = competency.get("assessment_status") if competency else "NOT_ASSESSED"
             if language == "ar":
                 not_assessed_label, insufficient_label = "غير مقيَّم", "أدلة غير كافية"
-                meets_label, review_label, attention_label = "يستوفي المعيار", "مراجعة مطلوبة", "يتطلب اهتمامًا"
+                meets_label, gap_label = "يستوفي المعيار", "فجوة مؤكدة"
             else:
                 not_assessed_label, insufficient_label = "Not Assessed", "Insufficient Evidence"
-                meets_label, review_label, attention_label = "Meets Standard", "Review Needed", "Attention Required"
+                meets_label, gap_label = "Meets Standard", "Gap Confirmed"
+            # Management decision A1 (9 Dec 2026): one status per competency.
+            # Gap Confirmed exactly when the improvement plan has a gap card
+            # for it (or it is below its pass mark); otherwise Meets
+            # Standard. The risk band is reported separately (risk_level),
+            # never as the status.
+            gap_card = gap_cards.get(dimension)
+            below = bool(competency) and competency.get("status") == "BELOW_THRESHOLD"
+            priority = ""
             if assessment_status in {"NOT_ASSESSED", "INSUFFICIENT_EVIDENCE"}:
                 status_label = not_assessed_label if assessment_status == "NOT_ASSESSED" else insufficient_label
                 tone = "neutral"
                 score_display = status_label
-            elif risk_level == "Low" and competency.get("status") != "BELOW_THRESHOLD":
+            elif gap_card or below:
+                priority = (gap_card or {}).get("priority_display") or ""
+                status_label = f"{gap_label} · {priority}" if priority else gap_label
+                tone = "danger"
+                score_display = competency.get("score_display")
+            else:
                 status_label = meets_label
                 tone = "good"
                 score_display = competency.get("score_display")
-            elif risk_level == "Medium":
-                status_label = review_label
-                tone = "warn"
-                score_display = competency.get("score_display")
-            else:
-                status_label = attention_label
-                tone = "danger"
-                score_display = competency.get("score_display") if competency else not_assessed_label
             items.append(
                 {
                     "label": label,
                     "status_label": status_label,
                     "tone": tone,
                     "not_applicable": False,
+                    "gap_confirmed": tone == "danger",
+                    "gap_priority": priority,
                     "risk_level": risk_level,
                     "risk_score": risk.get("risk_score", 0),
                     "score_display": score_display,
@@ -3275,7 +3343,12 @@ class EvaluationReportService:
             role_code, getattr(session, "question_set_version", ""), getattr(session, "evaluation_tier", "")
         ) is None:
             return None
-        applicable = [item for item in critical_competency_status if not item.get("not_applicable")]
+        # Not Applicable and outside-this-screening (Not Assessed) items are
+        # not required for this assessment, so neither counts as missing.
+        applicable = [
+            item for item in critical_competency_status
+            if not item.get("not_applicable") and not item.get("outside_scope")
+        ]
         required = len(applicable)
         assessed = sum(1 for item in applicable if item.get("tone") != "neutral")
         percentage = round(assessed / required * 100, 2) if required else 0
@@ -3820,6 +3893,7 @@ class EvaluationReportService:
                 "label": item["label"],
                 "covered": item.get("tone") != "neutral",
                 "not_applicable": bool(item.get("not_applicable")),
+                "outside_scope": bool(item.get("outside_scope")),
             }
             for item in critical_competency_status
         ]

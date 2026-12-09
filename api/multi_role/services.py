@@ -67,12 +67,22 @@ def overlap_register():
 
 
 ROLE_NAME_CACHE_SECONDS = 30 * 24 * 3600
+ROLE_NAMES_TABLE = Path(__file__).resolve().parent / "role_names_v1.json"
+
+
+@lru_cache(maxsize=1)
+def role_name_table():
+    """{"AM": {role_code: name}, ...}: the reviewed role names for the
+    candidate languages (MR-ROLENAMES-1.0, validated 9 Dec 2026)."""
+    data = json.loads(ROLE_NAMES_TABLE.read_text(encoding="utf-8"))
+    return {lang.upper(): names for lang, names in data["names"].items()}
 
 
 def candidate_role_name(role_code, english_name, language):
     """A role's name in the candidate's interface language, for the
-    between-roles screen: the approved Arabic name for Arabic, a cached
-    display translation for any other candidate language, and the English
+    between-roles screen: the approved Arabic name for Arabic, the reviewed
+    role-name table for the other candidate languages, a cached display
+    translation for a role the table doesn't cover yet, and the English
     name when no translation is available (never blank)."""
     from django.core.cache import cache
 
@@ -84,6 +94,9 @@ def candidate_role_name(role_code, english_name, language):
         return english_name
     if key == "AR":
         return ROLE_NAME_AR.get(role_code, english_name)
+    reviewed = role_name_table().get(key, {}).get(role_code)
+    if reviewed:
+        return reviewed
     cache_key = f"multi-role:role-name:{role_code}:{key}"
     cached = cache.get(cache_key)
     if cached:

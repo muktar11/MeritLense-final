@@ -34,12 +34,20 @@ CONTACT_EMAIL = "info@meritlense.com"
 SITE_URL = "https://www.meritlense.com"
 SITE_LABEL = "www.meritlense.com"
 
-# The approved confidentiality notice, inserted verbatim under the
-# signature. Left empty until the approved wording is supplied - the block
-# is hidden while empty, so nothing unapproved is ever sent.
+# The approved confidentiality notice (management decision B5, 9 Dec 2026),
+# inserted verbatim under the signature of every branded email. An empty
+# value hides the block.
 CONFIDENTIALITY_NOTICE = {
-    ENGLISH: "",
-    ARABIC: "",
+    ENGLISH: (
+        "This email and any attachments may contain confidential information intended solely for the "
+        "addressed recipient. If you are not the intended recipient, please do not use, disclose, copy or "
+        "distribute its contents. Please notify the sender and delete the message."
+    ),
+    ARABIC: (
+        "قد تحتوي هذه الرسالة وأي مرفقات معها على معلومات سرية مخصصة للمستلم المعني فقط. إذا لم تكن "
+        "المستلم المقصود، يُرجى عدم استخدام محتوياتها أو الإفصاح عنها أو نسخها أو توزيعها. يرجى إبلاغ "
+        "المرسل وحذف الرسالة."
+    ),
 }
 
 # Filled with the email's subject (and an eyebrow derived from it) by

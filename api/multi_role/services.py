@@ -15,6 +15,7 @@ Results:    per role, exactly what that role's Screening produced: readiness,
             no completed scored answer; "Incomplete" when the role's session
             did not complete. No ranking, no certificate.
 """
+import datetime
 import json
 import logging
 from functools import lru_cache
@@ -362,6 +363,86 @@ def _report_view(evaluation, language):
     return report, payload, breakdown
 
 
+# Consolidated employer report (management decision A1, 9 Dec 2026): every
+# competency of every role in exactly one of four states.
+MEETS_STANDARD = "MEETS_STANDARD"
+GAP_CONFIRMED = "GAP_CONFIRMED"
+NOT_ASSESSED = "NOT_ASSESSED"
+NOT_APPLICABLE = "NOT_APPLICABLE"
+
+# The report's five competencies, in its order.
+COMPETENCY_ORDER = (
+    ("safety_awareness", "SAFETY"),
+    ("hygiene_standards", "HYGIENE"),
+    ("communication_ability", "COMMUNICATION"),
+    ("task_execution", "PRACTICAL_TASKS"),
+    ("behavior_integrity", "BEHAVIORAL"),
+)
+
+# OUT-07 (Critical zero-score cap) went live on 8 Dec 2026 at 14:35 UTC.
+# Results scored before then stay as scored (decision A1 point 4).
+OUT07_LIVE_AT = datetime.datetime(2026, 12, 8, 14, 35, tzinfo=datetime.timezone.utc)
+
+NEXT_STEP = {
+    "READY": "PROCEED",
+    "PARTIALLY_READY": "TRAIN_THEN_REASSESS",
+    "NOT_READY": "NOT_SUITABLE_NOW",
+}
+
+
+def _competency_matrix(session, breakdown, plan, language):
+    """One row per report competency, in one of the four states."""
+    from api.reports.services import EvaluationReportService
+
+    labels = (EvaluationReportService.CANONICAL_COMPETENCY_DIMENSIONS_AR if language == "ar"
+              else EvaluationReportService.CANONICAL_COMPETENCY_DIMENSIONS)
+    profile = _profile(session)
+    criticality = profile.get("criticality") or {}
+    allocation = (profile.get("allocation") or {}).get(InterviewEvaluationTier.SCREENING, {})
+    rows_by_code = {row.get("competency_code"): row for row in breakdown}
+    cards = {card.get("dimension"): card for card in plan}
+    matrix = []
+    for (code, dimension), label in zip(COMPETENCY_ORDER, labels):
+        level = criticality.get(code, "N/A")
+        row = rows_by_code.get(code) or {}
+        card = cards.get(dimension)
+        item = {"competency_code": code, "label": label, "critical": level == "Critical",
+                "percentage": None, "score_display": "", "priority": "", "priority_display": ""}
+        if level not in ("Critical", "Non-Critical"):
+            item["state"] = NOT_APPLICABLE
+        elif not allocation.get(code) or row.get("assessment_status") in ("NOT_ASSESSED", "INSUFFICIENT_EVIDENCE") \
+                or not row:
+            item["state"] = NOT_ASSESSED
+        else:
+            below = "BELOW_THRESHOLD" in (row.get("status"), row.get("assessment_status"))
+            item.update(
+                state=GAP_CONFIRMED if (card or below) else MEETS_STANDARD,
+                percentage=row.get("percentage"),
+                score_display=row.get("score_display", ""),
+                priority=(card or {}).get("priority", ""),
+                priority_display=(card or {}).get("priority_display", ""),
+            )
+        matrix.append(item)
+    return matrix
+
+
+def _earlier_rule_note(session, evaluation, summary, readiness):
+    """Decision A1 point 4: a result scored before OUT-07 went live keeps its
+    stored outcome. Where OUT-07 would now give a different one (a Critical
+    answer scored 0 on a Ready result), say so - the result is not changed."""
+    from api.evaluations.certificate_services import zero_scored_critical_answers
+
+    if summary is None or summary.created_at >= OUT07_LIVE_AT or readiness != "READY":
+        return None
+    zero = zero_scored_critical_answers(
+        session, list(evaluation.response_results.select_related("question", "response")),
+    )
+    if not zero:
+        return None
+    return {"rule": "OUT-07", "rule_live_at": OUT07_LIVE_AT.isoformat(), "zero_scored_critical_answers": len(zero),
+            "current_rule_outcome": "PARTIALLY_READY"}
+
+
 def role_result(entry, *, viewer=None, language="en"):
     from api.evaluations.human_review_services import is_hidden_from
     from api.evaluations.readiness_record_services import EvaluationReadinessRecordService
@@ -422,6 +503,7 @@ def role_result(entry, *, viewer=None, language="en"):
         for row in breakdown
     ]
     plan = payload.get("improvement_plan") or []
+    matrix = _competency_matrix(session, breakdown, plan, language)
     return {
         **common,
         "state": RESULT,
@@ -446,6 +528,15 @@ def role_result(entry, *, viewer=None, language="en"):
         ],
         "evidence_limits": payload.get("improvement_evidence_limits") or [],
         "incomplete": answered < session.total_questions,
+        # Consolidated report (decision A1, 9 Dec 2026).
+        "competency_matrix": matrix,
+        "strengths": [row["label"] for row in matrix if row["state"] == MEETS_STANDARD],
+        "critical_met": sum(1 for row in matrix if row["critical"] and row["state"] == MEETS_STANDARD),
+        "critical_total": sum(1 for row in matrix if row["critical"]),
+        "next_step": NEXT_STEP.get(readiness, ""),
+        # The real review state, not the presence of AI notes (point 5).
+        "held_for_human_review": bool(getattr(evaluation, "is_held_for_review", False)),
+        "earlier_rule_note": _earlier_rule_note(session, evaluation, summary, readiness),
     }
 
 
@@ -463,9 +554,18 @@ def assessment_summary(assessment, *, viewer=None, language="en"):
         overall = "COMPLETED" if all(r["state"] != INCOMPLETE for r in roles) else "COMPLETED_WITH_INCOMPLETE_ROLES"
     else:
         overall = IN_PROGRESS
+    results = [r for r in roles if r["state"] == RESULT]
     return {
         "status": overall,
         "roles": roles,
+        # No overall verdict (decision A1 point 1): counts per role only.
+        "counts": {
+            "roles": len(roles),
+            "with_result": len(results),
+            "ready": sum(1 for r in results if r.get("readiness_status") == "READY"),
+            "partially_ready": sum(1 for r in results if r.get("readiness_status") == "PARTIALLY_READY"),
+            "not_ready": sum(1 for r in results if r.get("readiness_status") == "NOT_READY"),
+        },
         "incomplete_roles": [r["role_code"] for r in roles if r["state"] == INCOMPLETE],
         "certificate": None,
         "ranking": None,

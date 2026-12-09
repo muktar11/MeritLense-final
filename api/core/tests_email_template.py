@@ -106,8 +106,9 @@ class EmailTemplateTests(TestCase):
         self.assertEqual(html.count("Best regards,"), 1)
         self.assertNotIn("<!--ml:", html)
 
-    def test_confidentiality_notice_is_hidden_until_set_then_inserted_verbatim(self):
-        send_mail("Info", "Hello,\n\nText.", "noreply@meritlense.com", ["a@example.com"])
+    def test_confidentiality_notice_is_hidden_when_empty_and_inserted_verbatim(self):
+        with mock.patch.dict(CONFIDENTIALITY_NOTICE, {"en": ""}):
+            send_mail("Info", "Hello,\n\nText.", "noreply@meritlense.com", ["a@example.com"])
         self.assertNotIn("Confidentiality notice", _html(mail.outbox[0]))
 
         notice = "This email is confidential & intended only for the addressee."
@@ -116,6 +117,18 @@ class EmailTemplateTests(TestCase):
         html = _html(mail.outbox[1])
         self.assertIn("Confidentiality notice", html)
         self.assertIn("This email is confidential &amp; intended only for the addressee.", html)
+
+    def test_approved_confidentiality_notice_is_in_every_branded_email(self):
+        """Management decision B5 (9 Dec 2026): approved wording, EN and AR."""
+        send_mail("Info", "Hello,\n\nText.", "noreply@meritlense.com", ["a@example.com"])
+        html = _html(mail.outbox[0])
+        self.assertIn("Confidentiality notice", html)
+        self.assertIn("intended solely for the addressed recipient", html)
+        self.assertIn("Please notify the sender and delete the message.", html)
+        self.assertIn("info@meritlense.com", html)
+        self.assertIn("www.meritlense.com", html)
+        self.assertTrue(CONFIDENTIALITY_NOTICE["ar"].startswith("قد تحتوي هذه الرسالة"))
+        self.assertTrue(CONFIDENTIALITY_NOTICE["ar"].endswith("وحذف الرسالة."))
 
     def test_document_request_email_asks_to_upload_under_account_documents(self):
         for lang, eyebrow, title, line in (

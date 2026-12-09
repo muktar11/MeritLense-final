@@ -3169,13 +3169,46 @@ class EvaluationReportService:
             (label, tokens, risk_key)
             for label, (tokens, risk_key) in zip(dimensions, matchers)
         ]
-        from api.evaluations.certificate_services import role_competency_config
+        from api.evaluations.certificate_services import role_competency_config, role_dimension_criticality
 
         role_config = role_competency_config(
             role_code, getattr(session, "question_set_version", ""), getattr(session, "evaluation_tier", "")
         )
+        role_marking = role_dimension_criticality(role_code, getattr(session, "question_set_version", "")) or {}
         items = []
         for label, tokens, risk_key in categories:
+            # Management decision A1 (9 Dec 2026): a competency the role has
+            # but this tier's questions don't cover (a Non-Critical one in a
+            # Screening) is Not Assessed - never N/A, never a gap, never a 0.
+            dimension = cls.RISK_KEY_TO_DIMENSION.get(risk_key)
+            if (
+                role_config is not None and dimension not in role_config
+                and role_marking.get(dimension) in ("CRITICAL", "NON_CRITICAL")
+            ):
+                not_assessed_label = "غير مقيَّم" if language == "ar" else "Not Assessed"
+                items.append(
+                    {
+                        "label": label,
+                        "status_label": not_assessed_label,
+                        "tone": "neutral",
+                        "not_applicable": False,
+                        "outside_scope": True,
+                        "risk_level": "Low",
+                        "risk_score": 0,
+                        "score_display": not_assessed_label,
+                        "percentage": 0,
+                        "score": 0,
+                        "max_score": 0,
+                        "pass_threshold": 0,
+                        "summary": (
+                            "لا يشمله هذا الفحص الأولي، فهو يقيّم الكفاءات الحرجة للدور فقط. ليس فجوة ولا يُحتسب صفرًا."
+                            if language == "ar" else
+                            "Not covered by this screening, which assesses the role's Critical competencies only. "
+                            "It is not a gap and is not scored as zero."
+                        ),
+                    }
+                )
+                continue
             # A dimension this role's Required/Critical config doesn't list
             # at all is Not Applicable - a deliberate exclusion, not a gap
             # in coverage - so it must never read the same as "we should
@@ -3275,7 +3308,12 @@ class EvaluationReportService:
             role_code, getattr(session, "question_set_version", ""), getattr(session, "evaluation_tier", "")
         ) is None:
             return None
-        applicable = [item for item in critical_competency_status if not item.get("not_applicable")]
+        # Not Applicable and outside-this-screening (Not Assessed) items are
+        # not required for this assessment, so neither counts as missing.
+        applicable = [
+            item for item in critical_competency_status
+            if not item.get("not_applicable") and not item.get("outside_scope")
+        ]
         required = len(applicable)
         assessed = sum(1 for item in applicable if item.get("tone") != "neutral")
         percentage = round(assessed / required * 100, 2) if required else 0
@@ -3820,6 +3858,7 @@ class EvaluationReportService:
                 "label": item["label"],
                 "covered": item.get("tone") != "neutral",
                 "not_applicable": bool(item.get("not_applicable")),
+                "outside_scope": bool(item.get("outside_scope")),
             }
             for item in critical_competency_status
         ]

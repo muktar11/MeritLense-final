@@ -816,13 +816,53 @@ class EvaluationReportApiTests(TestCase):
         self.assertEqual(
             coverage,
             [
-                {"label": "Safety", "covered": True, "not_applicable": False},
-                {"label": "Hygiene", "covered": True, "not_applicable": False},
-                {"label": "Communication", "covered": True, "not_applicable": False},
-                {"label": "Practical Tasks", "covered": True, "not_applicable": False},
-                {"label": "Behavioral Indicators", "covered": False, "not_applicable": False},
+                {"label": "Safety", "covered": True, "not_applicable": False, "outside_scope": False},
+                {"label": "Hygiene", "covered": True, "not_applicable": False, "outside_scope": False},
+                {"label": "Communication", "covered": True, "not_applicable": False, "outside_scope": False},
+                {"label": "Practical Tasks", "covered": True, "not_applicable": False, "outside_scope": False},
+                {"label": "Behavioral Indicators", "covered": False, "not_applicable": False, "outside_scope": False},
             ],
         )
+
+    def test_screening_non_critical_competency_is_not_assessed_not_na(self):
+        """Management decision A1 (9 Dec 2026). A Driver Screening covers
+        Safety and Practical Task (Critical) only. Communication and
+        Behavioral (Non-Critical in the role profile) are Not Assessed -
+        outside this screening, not a gap, not zero - and only Hygiene (N/A
+        in the profile) is Not Applicable. Neither counts as missing."""
+        screening_config = {"SAFETY": "CRITICAL", "PRACTICAL_TASKS": "CRITICAL"}
+        driver_marking = {"SAFETY": "CRITICAL", "PRACTICAL_TASKS": "CRITICAL", "COMMUNICATION": "NON_CRITICAL",
+                          "BEHAVIORAL": "NON_CRITICAL", "HYGIENE": "NOT_APPLICABLE"}
+        session = SimpleNamespace(question_set_version="GOV2.0-RC1", evaluation_tier="SCREENING")
+        breakdown = [
+            {"competency_code": "safety_awareness", "competency_name": "Safety Awareness", "assessment_status": "ASSESSED",
+             "status": "PASSED", "score_display": "15.00/15.00", "percentage": 100, "score": 15, "max_score": 15},
+            {"competency_code": "task_execution", "competency_name": "Practical Task Execution", "assessment_status": "ASSESSED",
+             "status": "PASSED", "score_display": "10.00/15.00", "percentage": 66.67, "score": 10, "max_score": 15},
+        ]
+        with patch("api.evaluations.certificate_services.role_competency_config", return_value=screening_config), \
+                patch("api.evaluations.certificate_services.role_dimension_criticality", return_value=driver_marking):
+            for language, not_assessed, not_applicable in (("en", "Not Assessed", "N/A"), ("ar", "غير مقيَّم", "غير منطبق")):
+                status = EvaluationReportService._build_critical_competency_status(
+                    competency_breakdown=breakdown, risk_indicators={}, role_code="driver", session=session,
+                    language=language,
+                )
+                by_dim = dict(zip(["SAFETY", "HYGIENE", "COMMUNICATION", "PRACTICAL_TASKS", "BEHAVIORAL"], status))
+                for dim in ("COMMUNICATION", "BEHAVIORAL"):
+                    self.assertEqual(by_dim[dim]["status_label"], not_assessed)
+                    self.assertFalse(by_dim[dim]["not_applicable"])
+                    self.assertTrue(by_dim[dim]["outside_scope"])
+                    self.assertEqual(by_dim[dim]["score_display"], not_assessed)
+                self.assertTrue(by_dim["HYGIENE"]["not_applicable"])
+                self.assertEqual(by_dim["HYGIENE"]["status_label"], not_applicable)
+
+                coverage = EvaluationReportService._build_required_competency_coverage(
+                    role_code="driver", critical_competency_status=status, session=session, language=language,
+                )
+                self.assertEqual((coverage["assessed"], coverage["required"]), (2, 2))
+                self.assertTrue(coverage["is_complete"])
+                panel = EvaluationReportService._derive_assessment_coverage(status)
+                self.assertEqual([p["outside_scope"] for p in panel], [False, False, True, False, True])
 
     def test_driver_hygiene_shows_not_applicable_not_not_assessed(self):
         """Driver is migrated onto ROLE_COMPETENCY_CONFIG, which excludes

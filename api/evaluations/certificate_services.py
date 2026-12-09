@@ -315,6 +315,29 @@ def _bank_version_config(role_code, question_set_version, evaluation_tier):
     }
 
 
+def role_dimension_criticality(role_code, question_set_version=""):
+    """The role profile's own marking of every competency, whatever the
+    tier: {dimension: "CRITICAL" | "NON_CRITICAL" | "NOT_APPLICABLE"}, or
+    None for a session not on a pooled bank. Used to tell a competency the
+    role excludes (Not Applicable) from one the role has but this tier's
+    questions don't cover (Not Assessed) - management decision A1, 9 Dec
+    2026. Readiness keeps using role_competency_config."""
+    if not question_set_version:
+        return None
+    from api.interviews.models import QuestionBankVersion
+
+    bank = QuestionBankVersion.objects.filter(version=question_set_version).first()
+    profile = bank.profile_for(role_code) if bank else None
+    if not profile:
+        return None
+    marking = {"Critical": "CRITICAL", "Non-Critical": "NON_CRITICAL"}
+    return {
+        COMPETENCY_DIMENSIONS[code]: marking.get(level, "NOT_APPLICABLE")
+        for code, level in (profile.get("criticality") or {}).items()
+        if code in COMPETENCY_DIMENSIONS
+    }
+
+
 def role_competency_config(role_code, question_set_version="", evaluation_tier=""):
     return (
         _bank_version_config(role_code, question_set_version, evaluation_tier)

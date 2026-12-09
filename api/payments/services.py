@@ -1143,7 +1143,9 @@ class StripeService:
         if not payment_intent_id:
             return None
         payment = Payment.objects.filter(stripe_payment_intent_id=payment_intent_id).first()
-        if not payment or payment.refunded_at:
+        if not payment:
+            return self._handle_package_request_refund(charge_data, payment_intent_id)
+        if payment.refunded_at:
             return payment
         with transaction.atomic():
             payment.status = 'REFUNDED'
@@ -1152,6 +1154,32 @@ class StripeService:
             RefundService.revoke_unused_entitlement(payment)
         logger.info(f"Payment refunded via Stripe: {payment.stripe_payment_intent_id}")
         return payment
+
+    def _handle_package_request_refund(self, charge_data, payment_intent_id):
+        """A refund of a package request's one-time Payment Link payment
+        (management decision A8, 9 Dec 2026). Such a payment has no local
+        Payment row; its PaymentIntent carries package_request_id in its
+        metadata. Only a full refund revokes the plan; a partial refund is
+        left for an admin to settle. A recurring package request is
+        withdrawn by cancelling its Stripe subscription, which
+        customer.subscription.deleted already handles."""
+        from .package_request_services import PackageRequestService
+
+        if not charge_data.get('refunded'):
+            logger.info(f"Partial refund on {payment_intent_id}: no automatic revocation")
+            return None
+        package_request_id = (charge_data.get('metadata') or {}).get('package_request_id')
+        if not package_request_id:
+            try:
+                intent = stripe.PaymentIntent.retrieve(payment_intent_id)
+            except stripe.error.StripeError:
+                logger.exception(f"Refund on {payment_intent_id}: could not read its PaymentIntent")
+                return None
+            package_request_id = (intent.get('metadata') or {}).get('package_request_id')
+        if not package_request_id:
+            logger.info(f"Refund on {payment_intent_id}: no local payment or package request")
+            return None
+        return PackageRequestService.revoke_after_refund(package_request_id, reference=payment_intent_id)
 
     def _extract_invoice_subscription_id(self, invoice_data):
         """Stripe moved the invoice-to-subscription reference across API

@@ -347,6 +347,25 @@ class PackageRequestService:
         return package_request
 
     @classmethod
+    def revoke_after_refund(cls, package_request_ref, *, reference):
+        """Called from the charge.refunded webhook when an activated
+        request's Payment Link payment is fully refunded. Idempotent -
+        webhooks can be delivered more than once."""
+        from .refund_services import RefundService
+
+        try:
+            package_request = get_by_identifier(PackageRequest.objects.all(), package_request_ref)
+        except PackageRequest.DoesNotExist:
+            logger.warning("revoke_after_refund: no PackageRequest found for %r", package_request_ref)
+            return None
+        if package_request.status != PackageRequestStatus.PAID:
+            logger.info("revoke_after_refund: package request %s is %s, nothing activated to revoke",
+                        package_request.public_id, package_request.status)
+            return package_request
+        RefundService.revoke_package_request(package_request, reference=reference)
+        return package_request
+
+    @classmethod
     def confirm_bank_transfer(cls, *, package_request, actor, payment_date=None, note=""):
         """A SuperAdmin/Ops manual alternative to Pay Online's automatic
         Stripe-webhook confirmation (activate_after_payment), for a company

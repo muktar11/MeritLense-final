@@ -112,7 +112,89 @@ class RefundService:
             )
 
     @classmethod
+    def revoke_package_request(cls, package_request, *, reference):
+        """Reverses a fully refunded package request (Payment Link or bank
+        transfer) - management decision A8, 9 Dec 2026. Its Subscription is
+        cancelled and its DealRecord deactivated, so nothing more can be
+        drawn from it. When the company has no other active plan, sessions
+        still holding a reserved Slot from the company's balances are
+        cancelled (their Slot goes back to the balance) and what remains is
+        revoked; consumed Slots/Points are never touched. Idempotent:
+        returns False when there was nothing left to revoke."""
+        from .entitlement_services import EntitlementService
+        from .models import Subscription
+
+        with transaction.atomic():
+            subscriptions = list(
+                Subscription.objects.select_for_update()
+                .filter(metadata__package_request_id=str(package_request.public_id))
+                .exclude(status="CANCELED")
+            )
+            deal = package_request.deal_record
+            deal_active = deal is not None and deal.is_active
+            if not subscriptions and not deal_active:
+                return False
+            now = timezone.now()
+            for subscription in subscriptions:
+                subscription.status = "CANCELED"
+                subscription.canceled_at = now
+                subscription.save(update_fields=["status", "canceled_at", "updated_at"])
+            if deal_active:
+                deal.is_active = False
+                deal.save(update_fields=["is_active", "updated_at"])
+
+            company = package_request.company
+            if EntitlementService._active_recurring_subscription(company) is None:
+                cls._cancel_reservations(
+                    SlotReservation.objects.filter(
+                        owner_company=company, status=SlotReservation.RESERVED,
+                    ),
+                    reference=reference,
+                )
+                for balance in PackageBalance.objects.select_for_update().filter(
+                    owner_company=company, current_balance__gt=0,
+                ):
+                    credit = balance.current_balance
+                    balance.current_balance = 0
+                    balance.save(update_fields=["current_balance", "updated_at"])
+                    BalanceTransaction.objects.create(
+                        balance=balance,
+                        transaction_type=BalanceTransaction.REFUND,
+                        amount=-credit,
+                        balance_after=0,
+                        reference=f"refund:{reference}",
+                    )
+
+        AuditLogService.log_system(
+            action=AuditLogAction.PAYMENT_REFUNDED,
+            category=AuditLogCategory.PAYMENT,
+            description=(
+                f"Package request {package_request.public_id} refunded: plan cancelled and remaining "
+                f"entitlement revoked ({reference})"
+            ),
+            resource=package_request,
+            data={
+                "package_request_id": str(package_request.public_id),
+                "subscriptions_cancelled": [s.id for s in subscriptions],
+                "deal_record_id": deal.id if deal is not None else None,
+                "reference": reference,
+            },
+        )
+        return True
+
+    @classmethod
     def _cancel_sessions_losing_entitlement_backing(cls, payment):
+        cls._cancel_reservations(
+            SlotReservation.objects.filter(
+                balance__source_payment=payment,
+                status=SlotReservation.RESERVED,
+            ),
+            reference=payment.stripe_payment_intent_id,
+            payment_id=payment.id,
+        )
+
+    @classmethod
+    def _cancel_reservations(cls, reservations, *, reference, payment_id=None):
         # Deferred import: api.sessions.services also imports from this
         # app (api.payments.entitlement_services), so importing it at
         # module load time here would risk a circular import at Django
@@ -121,10 +203,7 @@ class RefundService:
         from api.payments.notifications import send_reservation_invalidated_email
         from api.sessions.services import InterviewSessionService
 
-        reservations = SlotReservation.objects.filter(
-            balance__source_payment=payment,
-            status=SlotReservation.RESERVED,
-        ).select_related("session", "session__candidate")
+        reservations = reservations.select_related("session", "session__candidate")
         for reservation in reservations:
             session = reservation.session
             InterviewSessionService.cancel_session(
@@ -135,10 +214,10 @@ class RefundService:
                 category=AuditLogCategory.SESSION,
                 description=(
                     f"Interview session cancelled for {session.candidate.get_full_name()} - its Slot "
-                    f"reservation lost entitlement backing when payment {payment.stripe_payment_intent_id} was refunded"
+                    f"reservation lost entitlement backing when payment {reference} was refunded"
                 ),
                 resource=session,
-                data={"session_id": str(session.public_id), "payment_id": payment.id},
+                data={"session_id": str(session.public_id), "payment_id": payment_id, "reference": reference},
             )
             send_reservation_invalidated_email(
                 candidate=session.candidate, created_by=session.created_by, company=session.candidate.company,

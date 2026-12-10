@@ -259,7 +259,7 @@ class CreationTests(_BankMixin, TestCase):
 
 
 class ResultTests(_BankMixin, TestCase):
-    def _answer(self, session, *, skip_competencies=(), mode="complete", blank_question_ids=()):
+    def _answer(self, session, *, skip_competencies=(), mode="complete", blank_question_ids=(), blank_mode="none"):
         """Answers the session's questions (except those of skipped
         competencies) and scores it, as the interview flow would. Questions
         in `blank_question_ids` get an answer with none of the expected
@@ -270,7 +270,7 @@ class ResultTests(_BankMixin, TestCase):
                 continue
             r = CandidateResponse.objects.create(session=session, question=q, transcript="(answer)",
                                                  original_transcript="(answer)", transcript_language="en")
-            extractor = Extractor("none" if q.pk in blank_question_ids else mode)
+            extractor = Extractor(blank_mode if q.pk in blank_question_ids else mode)
             with mock.patch.object(ResponseInterpretationService, "get_provider", return_value=extractor):
                 AIProcessingOrchestrationService.interpret_response(response=r)
                 r.refresh_from_db()
@@ -360,6 +360,28 @@ class ResultTests(_BankMixin, TestCase):
         self.assertEqual(old["earlier_rule_note"]["rule"], "OUT-07")
         self.assertEqual(old["earlier_rule_note"]["current_rule_outcome"], "PARTIALLY_READY")
         self.assertEqual(old["earlier_rule_note"]["zero_scored_critical_answers"], 1)
+
+    def test_i_dont_know_answer_with_zero_confidence_scores_zero_not_incomplete(self):
+        """Decision A6 (9 Dec 2026), seen live on 10 Dec: "I am not sure." on a
+        Driver Practical Task question. The interpreter found nothing and
+        reported 0 confidence; that used to leave the answer unscored and
+        the role "Incomplete". It scores 0, is not held, and OUT-07 applies:
+        Partially Ready with a High gap and its training."""
+        from api.evaluations.models import SessionEvaluationSummary
+
+        assessment = self._create(["driver", "security_guard"])
+        s1 = assessment.roles.get(position=1).session
+        blank = s1.questions.filter(question_template__skill_id="task_execution").order_by("question_order").first()
+        self._answer(s1, blank_question_ids={blank.pk}, blank_mode="non_answer")
+        summary = SessionEvaluationSummary.objects.get(evaluation=s1.linked_evaluation)
+        self.assertEqual([z["question_id"] for z in summary.metadata["zero_scored_critical_answers"]],
+                         [str(blank.public_id)])
+        result = s1.linked_evaluation.response_results.get(question=blank)
+        self.assertEqual(result.score, 0)
+        self.assertFalse(result.requires_human_review)
+        s1.linked_evaluation.refresh_from_db()
+        self.assertEqual(s1.linked_evaluation.readiness_status, "PARTIALLY_READY")
+        self.assertFalse(s1.linked_evaluation.is_held_for_review)
 
     def test_ready_result_scored_before_out07_shows_one_consistent_gap(self):
         """Management review, 10 Dec 2026 (the 8 Dec Driver report): a Ready

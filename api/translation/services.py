@@ -892,6 +892,29 @@ class ResponseInterpretationService:
 
 
 class EvaluationInputBuilderService:
+    @staticmethod
+    def _is_clear_non_answer(response, indicators):
+        """Management decision A6 (9 Dec 2026): an off-topic or "I don't
+        know" answer scores 0 and is not held. Such an answer gives the
+        interpreter nothing to extract, so it may report a very low
+        confidence; that low confidence alone must not turn the answer into
+        unreliable evidence (left unscored, role "Incomplete"). A clear
+        non-answer: a transcript, no expected point found, and no
+        uncertainty note, transcript issue, failed translation, indicator
+        review item, negative evidence or safety/compliance concern. A
+        garbled or untranslatable answer still stays unscored as before."""
+        return bool(
+            (getattr(response, "transcript", "") or getattr(response, "original_transcript", "") or "").strip()
+            and not indicators.get("mentioned_steps")
+            and not indicators.get("uncertainty_notes")
+            and not indicators.get("transcript_issues")
+            and getattr(response, "translation_status", "") != "FAILED"
+            and not indicators.get("indicator_review_ids")
+            and not indicators.get("negative_evidence_ids")
+            and not indicators.get("safety_risks")
+            and not indicators.get("compliance_risks")
+        )
+
     @classmethod
     def _build_from_indicator_ids(cls, *, response, interpretation, template):
         """Indicator-ID mode. Accepted Must Include evidence is passed to the
@@ -903,7 +926,9 @@ class EvaluationInputBuilderService:
         indicators = interpretation.normalized_indicators
         review_reasons = []
         confidence_score = interpretation.confidence_score
-        if confidence_score is not None and confidence_score < Decimal(str(settings.AI_INTERPRETATION_MIN_CONFIDENCE)):
+        non_answer = cls._is_clear_non_answer(response, indicators)
+        if (confidence_score is not None and confidence_score < Decimal(str(settings.AI_INTERPRETATION_MIN_CONFIDENCE))
+                and not non_answer):
             review_reasons.append(
                 f"Interpretation confidence {confidence_score} is below the configured threshold "
                 f"{settings.AI_INTERPRETATION_MIN_CONFIDENCE}."
@@ -959,12 +984,14 @@ class EvaluationInputBuilderService:
             "legal_disclaimer": LEGAL_DISCLAIMER_TEXT,
             "metadata": {
                 "score_evidence_reliable": not bool(
-                    (confidence_score is not None and confidence_score < Decimal(str(settings.AI_INTERPRETATION_MIN_CONFIDENCE)))
+                    (confidence_score is not None and confidence_score < Decimal(str(settings.AI_INTERPRETATION_MIN_CONFIDENCE))
+                     and not non_answer)
                     or indicators.get("uncertainty_notes")
                     or indicators.get("transcript_issues")
                     or response.translation_status == "FAILED"
                     or indicators.get("indicator_review_ids")
                 ),
+                "non_answer": non_answer,
                 "question_code": getattr(template, "question_code", ""),
                 "question_version": getattr(template, "question_version", ""),
                 "rubric_version": response.session.rubric_version,
@@ -1014,7 +1041,9 @@ class EvaluationInputBuilderService:
         }
         review_reasons = []
         confidence_score = interpretation.confidence_score
-        if confidence_score is not None and confidence_score < Decimal(str(settings.AI_INTERPRETATION_MIN_CONFIDENCE)):
+        non_answer = cls._is_clear_non_answer(response, interpretation.normalized_indicators)
+        if (confidence_score is not None and confidence_score < Decimal(str(settings.AI_INTERPRETATION_MIN_CONFIDENCE))
+                and not non_answer):
             review_reasons.append(
                 f"Interpretation confidence {confidence_score} is below the configured threshold "
                 f"{settings.AI_INTERPRETATION_MIN_CONFIDENCE}."
@@ -1039,7 +1068,8 @@ class EvaluationInputBuilderService:
             "legal_disclaimer": LEGAL_DISCLAIMER_TEXT,
             "metadata": {
                 "score_evidence_reliable": not bool(
-                    (confidence_score is not None and confidence_score < Decimal(str(settings.AI_INTERPRETATION_MIN_CONFIDENCE)))
+                    (confidence_score is not None and confidence_score < Decimal(str(settings.AI_INTERPRETATION_MIN_CONFIDENCE))
+                     and not non_answer)
                     or interpretation.normalized_indicators.get("uncertainty_notes")
                     or interpretation.normalized_indicators.get("transcript_issues")
                     or response.translation_status == "FAILED"

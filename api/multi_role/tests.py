@@ -361,6 +361,70 @@ class ResultTests(_BankMixin, TestCase):
         self.assertEqual(old["earlier_rule_note"]["current_rule_outcome"], "PARTIALLY_READY")
         self.assertEqual(old["earlier_rule_note"]["zero_scored_critical_answers"], 1)
 
+    def test_ready_result_scored_before_out07_shows_one_consistent_gap(self):
+        """Management review, 10 Dec 2026 (the 8 Dec Driver report): a Ready
+        result scored before OUT-07 with a zero-scored Critical answer keeps
+        its stored outcome, and every indicator agrees with the gap - Gap
+        Confirmed (High) with its training, High risk with its reason, not a
+        strength, no "No Improvement Plan", held for review only if it really
+        is, identity shown apart from readiness."""
+        from api.evaluations.models import SessionEvaluationSummary
+        from api.reports.services import EvaluationReportService
+        from api.sessions.identity_services import InterviewSessionPrecheckService
+
+        assessment = self._create(["driver", "security_guard"])
+        s1 = assessment.roles.get(position=1).session
+        blank = s1.questions.filter(question_template__skill_id="task_execution").order_by("question_order").first()
+        self._answer(s1, blank_question_ids={blank.pk})
+        InterviewSessionPrecheckService.record_candidate_consent(
+            s1, ip_address="127.0.0.1", user_agent="test", actor=None, display_language="EN",
+        )
+        # As scored on 8 Dec before 14:35 UTC: no OUT-07 record, stored Ready.
+        summary = SessionEvaluationSummary.objects.get(evaluation=s1.linked_evaluation)
+        summary.metadata.pop("zero_scored_critical_answers", None)
+        summary.save(update_fields=["metadata"])
+        future = timezone.now() + timedelta(days=1)
+        ready = {"code": "READY", "value": "Ready", "display": "Ready"}
+        with mock.patch.object(EvaluationReportService, "OUT07_LIVE_AT", future), \
+                mock.patch.object(EvaluationReportService, "_resolve_readiness_indicator", return_value=ready):
+            report = EvaluationReportService.generate_for_evaluation(evaluation=s1.linked_evaluation, actor=self.owner)
+        payload = report.report_payload
+
+        self.assertEqual(payload["executive_summary"]["readiness_indicator"]["code"], "READY")  # unchanged
+        plan = payload["improvement_plan"]
+        self.assertEqual([(c["dimension"], c["priority"]) for c in plan], [("PRACTICAL_TASKS", "High")])
+        self.assertTrue(plan[0]["training_area"])
+        self.assertEqual(payload["risk_indicators"]["practical_tasks_risk"]["level"], "High")
+        self.assertIn("scored 0", payload["risk_indicators"]["practical_tasks_risk"]["evidence"][0])
+        task_row = next(r for r in payload["competency_breakdown"] if r["competency_code"] == "task_execution")
+        self.assertTrue(task_row["gap_confirmed"])
+        task_status = next(i for i in payload["critical_competency_status"] if i["label"] == "Practical Task Execution")
+        self.assertTrue(task_status["status_label"].startswith("Gap Confirmed"))
+        self.assertFalse(any("practical" in s.lower() for s in payload["executive_summary"]["top_strengths"]))
+        self.assertTrue(any("practical" in s.lower() for s in payload["executive_summary"]["top_risks"]))
+        self.assertEqual(payload["executive_summary"]["suggested_action"], "PROCEED_WITH_TRAINING")
+        self.assertEqual(payload["executive_summary"]["earlier_rule_note"]["current_rule_outcome"], "PARTIALLY_READY")
+        self.assertFalse(payload["assessment_context"]["human_review_required"])
+        self.assertEqual(payload["executive_summary"]["identity_status"], "Not verified")
+        self.assertIn("separate control", payload["executive_summary"]["identity_note"])
+        # No card for Not Assessed / Not Applicable competencies.
+        self.assertFalse({c["dimension"] for c in plan} & {"HYGIENE", "COMMUNICATION", "BEHAVIORAL"})
+
+        with mock.patch("api.evaluations.readiness_record_services.EvaluationReadinessRecordService"
+                        ".current_readiness_status", return_value="READY"):
+            driver = services.assessment_summary(assessment, viewer=self.owner)["roles"][0]
+        self.assertEqual(driver["readiness_status"], "READY")
+        self.assertEqual(driver["next_step"], "PROCEED_WITH_TRAINING")
+        self.assertEqual([g["priority"] for g in driver["gaps"]], ["High"])
+        row = next(r for r in driver["competency_matrix"] if r["competency_code"] == "task_execution")
+        self.assertEqual((row["state"], row["assessed"], row["priority"]), (services.GAP_CONFIRMED, True, "High"))
+        self.assertTrue(row["training_area"])
+        self.assertEqual(driver["assessed_labels"], ["Safety Awareness", "Practical Task Execution"])
+        self.assertEqual(driver["not_assessed_labels"], ["Communication Ability", "Behavioral Indicators"])
+        self.assertEqual(driver["not_applicable_labels"], ["Hygiene & Standards"])
+        self.assertEqual(driver["strengths"], ["Safety Awareness"])
+        self.assertFalse(driver["identity_verified"])
+
     def test_gap_in_a_critical_competency_below_its_pass_mark_is_high_priority(self):
         """Manager decision, 8 Dec 2026: every gap in a Critical competency is
         High priority, not only one with a zero-scored answer. Two blank

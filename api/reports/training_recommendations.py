@@ -24,6 +24,7 @@ RISK_KEY_TO_DIMENSION = {
     "practical_tasks_risk": PRACTICAL_TASKS,
     "integrity_risk": BEHAVIORAL,
 }
+DIMENSION_TO_RISK_KEY = {dimension: risk_key for risk_key, dimension in RISK_KEY_TO_DIMENSION.items()}
 
 # Spec section 6: the 21 roles mapped to the 11 specialized role groups.
 ROLE_GROUPS = {

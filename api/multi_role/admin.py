@@ -13,8 +13,10 @@ class MultiRoleAssessmentRoleInline(admin.TabularInline):
 
 @admin.register(MultiRoleAssessment)
 class MultiRoleAssessmentAdmin(admin.ModelAdmin):
-    list_display = ("public_id", "candidate", "organization", "language", "status", "created_at")
-    list_filter = ("status", "language")
+    list_display = ("public_id", "candidate", "organization", "language", "answer_language", "status", "created_at")
+    # answer_language = the candidate's display language: the monthly check
+    # in docs/multi_role/LANGUAGE_ISSUE_LOG.md filters on it.
+    list_filter = ("status", "language", "answer_language")
     search_fields = ("public_id", "candidate__first_name", "candidate__last_name", "roles__role_code")
     readonly_fields = ("public_id", "overlap_register_version", "cancelled_at", "created_at", "updated_at")
     raw_id_fields = ("candidate", "organization", "created_by")

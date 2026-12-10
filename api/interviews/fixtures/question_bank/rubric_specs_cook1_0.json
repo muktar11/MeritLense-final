@@ -1,5 +1,5 @@
 {
- "spec_version": "COOK1.0-rubrics-pre-review",
+ "spec_version": "COOK1.0-rubrics-mgmt-authorised",
  "bank_version": "COOK1.0",
  "authority": "Rulebook v1.0 GOV-06, SCR-01 to SCR-08; GOV2.0 generic 5/3/0 note and rule templates (management decisions of 20 and 22 Oct 2026) applied unchanged to the Cooking bank.",
  "ordinals": "Point numbers are 1-based positions in the question's English Must Include list.",

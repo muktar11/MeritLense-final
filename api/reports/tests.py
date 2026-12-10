@@ -351,7 +351,7 @@ class EvaluationReportApiTests(TestCase):
             response.data["report_payload"]["executive_summary"]["reliability_factors"],
         )
         self.assertIn(
-            "Response consistency requires review",
+            "Notes on some answers (information only)",
             response.data["report_payload"]["executive_summary"]["reliability_factors"],
         )
         self.assertEqual(response.data["report_payload"]["rule_engine_version"], "v1.0")
@@ -2376,7 +2376,15 @@ class ImprovementPlanTrainingRecommendationTests(TestCase):
         breakdown = self._breakdown(safety="PASS")
         risks = self._risks(safety_risk="Medium")  # risk level alone is not a confirmed gap
         self.assertEqual(self._plan(breakdown=breakdown, risks=risks, evidence=[]), [])
-        self.assertEqual(self._plan(readiness="READY"), [])
+        self.assertEqual(self._plan(readiness="READY", breakdown=breakdown, risks=risks, evidence=[]), [])
+
+    def test_confirmed_gap_gets_its_card_whatever_the_readiness(self):
+        """Management review, 10 Dec 2026: a confirmed gap is never hidden
+        behind "No Improvement Plan Required" (e.g. a Ready result scored
+        before OUT-07)."""
+        plan = self._plan(readiness="READY")
+        self.assertEqual([item["dimension"] for item in plan], ["SAFETY"])
+        self.assertTrue(plan[0]["training_area"])
 
     def test_no_wording_claims_training_completed_or_skills_improved(self):
         for language in ("en", "ar"):

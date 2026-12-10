@@ -1147,6 +1147,23 @@
               <div class="summary-value">{{ summary.suggested_action_display }}</div>
             </div>
 
+            {% if summary.earlier_rule_note %}
+            <div class="summary-row">
+              <div class="summary-label">القاعدة المطبّقة</div>
+              <div class="summary-value"><div class="summary-subcopy">{{ summary.earlier_rule_note.text }}</div></div>
+            </div>
+            {% endif %}
+
+            {% if summary.identity_status %}
+            <div class="summary-row">
+              <div class="summary-label">التحقق من الهوية</div>
+              <div class="summary-value">
+                {{ summary.identity_status }} <span class="summary-subcopy">(مستقل عن نتيجة الجاهزية)</span>
+                <div class="summary-subcopy">{{ summary.identity_note }}</div>
+              </div>
+            </div>
+            {% endif %}
+
             <div class="summary-row">
               <div class="summary-label">تغطية التقييم</div>
               <div class="summary-value">
@@ -1422,8 +1439,9 @@
 
             <div class="identity-metrics single">
               <div class="mini-metric">
-                <div class="mini-label">حالة التحقق من الهوية</div>
-                <div class="mini-value">{{ identity.employer_status }}</div>
+                <div class="mini-label">حالة التحقق من الهوية (مستقلة عن نتيجة الجاهزية)</div>
+                <div class="mini-value">{{ identity.status_display|default:identity.employer_status }}</div>
+                {% if identity.readiness_note %}<div class="tiny-copy" style="margin-top: 4px;">{{ identity.readiness_note }}</div>{% endif %}
               </div>
             </div>
           </div>
@@ -1512,7 +1530,9 @@
                   </td>
                   <td><span class="score-strong">{{ item.score_display }}</span></td>
                   <td>
-                    {% if item.has_critical_failure and item.assessment_status != "NOT_ASSESSED" and item.assessment_status != "INSUFFICIENT_EVIDENCE" %}
+                    {% if item.gap_confirmed %}
+                      <span class="status-text status-danger"><span class="dot"></span>فجوة مؤكدة{% if item.gap_priority_display %} &middot; {{ item.gap_priority_display }}{% endif %}</span>
+                    {% elif item.has_critical_failure and item.assessment_status != "NOT_ASSESSED" and item.assessment_status != "INSUFFICIENT_EVIDENCE" %}
                       <span class="status-text status-danger"><span class="dot"></span>فشل حرج</span>
                     {% elif item.assessment_status == "MEETS_THRESHOLD" or item.assessment_status == "EVALUATED" %}
                       <span class="status-text status-good"><span class="dot"></span>ناجح</span>
@@ -1752,7 +1772,9 @@
             <div class="list-card-title">الإجراء الموصى به لصاحب العمل</div>
             <div class="metric-value" style="margin-top: 6px;">{{ summary.suggested_action_display }}</div>
             <div class="metric-copy">
-              {% if summary.readiness_indicator.code == "READY" %}
+              {% if summary.readiness_indicator.code == "READY" and report.improvement_plan %}
+                النتيجة المحفوظة جاهز، ولا تزال الفجوة المؤكدة أعلاه بحاجة إلى تدريب. امضِ قدمًا وفق ضوابط التوظيف المعتادة وأكمل التدريب الموصى به ثم أعد التقييم.
+              {% elif summary.readiness_indicator.code == "READY" %}
                 استوفى المرشح متطلبات الجاهزية الحالية للدور المقيَّم. يمكن لأصحاب العمل المضي قدمًا باستخدام ضوابط التوظيف المعتادة.
               {% elif summary.readiness_indicator.code == "PARTIALLY_READY" %}
                 تم تحديد فجوات في الجاهزية. يُنصح بالنظر في تدريب موجّه ثم إعادة تقييم المرشح مقابل متطلبات الدور.

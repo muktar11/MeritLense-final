@@ -1,5 +1,6 @@
 import base64
 import copy
+import datetime
 import hashlib
 import json
 import logging
@@ -1989,11 +1990,7 @@ class EvaluationReportService:
         rule_engine_version = cls._get_rule_engine_version(readiness_record)
         assessment_status = cls._derive_assessment_status(evaluation)
         generated_at = timezone.now()
-        top_strengths, top_risks = cls._derive_top_strengths_and_risks(
-            competency_breakdown=competency_breakdown,
-            critical_failures=summary.critical_failures,
-            language=language,
-        )
+        zero_scored_critical = cls._zero_scored_critical(evaluation, summary, session)
         evidence_summary = cls._build_evidence_summary(
             response_evidence_summary=response_evidence_summary,
             competency_breakdown=competency_breakdown,
@@ -2016,7 +2013,28 @@ class EvaluationReportService:
             role_code=getattr(session, "role_code", "") or "",
             response_evidence_summary=response_evidence_summary,
             session=session,
-            zero_scored_critical=(summary.metadata or {}).get("zero_scored_critical_answers") or [],
+            zero_scored_critical=zero_scored_critical,
+        )
+        # Management review, 10 Dec 2026: every indicator agrees with the
+        # gap cards - risk level, competency status, strengths and risks.
+        cls._align_indicators_with_gaps(
+            improvement_plan=improvement_plan,
+            risk_indicators=risk_indicators,
+            competency_breakdown=competency_breakdown,
+            evidence_summary=evidence_summary,
+            zero_scored_critical=zero_scored_critical,
+            language=language,
+        )
+        gap_risk_keys = {training.DIMENSION_TO_RISK_KEY.get(card.get("dimension")) for card in improvement_plan}
+        top_strengths, top_risks = cls._derive_top_strengths_and_risks(
+            competency_breakdown=competency_breakdown,
+            critical_failures=summary.critical_failures,
+            language=language,
+            gap_risk_keys=gap_risk_keys,
+        )
+        earlier_rule_note = cls._earlier_rule_note(
+            readiness_indicator=readiness_indicator, summary=summary, improvement_plan=improvement_plan,
+            zero_scored_critical=zero_scored_critical, language=language,
         )
         improvement_evidence_limits = cls._build_improvement_evidence_limits(
             competency_breakdown=competency_breakdown,
@@ -2035,11 +2053,13 @@ class EvaluationReportService:
             risk_indicators=risk_indicators,
             override_triggered=critical_override,
             language=language,
+            has_gaps=bool(improvement_plan),
         )
         suggested_action, suggested_action_display = cls._derive_suggested_action(
             readiness_indicator=readiness_indicator,
             override_triggered=critical_override,
             language=language,
+            has_gaps=bool(improvement_plan),
         )
         assessment_completeness = cls._derive_assessment_completeness(summary)
         reliability, reliability_factors = cls._derive_evaluation_reliability(
@@ -2178,6 +2198,13 @@ class EvaluationReportService:
                 "top_source": "محرك القواعد - ترتيب درجات الكفاءة" if language == "ar" else "Rule Engine - competency score ranking",
                 "suggested_action": suggested_action,
                 "suggested_action_display": suggested_action_display,
+                # A result scored before OUT-07 keeps its stored outcome; the
+                # note says what the current rule would give (A1 point 4).
+                "earlier_rule_note": earlier_rule_note,
+                # Identity verification is a separate control, not part of
+                # the competency readiness result (management review 10 Dec).
+                "identity_status": identity_verification["status_display"],
+                "identity_note": identity_verification["readiness_note"],
                 "assessment_scope": "تقييم جاهزية القوى العاملة لما قبل التوظيف فقط" if language == "ar" else "Pre-employment Workforce Readiness Only",
                 "evaluation_reliability": reliability,
                 "reliability_factors": reliability_factors,
@@ -2356,10 +2383,24 @@ class EvaluationReportService:
         return {"value": "جاهز جزئيًا", "display": "Partially Ready", "code": "PARTIALLY_READY", "level": 2}
 
     @classmethod
-    def _derive_top_strengths_and_risks(cls, *, competency_breakdown, critical_failures, language="en"):
+    def _derive_top_strengths_and_risks(cls, *, competency_breakdown, critical_failures, language="en",
+                                        gap_risk_keys=()):
         generic_label = cls.GENERIC_COMPETENCY_LABEL_AR if language == "ar" else cls.GENERIC_COMPETENCY_LABEL
         risk_labels = set()
         risks = []
+        # A competency with a confirmed gap card is a risk, never a strength
+        # (management review, 10 Dec 2026).
+        gap_risk_keys = {key for key in gap_risk_keys or () if key}
+        for item in competency_breakdown:
+            label = item.get("display_name") or item.get("competency_name") or item.get("competency_code")
+            if (
+                label and label != generic_label
+                and cls._risk_key_for_competency(item.get("competency_code"), item.get("competency_name")) in gap_risk_keys
+            ):
+                risk_labels.add(label)
+                statement = cls._risk_statement(label, language=language)
+                if statement not in risks:
+                    risks.append(statement)
         for failure in critical_failures:
             label = cls._friendly_competency_name(
                 failure.get("competency_code") or failure.get("topic"),
@@ -2746,9 +2787,12 @@ class EvaluationReportService:
         existing Risk Indicator values; the evidence is the per-question
         record. Every confirmed gap gets a card unless the role profile marks
         the competency Not Applicable (see _plan_dimensions).
-        Recommendations only - see api/reports/training_recommendations.py."""
-        if readiness_indicator["code"] == "READY":
-            return []
+        Recommendations only - see api/reports/training_recommendations.py.
+
+        Built whatever the readiness result (management review, 10 Dec
+        2026): a Ready result scored before OUT-07 can still hold a confirmed
+        gap, and that gap gets its card and training like any other. Not
+        Assessed and Not Applicable competencies never get a card."""
         required = cls._plan_dimensions(session) if session is not None else None
         failed_keys = {
             cls._risk_key_for_competency(f.get("competency_code"), f.get("competency_name")) for f in critical_failures
@@ -2824,6 +2868,97 @@ class EvaluationReportService:
         order = {"High": 0, "Medium": 1, "Low": 2}
         items.sort(key=lambda item: order.get(item["priority"], 3))
         return items
+
+    # Management decision A1 point 4: results scored before OUT-07 went live
+    # (8 Dec 2026 14:35 UTC) keep their stored outcome.
+    OUT07_LIVE_AT = datetime.datetime(2026, 12, 8, 14, 35, tzinfo=datetime.timezone.utc)
+    _LEVEL_RANK = {"Low": 1, "Medium": 2, "High": 3}
+
+    @classmethod
+    def _zero_scored_critical(cls, evaluation, summary, session):
+        """OUT-07 zero-scored Critical answers. Summaries scored since OUT-07
+        record them; for an older summary they are worked out from the
+        stored answer results (read only - nothing is re-scored), so the
+        report can show the confirmed gap they represent."""
+        metadata = summary.metadata or {}
+        if "zero_scored_critical_answers" in metadata:
+            return metadata.get("zero_scored_critical_answers") or []
+        from api.evaluations.certificate_services import zero_scored_critical_answers
+
+        return zero_scored_critical_answers(
+            session, list(evaluation.response_results.select_related("question", "response")),
+        )
+
+    @classmethod
+    def _align_indicators_with_gaps(
+        cls, *, improvement_plan, risk_indicators, competency_breakdown, evidence_summary, zero_scored_critical,
+        language="en",
+    ):
+        """Management review, 10 Dec 2026: one consistent picture per
+        competency. Where the improvement plan has a confirmed gap card:
+        - the competency's risk level is at least the gap's priority (a
+          Critical-competency gap is High, so it never reads Medium risk),
+          and the reason is stated;
+        - the breakdown row says Gap Confirmed with that priority, never
+          Passed;
+        - the evidence row of a zero-scored Critical answer is High.
+        Scores, risk scores and readiness are unchanged."""
+        zero_orders = {}
+        for answer in zero_scored_critical or ():
+            key = cls._risk_key_for_competency(answer.get("competency_code"), answer.get("competency_name"))
+            zero_orders.setdefault(key, []).append(answer.get("question_order"))
+        for card in improvement_plan:
+            risk_key = training.DIMENSION_TO_RISK_KEY.get(card.get("dimension"))
+            risk = risk_indicators.get(risk_key) if risk_key else None
+            priority = card.get("priority")
+            if risk and cls._LEVEL_RANK.get(priority, 0) > cls._LEVEL_RANK.get(risk.get("level"), 0):
+                risk["level"] = priority
+                orders = [o for o in zero_orders.get(risk_key, []) if o is not None]
+                if orders and language == "ar":
+                    reason = (f"إجابة حرجة حصلت على صفر (السؤال {', '.join(str(o) for o in orders)}): "
+                              "فجوة مؤكدة بأولوية عالية (OUT-07).")
+                elif orders:
+                    reason = (f"A Critical answer scored 0 (Question {', '.join(str(o) for o in orders)}): "
+                              "confirmed gap, High priority (OUT-07).")
+                elif language == "ar":
+                    reason = "فجوة مؤكدة في كفاءة حرجة لهذا الدور: أولوية عالية."
+                else:
+                    reason = "Confirmed gap in a Critical competency of this role: High priority."
+                risk["evidence"] = [reason, *(risk.get("evidence") or [])][:5]
+                card["risk_level"] = priority
+                card["risk_level_display"] = training.risk_level_display(priority, language)
+            for row in competency_breakdown:
+                if cls._risk_key_for_competency(row.get("competency_code"), row.get("competency_name")) == risk_key:
+                    row["gap_confirmed"] = True
+                    row["gap_priority"] = priority
+                    row["gap_priority_display"] = card.get("priority_display") or priority
+            zero_sources = {
+                (f"السؤال {o}" if language == "ar" else f"Question {o}") for o in zero_orders.get(risk_key, [])
+            }
+            for item in evidence_summary:
+                if item.get("source") in zero_sources and item.get("category") == card.get("competency"):
+                    item["severity"] = "High"
+
+    @classmethod
+    def _earlier_rule_note(cls, *, readiness_indicator, summary, improvement_plan, zero_scored_critical, language="en"):
+        """A Ready result scored before OUT-07 that has a zero-scored
+        Critical answer keeps its stored outcome (decision A1 point 4). The
+        note says so, and what the current rule gives."""
+        if (
+            readiness_indicator.get("code") != "READY" or not zero_scored_critical or not improvement_plan
+            or summary.created_at >= cls.OUT07_LIVE_AT
+        ):
+            return None
+        if language == "ar":
+            text = ("قُيّمت هذه النتيجة في 8 ديسمبر 2026 قبل تطبيق قاعدة الإجابة الحرجة الصفرية (OUT-07). "
+                    "تبقى النتيجة المحفوظة (جاهز) دون تغيير؛ ووفق القاعدة الحالية تكون النتيجة جاهز جزئيًا، "
+                    "مع الفجوة المؤكدة والتدريب الموضّحين في خطة التحسين.")
+        else:
+            text = ("Scored on 8 Dec 2026, before the Critical zero-score rule (OUT-07) went live. The stored result "
+                    "(Ready) is not changed; under the current rule it would be Partially Ready, with the confirmed "
+                    "gap and training shown in the Improvement Plan.")
+        return {"rule": "OUT-07", "rule_live_at": cls.OUT07_LIVE_AT.isoformat(),
+                "current_rule_outcome": "PARTIALLY_READY", "text": text}
 
     _CRITICAL_HITS_RE = re.compile(r"Critical failure indicators detected: (.+?)\.(?:\s|$)")
 
@@ -3001,7 +3136,15 @@ class EvaluationReportService:
         return limits
 
     @classmethod
-    def _build_employer_readiness_message(cls, *, readiness_indicator, risk_indicators, override_triggered, language="en"):
+    def _build_employer_readiness_message(cls, *, readiness_indicator, risk_indicators, override_triggered, language="en",
+                                          has_gaps=False):
+        if readiness_indicator["code"] == "READY" and has_gaps:
+            # Only a result scored before OUT-07 can be Ready with a gap.
+            return (
+                "استوفى المرشح المعايير وفق القاعدة المطبّقة وقت التقييم؛ توجد فجوة مؤكدة تحتاج إلى تدريب."
+                if language == "ar" else
+                "Met the criteria under the rule applied when it was scored; a confirmed gap needs training."
+            )
         if language == "ar":
             if override_triggered:
                 return "لم يتم استيفاء متطلب جاهزية أساسي."
@@ -3027,7 +3170,13 @@ class EvaluationReportService:
         return "Readiness gaps identified. Re-evaluation after training is recommended."
 
     @classmethod
-    def _derive_suggested_action(cls, *, readiness_indicator, override_triggered, language="en"):
+    def _derive_suggested_action(cls, *, readiness_indicator, override_triggered, language="en", has_gaps=False):
+        if readiness_indicator["code"] == "READY" and has_gaps and not override_triggered:
+            return (
+                ("PROCEED_WITH_TRAINING", "المضي قدمًا مع التدريب على الفجوة المؤكدة")
+                if language == "ar" else
+                ("PROCEED_WITH_TRAINING", "Proceed, with training for the confirmed gap")
+            )
         if language == "ar":
             if readiness_indicator["code"] == "READY" and not override_triggered:
                 return "PROCEED", "المضي قدمًا"
@@ -3069,7 +3218,7 @@ class EvaluationReportService:
                 factors.append("إجابات مكتوبة؛ لم يتم تسجيل صوت")
             else:
                 factors.append("جودة صوت جيدة" if avg_stt >= 0.8 else "جودة الصوت تتطلب مراجعة")
-            factors.append("اتساق عالٍ في الإجابات" if not human_review_flags else "اتساق الإجابات يتطلب مراجعة")
+            factors.append("اتساق عالٍ في الإجابات" if not human_review_flags else "ملاحظات على بعض الإجابات (للعلم فقط)")
             if human_review_flags:
                 return "متوسطة", factors
             if completeness >= 90 and avg_stt >= 0.8:
@@ -3088,7 +3237,7 @@ class EvaluationReportService:
         if not human_review_flags:
             factors.append("High response consistency")
         else:
-            factors.append("Response consistency requires review")
+            factors.append("Notes on some answers (information only)")
         if human_review_flags:
             return "Medium", factors
         if completeness >= 90 and avg_stt >= 0.8:
@@ -3404,7 +3553,29 @@ class EvaluationReportService:
         timestamp = timestamp_source.uploaded_at.isoformat() if timestamp_source is not None else None
         verification_status = session.verification_status or "NOT_STARTED"
         employer_completed = bool(session.identity_verified)
+        # Management review, 10 Dec 2026: identity verification is reported
+        # apart from the competency readiness result, and says so.
+        if language == "ar":
+            status_display = "تم التحقق" if employer_completed else "لم يتم التحقق"
+            readiness_note = (
+                "التحقق من الهوية إجراء رقابي مستقل وليس جزءًا من نتيجة الجاهزية. "
+                + ("تم التحقق من هوية المرشح في هذه الجلسة."
+                   if employer_completed else
+                   "لم يتم التحقق من هوية المرشح في هذه الجلسة؛ نتيجة الجاهزية مبنية على الإجابات فقط. "
+                   "تحقّق من هوية المرشح قبل الاعتماد على النتيجة.")
+            )
+        else:
+            status_display = "Verified" if employer_completed else "Not verified"
+            readiness_note = (
+                "Identity verification is a separate control and is not part of the competency readiness result. "
+                + ("The candidate's identity was verified for this session."
+                   if employer_completed else
+                   "The candidate's identity was not verified for this session; the readiness result reflects "
+                   "the answers only. Confirm the candidate's identity before relying on the result.")
+            )
         return {
+            "status_display": status_display,
+            "readiness_note": readiness_note,
             "status": "VERIFIED" if session.identity_verified else "NOT_APPLICABLE",
             "method": "SESSION_IDENTITY_VERIFICATION" if session.identity_verified else None,
             "timestamp": timestamp,

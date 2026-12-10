@@ -540,16 +540,21 @@ Google Cloud billing must be **enabled** for production. Two Google services sto
   - [x] **25-language validation (9 Dec 2026):** the between-role screen was rendered in English and all 25 languages, with the role names production returns. Layout, right-to-left text (Arabic, Urdu) and fonts are correct in all of them. Two defects were found and fixed:
     - **Role names:** 39 of the 504 machine-translated names were wrong, for example a cleaning chemical for "Industrial Cleaner", or "commerce" for "Skilled Trades". Role names now come from a reviewed table, `api/multi_role/role_names_v1.json` (MR-ROLENAMES-1.0). Machine translation is used only for a role the table doesn't cover.
     - **Amharic:** the sentence doubled the "የ" prefix.
-  - [ ] Native-speaker review of the role-name table: `docs/multi_role/MultiRole_RoleNames_25_Languages_Review.xlsx` (39 flags plus all names). Four names show in English until a native speaker supplies them: Akan Livestock Support and Front Desk Agent; Luganda Front Desk Agent and Hotel Housekeeper.
+  - [x] **25 languages closed (management, 10 Dec 2026):** technical validation accepted; no native-speaker reviewers are available, so all 25 languages run live and usage is monitored. Issues found in operation are logged and corrected through `docs/multi_role/LANGUAGE_ISSUE_LOG.md` (monthly check by candidate language in Django admin). The role-name workbook `docs/multi_role/MultiRole_RoleNames_25_Languages_Review.xlsx` stays available for a later native review; the four English placeholders (Akan Livestock Support and Front Desk Agent; Luganda Front Desk Agent and Hotel Housekeeper) are tracked in the log.
+  - [x] **Review points of 10 Dec 2026 (management):**
+    - Employer comparison report: each role side by side with its own readiness, score, Assessed / Not assessed / Not applicable competencies, strengths, confirmed gaps with priority and training, next step and identity status; no combined score, no overall verdict, no ranking.
+    - Driver report consistency: a confirmed gap always has its card and training, whatever the readiness; a Critical-competency gap reads High risk with its reason; the breakdown says "Gap Confirmed", never "Passed"; a gap competency is never a strength; "Human Review Required" is the real review state; a Ready result scored before OUT-07 keeps its outcome with a note.
+    - Housekeeper report: identity verification is shown as a separate control with its own status and a note that it is not part of the readiness result.
+    - Training: every confirmed gap is linked to its priority and approved training; Not assessed and Not applicable competencies never get one.
   - [ ] Clear the live-test data (candidate passport `TEST-MR-20261208`, assessment 5cace33a-8317-4ee7-87b6-8b8693f0ef75) with the other test data.
-- [ ] **Cooking (Household) / الطبخ المنزلي (`domestic_worker_cooking`): the bank stays inactive.**
+- [x] **Cooking (Household) / الطبخ المنزلي (`domestic_worker_cooking`): activation authorised by management on 10 Dec 2026 ("No further approval is required").** Built with `--management-authorisation 2026-12-10` (same content as the pre-review build); activation and rollback steps and the operation log in `docs/cooking/COOK1.0_OPERATION_LOG.md`. The history below is kept for reference.
   - **SME review workbook:** `docs/cooking/MeritLense_Cooking_SME_Review_C2.xlsx` (send this one; C1 plus the central-point proposals for COM-010/015 and an Arabic labels sheet), built by `scripts/question_bank/cooking/build_sme_review_workbook.py`.
   - **Package (8 Dec):** COOK1.0 pre-review build in `api/interviews/fixtures/question_bank/` (all 100 questions rule-complete); process in `docs/cooking/COOK1.0_BUILD_AND_REVIEW.md`. Activation is refused until the sign-off is recorded.
   - **Code deployed 8 Dec 2026 (#259), bank NOT loaded:** the package, rule files, import/activation guard and exclusion-group selection are on production, but `import_question_bank_draft` has not been run there, so Cooking is in no database and is offered nowhere.
   - **Contents:** prompt endings, 3 retags, 33 more Screening-eligible questions (40 in total), Arabic point fixes and neutral wording, 9 exclusion groups, draft Core points, and the 5/6/5/3/2 and 2/2/2/1 allocation.
-  - [ ] SME and bilingual reviewer names from management, then their decisions and sign-off on C2.
+  - [x] ~~SME and bilingual reviewer names, decisions and sign-off on C2~~: waived by management, 10 Dec 2026.
   - [x] Within-role exclusion groups in the selector.
-  - [ ] Rebuild from the signed workbook, run `api.interviews.tests_cooking_bank`, staging import (inactive). Activate only after all approvals.
+  - [x] Rebuilt with the management authorisation and tested (`api.interviews.tests_cooking_bank`); production import and activation per `docs/cooking/COOK1.0_OPERATION_LOG.md`.
 
 ### 10.3 Production data clean-up: **done 23 Oct 2026**
 

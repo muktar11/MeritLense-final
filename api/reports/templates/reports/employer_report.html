@@ -1126,6 +1126,23 @@
               <div class="summary-value">{{ summary.suggested_action_display }}</div>
             </div>
 
+            {% if summary.earlier_rule_note %}
+            <div class="summary-row">
+              <div class="summary-label">Rule Applied</div>
+              <div class="summary-value"><div class="summary-subcopy">{{ summary.earlier_rule_note.text }}</div></div>
+            </div>
+            {% endif %}
+
+            {% if summary.identity_status %}
+            <div class="summary-row">
+              <div class="summary-label">Identity Verification</div>
+              <div class="summary-value">
+                {{ summary.identity_status }} <span class="summary-subcopy">(separate from readiness)</span>
+                <div class="summary-subcopy">{{ summary.identity_note }}</div>
+              </div>
+            </div>
+            {% endif %}
+
             <div class="summary-row">
               <div class="summary-label">Assessment Coverage</div>
               <div class="summary-value">
@@ -1401,8 +1418,9 @@
 
             <div class="identity-metrics single">
               <div class="mini-metric">
-                <div class="mini-label">Identity Verification Status</div>
-                <div class="mini-value">{{ identity.employer_status }}</div>
+                <div class="mini-label">Identity Verification Status (separate from readiness)</div>
+                <div class="mini-value">{{ identity.status_display|default:identity.employer_status }}</div>
+                {% if identity.readiness_note %}<div class="tiny-copy" style="margin-top: 4px;">{{ identity.readiness_note }}</div>{% endif %}
               </div>
             </div>
           </div>
@@ -1491,7 +1509,9 @@
                   </td>
                   <td><span class="score-strong">{{ item.score_display }}</span></td>
                   <td>
-                    {% if item.has_critical_failure and item.assessment_status != "NOT_ASSESSED" and item.assessment_status != "INSUFFICIENT_EVIDENCE" %}
+                    {% if item.gap_confirmed %}
+                      <span class="status-text status-danger"><span class="dot"></span>Gap Confirmed{% if item.gap_priority_display %} &middot; {{ item.gap_priority_display }}{% endif %}</span>
+                    {% elif item.has_critical_failure and item.assessment_status != "NOT_ASSESSED" and item.assessment_status != "INSUFFICIENT_EVIDENCE" %}
                       <span class="status-text status-danger"><span class="dot"></span>Critical Failure</span>
                     {% elif item.assessment_status == "MEETS_THRESHOLD" or item.assessment_status == "EVALUATED" %}
                       <span class="status-text status-good"><span class="dot"></span>Passed</span>
@@ -1723,7 +1743,9 @@
             <div class="list-card-title">Recommended Employer Action</div>
             <div class="metric-value" style="margin-top: 6px;">{{ summary.suggested_action_display }}</div>
             <div class="metric-copy">
-              {% if summary.readiness_indicator.code == "READY" %}
+              {% if summary.readiness_indicator.code == "READY" and report.improvement_plan %}
+                The stored result is Ready, and the confirmed gap above still needs training. Proceed with standard hiring controls and complete the recommended training, then reassess.
+              {% elif summary.readiness_indicator.code == "READY" %}
                 The candidate met the current readiness requirements for the assessed role. Employers may proceed using standard hiring controls.
               {% elif summary.readiness_indicator.code == "PARTIALLY_READY" %}
                 Readiness gaps were identified. Consider targeted training and then re-check the candidate against the role requirements.

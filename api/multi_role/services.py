@@ -384,6 +384,8 @@ COMPETENCY_ORDER = (
 OUT07_LIVE_AT = datetime.datetime(2026, 12, 8, 14, 35, tzinfo=datetime.timezone.utc)
 
 NEXT_STEP = {
+    # A Ready result with a confirmed gap (scored before OUT-07) proceeds
+    # with training for that gap: see role_result.
     "READY": "PROCEED",
     "PARTIALLY_READY": "TRAIN_THEN_REASSESS",
     "NOT_READY": "NOT_SUITABLE_NOW",
@@ -406,8 +408,9 @@ def _competency_matrix(session, breakdown, plan, language):
         level = criticality.get(code, "N/A")
         row = rows_by_code.get(code) or {}
         card = cards.get(dimension)
-        item = {"competency_code": code, "label": label, "critical": level == "Critical",
-                "percentage": None, "score_display": "", "priority": "", "priority_display": ""}
+        item = {"competency_code": code, "label": label, "critical": level == "Critical", "assessed": False,
+                "percentage": None, "score_display": "", "priority": "", "priority_display": "",
+                "training_area": ""}
         if level not in ("Critical", "Non-Critical"):
             item["state"] = NOT_APPLICABLE
         elif not allocation.get(code) or row.get("assessment_status") in ("NOT_ASSESSED", "INSUFFICIENT_EVIDENCE") \
@@ -416,6 +419,8 @@ def _competency_matrix(session, breakdown, plan, language):
         else:
             below = "BELOW_THRESHOLD" in (row.get("status"), row.get("assessment_status"))
             item.update(
+                assessed=True,
+                training_area=(card or {}).get("training_area", ""),
                 state=GAP_CONFIRMED if (card or below) else MEETS_STANDARD,
                 percentage=row.get("percentage"),
                 score_display=row.get("score_display", ""),
@@ -504,6 +509,9 @@ def role_result(entry, *, viewer=None, language="en"):
     ]
     plan = payload.get("improvement_plan") or []
     matrix = _competency_matrix(session, breakdown, plan, language)
+    next_step = NEXT_STEP.get(readiness, "")
+    if next_step == "PROCEED" and plan:
+        next_step = "PROCEED_WITH_TRAINING"
     return {
         **common,
         "state": RESULT,
@@ -533,7 +541,13 @@ def role_result(entry, *, viewer=None, language="en"):
         "strengths": [row["label"] for row in matrix if row["state"] == MEETS_STANDARD],
         "critical_met": sum(1 for row in matrix if row["critical"] and row["state"] == MEETS_STANDARD),
         "critical_total": sum(1 for row in matrix if row["critical"]),
-        "next_step": NEXT_STEP.get(readiness, ""),
+        "next_step": next_step,
+        # Management review, 10 Dec 2026: the three coverage states listed
+        # per role, and identity verification kept apart from readiness.
+        "assessed_labels": [row["label"] for row in matrix if row["assessed"]],
+        "not_assessed_labels": [row["label"] for row in matrix if row["state"] == NOT_ASSESSED],
+        "not_applicable_labels": [row["label"] for row in matrix if row["state"] == NOT_APPLICABLE],
+        "identity_verified": bool(session.identity_verified),
         # The real review state, not the presence of AI notes (point 5).
         "held_for_human_review": bool(getattr(evaluation, "is_held_for_review", False)),
         "earlier_rule_note": _earlier_rule_note(session, evaluation, summary, readiness),

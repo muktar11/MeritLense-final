@@ -389,6 +389,8 @@ NEXT_STEP = {
     "READY": "PROCEED",
     "PARTIALLY_READY": "TRAIN_THEN_REASSESS",
     "NOT_READY": "NOT_SUITABLE_NOW",
+    # Not every answer could be scored: no readiness decision for this role.
+    "INCOMPLETE": "COMPLETE_ASSESSMENT",
 }
 
 

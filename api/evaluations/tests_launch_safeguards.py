@@ -38,7 +38,10 @@ ID_MODE = {"INDICATOR_ID_EXTRACTION_ENABLED": True}
 
 
 class Extractor:
-    """mode: complete | unsafe_with_steps | free_text_risk | low_confidence | none."""
+    """mode: complete | unsafe_with_steps | free_text_risk | low_confidence | none | non_answer.
+
+    non_answer: an "I am not sure" answer - nothing extracted and the
+    interpreter reports 0 confidence (as seen live on 10 Dec 2026)."""
 
     def __init__(self, mode="complete"):
         self.mode, self.calls = mode, 0
@@ -49,7 +52,7 @@ class Extractor:
         indicators = payload["question"].get("indicators") or []
         mi = [i for i in indicators if i["type"] == "must_include"]
         ni = [i for i in indicators if i["type"] == "negative"]
-        obs = [] if self.mode == "none" else [
+        obs = [] if self.mode in ("none", "non_answer") else [
             {"indicator_id": i["id"], "polarity": "affirmative", "attribution": "self", "quote": "(words)",
              "source_language": "ar", "uncertain": False} for i in mi]
         safety = []
@@ -60,7 +63,8 @@ class Extractor:
             safety = ["candidate says they would skip the safety check to save time"]
         body = {"answer_relevance": "high", "mentioned_steps": [], "missing_steps": [], "safety_risks": safety,
                 "compliance_risks": [], "language_quality": "clear",
-                "extraction_confidence": 0.5 if (self.mode == "low_confidence" and self.calls == 1) else 0.95,
+                "extraction_confidence": 0.0 if self.mode == "non_answer"
+                else 0.5 if (self.mode == "low_confidence" and self.calls == 1) else 0.95,
                 "confidence_notes": [], "uncertainty_notes": [], "transcript_issues": [], "key_evidence_phrases": [],
                 "observations": obs}
         return {"provider": "STUB", "model": "stub", "raw_content": json.dumps(body, ensure_ascii=False), "metadata": {}}

@@ -1,7 +1,7 @@
 {
  "version": "COOK1.0",
  "rule_set_version": "cooking-v1.0",
- "status": "DRAFT - PRE-REVIEW BUILD from the C1 proposals for staging tests; SME and bilingual decisions not recorded; cannot be activated",
+ "status": "DRAFT - AUTHORISED: activation authorised by management on 2026-12-10 without SME and bilingual review; built from the C1 proposals; loads inactive until activated",
  "based_on": "MeritLense_Cooking_Skill_Question_Bank_Technical_Handoff_v1.0.xlsx; C1 SME review workbook",
  "questions_per_role": 100,
  "scoring": {
@@ -164,8 +164,18 @@
     ]
    ],
    "new_role": true,
+   "coverage_like": "domestic_worker",
    "requires_sign_off": true,
-   "sign_off": null
+   "sign_off": {
+    "type": "MANAGEMENT_AUTHORISATION",
+    "authorised_on": "2026-12-10",
+    "authorised_by": "MeritLense management",
+    "instruction": "Cooking: Proceed with activation and make it available for use. No further approval is required.",
+    "sme_review": "Not carried out (waived by management)",
+    "bilingual_review": "Not carried out (waived by management)",
+    "content": "C1 proposals as built for review (retags, neutral Arabic endings, EN-AR point fixes, exclusion groups, allocation Full 5/6/5/3/2 and Screening 2/2/2/1)",
+    "operation": "Issues found in use are logged and corrected: docs/cooking/COOK1.0_OPERATION_LOG.md"
+   }
   }
  ],
  "questions": [
@@ -189,7 +199,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -211,7 +221,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -233,7 +243,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -255,7 +265,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -277,7 +287,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -299,7 +309,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -321,7 +331,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -343,7 +353,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -365,7 +375,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "XG-03",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -387,7 +397,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -409,7 +419,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -431,7 +441,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -453,7 +463,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -475,7 +485,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -497,7 +507,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -519,7 +529,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -541,7 +551,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -563,7 +573,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -585,7 +595,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "XG-04",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -607,7 +617,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "XG-03",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -629,7 +639,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -651,7 +661,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -673,7 +683,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -695,7 +705,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -717,7 +727,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -739,7 +749,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "XG-05",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -761,7 +771,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -783,7 +793,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -805,7 +815,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -827,7 +837,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -849,7 +859,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -871,7 +881,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -893,7 +903,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -915,7 +925,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -937,7 +947,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -959,7 +969,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -981,7 +991,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1003,7 +1013,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1025,7 +1035,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1047,7 +1057,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1069,7 +1079,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1091,7 +1101,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1113,7 +1123,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "XG-07",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1135,7 +1145,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1157,7 +1167,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1179,7 +1189,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1201,7 +1211,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1223,7 +1233,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1245,7 +1255,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1267,7 +1277,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1289,7 +1299,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1311,7 +1321,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1333,7 +1343,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1355,7 +1365,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "XG-09",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1377,7 +1387,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "XG-02",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1399,7 +1409,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1421,7 +1431,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1443,7 +1453,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1465,7 +1475,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "XG-06",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1487,7 +1497,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1509,7 +1519,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1531,7 +1541,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Workplace Responsibility: Instructions, Errors & Reporting",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1553,7 +1563,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1575,7 +1585,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "XG-07",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1597,7 +1607,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1619,7 +1629,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1641,7 +1651,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1663,7 +1673,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1685,7 +1695,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "XG-01",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1707,7 +1717,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "XG-06",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1729,7 +1739,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1751,7 +1761,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1773,7 +1783,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1795,7 +1805,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1817,7 +1827,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1839,7 +1849,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "XG-01",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1861,7 +1871,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Household Meal Communication: Clarification, Preferences & Updates",
    "exclusion_group": "XG-06",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1883,7 +1893,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "XG-08",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1905,7 +1915,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "XG-08",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1927,7 +1937,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "XG-05",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1949,7 +1959,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1971,7 +1981,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -1993,7 +2003,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "XG-09",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2015,7 +2025,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2037,7 +2047,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2059,7 +2069,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2081,7 +2091,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2103,7 +2113,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2125,7 +2135,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "XG-04",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2147,7 +2157,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2169,7 +2179,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2191,7 +2201,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2213,7 +2223,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2235,7 +2245,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2257,7 +2267,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2279,7 +2289,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "XG-05",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2301,7 +2311,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2323,7 +2333,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2345,7 +2355,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "XG-02",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   },
   {
    "role": "Cooking (Household)",
@@ -2367,7 +2377,7 @@
    "score_note": "5 = core evidence complete and safe; 3 = safe/correct direction with one material element missing; 0 = hard-negative, unsafe/unauthorized action, concealment, or falsification.",
    "training_module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
    "exclusion_group": "",
-   "review_status": "PRE_REVIEW"
+   "review_status": "MGMT_AUTHORISED"
   }
  ]
 }

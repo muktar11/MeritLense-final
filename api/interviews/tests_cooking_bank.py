@@ -5,11 +5,9 @@ scripts/question_bank/cooking/build_cook_package.py and stays INACTIVE: the
 committed package is a pre-review build for staging tests, and activation
 refuses any bank without a recorded SME and bilingual sign-off.
 """
-import copy
 import json
 import random
 import re
-import tempfile
 from collections import Counter
 from pathlib import Path
 from unittest import mock
@@ -30,7 +28,7 @@ from api.evaluations.models import Evaluation, ScoringRuleSet
 from api.evaluations.scoring_services import Week6ScoringService
 from api.evaluations.tests_launch_safeguards import Extractor
 from api.interviews.management.commands.import_question_bank_draft import Command as DraftImport
-from api.interviews.models import InterviewConfiguration, InterviewRubric, QuestionBankVersion
+from api.interviews.models import InterviewConfiguration, InterviewRubric, QuestionBankVersion, RolePackageCoverage
 from api.interviews.question_allocation import (
     FULL, SCREENING, QuestionCandidate, critical_competencies, select_questions,
 )
@@ -64,11 +62,16 @@ def _select(tier, seed, groups=None, previous=()):
 
 
 class CookingPackageTests(SimpleTestCase):
-    def test_pre_review_build_is_a_draft_without_sign_off(self):
+    def test_package_carries_the_management_authorisation(self):
+        """Management instruction, 10 Dec 2026: activate Cooking without the
+        SME and bilingual review. The package records that authorisation as
+        its sign-off; the content is the reviewed C1 proposals."""
         self.assertEqual(PACKAGE["version"], VERSION)
-        self.assertTrue(PACKAGE["status"].startswith("DRAFT - PRE-REVIEW"))
+        self.assertTrue(PACKAGE["status"].startswith("DRAFT - AUTHORISED"))
         self.assertTrue(PROFILE["requires_sign_off"])
-        self.assertIsNone(PROFILE["sign_off"])
+        self.assertEqual(PROFILE["sign_off"]["type"], "MANAGEMENT_AUTHORISATION")
+        self.assertEqual(PROFILE["sign_off"]["authorised_on"], "2026-12-10")
+        self.assertEqual({q["review_status"] for q in PACKAGE["questions"]}, {"MGMT_AUTHORISED"})
         self.assertTrue(PROFILE["new_role"])
         DraftImport.validate(PACKAGE)  # the importer accepts it
 
@@ -152,6 +155,10 @@ class CookingImportTests(TestCase):
             self.assertNotIn(ROLE, {r["role_code"] for r in available_roles(language)})
 
     def test_activation_refused_without_sign_off(self):
+        # The guard itself: the same bank with no recorded sign-off.
+        bank = QuestionBankVersion.objects.get(version=VERSION)
+        bank.role_profiles = [{**profile, "sign_off": None} for profile in bank.role_profiles]
+        bank.save(update_fields=["role_profiles"])
         with self.assertRaisesMessage(CommandError, "no recorded SME and bilingual sign-off"):
             call_command("activate_question_bank_version", VERSION, verbosity=0)
         self.assertFalse(InterviewConfiguration.objects.filter(role_code=ROLE, is_active=True).exists())
@@ -168,15 +175,12 @@ class CookingSignedActivationTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        signed = copy.deepcopy(PACKAGE)
-        signed["role_profiles"][0]["sign_off"] = {
-            "sme_reviewer": "Test SME", "bilingual_reviewer": "Test Reviewer", "date_reviewed": "2026-12-08",
-            "all_rows_decided": True, "approved_for_import": True, "comments": "",
-        }
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as handle:
-            json.dump(signed, handle, ensure_ascii=False)
-        call_command("import_question_bank_draft", handle.name, verbosity=0)
-        Path(handle.name).unlink()
+        # The committed package, as authorised by management on 10 Dec 2026.
+        call_command("import_question_bank_draft", str(PACKAGE_PATH), verbosity=0)
+        RolePackageCoverage.objects.create(role_name="Domestic Worker (Housekeeper)", role_code="domestic_worker",
+                                           package_code="growth", package_name="Growth", coverage_level="FULL",
+                                           evaluation_tier="FULL", readiness_indicator_enabled=True,
+                                           certificate_enabled=True)
         cls.owner = User.objects.create_user(email="cook@example.com", password="x", first_name="C", last_name="K",
                                              role=Roles.B2B, is_verified=True)
         cls.company = Company.objects.create(name="Cook Co", registration_number="CK-1", company_size="11-50",
@@ -221,8 +225,13 @@ class CookingSignedActivationTests(TestCase):
         return evaluation, summary
 
     def test_signed_bank_activates_generates_scores_and_rolls_back(self):
+        self.assertFalse(RolePackageCoverage.objects.filter(role_code=ROLE).exists())
         call_command("activate_question_bank_version", VERSION, verbosity=0)
         self.assertEqual(InterviewConfiguration.objects.filter(role_code=ROLE, is_active=True).count(), 4)
+        # Offered in the employer's role picker with the Housekeeper's coverage.
+        coverage = RolePackageCoverage.objects.get(role_code=ROLE, package_code="growth")
+        self.assertTrue(coverage.is_active)
+        self.assertEqual((coverage.role_name, coverage.coverage_level), ("Cooking (Household)", "FULL"))
         self.assertIn(ROLE, {r["role_code"] for r in available_roles("EN")})
         groups = [set(g) for g in PROFILE["exclusion_groups"]]
         for lang in ("EN", "AR"):
@@ -239,4 +248,5 @@ class CookingSignedActivationTests(TestCase):
                     self.assertEqual(evaluation.readiness_status, ReadinessStatus.READY, (lang, tier))
         call_command("activate_question_bank_version", VERSION, "--rollback", verbosity=0)
         self.assertFalse(InterviewConfiguration.objects.filter(role_code=ROLE, is_active=True).exists())
+        self.assertFalse(RolePackageCoverage.objects.filter(role_code=ROLE, is_active=True).exists())
         self.assertNotIn(ROLE, {r["role_code"] for r in available_roles("EN")})

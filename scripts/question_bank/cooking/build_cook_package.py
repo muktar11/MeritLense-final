@@ -22,9 +22,16 @@ proposals instead, for staging tests before the review: that package is
 marked PRE-REVIEW, records no sign-off, and activate_question_bank_version
 refuses it.
 
+--management-authorisation DATE builds from the same proposals and records
+a management authorisation as the sign-off, so the bank can be activated
+without the SME and bilingual review (management instruction, 10 Dec 2026:
+"Proceed with activation and make it available for use. No further approval
+is required."). Language or content issues found in operation are logged and
+corrected (docs/cooking/COOK1.0_OPERATION_LOG.md).
+
     python -I scripts/question_bank/cooking/build_cook_package.py \
         --handoff "<handoff .xlsx>" --review docs/cooking/MeritLense_Cooking_SME_Review_C2.xlsx \
-        [--amendments docs/cooking/sme_amendments.json] [--pre-review]
+        [--amendments docs/cooking/sme_amendments.json] [--pre-review | --management-authorisation 2026-12-10]
 """
 import argparse
 import copy
@@ -104,7 +111,23 @@ def sign_off_record(sign):
     return record if complete else None
 
 
-def build(handoff, review, amendments, pre_review):
+def authorisation_record(date):
+    """The sign-off recorded for a management-authorised activation."""
+    return {
+        "type": "MANAGEMENT_AUTHORISATION",
+        "authorised_on": date,
+        "authorised_by": "MeritLense management",
+        "instruction": "Cooking: Proceed with activation and make it available for use. "
+                       "No further approval is required.",
+        "sme_review": "Not carried out (waived by management)",
+        "bilingual_review": "Not carried out (waived by management)",
+        "content": "C1 proposals as built for review (retags, neutral Arabic endings, EN-AR point fixes, "
+                   "exclusion groups, allocation Full 5/6/5/3/2 and Screening 2/2/2/1)",
+        "operation": "Issues found in use are logged and corrected: docs/cooking/COOK1.0_OPERATION_LOG.md",
+    }
+
+
+def build(handoff, review, amendments, pre_review, authorisation=None):
     hw = load_workbook(handoff, read_only=True, data_only=True)
     raw = [list(r) for r in hw["Questions"].iter_rows(values_only=True)]
     idx = {name: raw[2].index(name) for name in raw[2] if name}
@@ -117,10 +140,13 @@ def build(handoff, review, amendments, pre_review):
     undecided += sorted(f"allocation {c}" for c, d in alloc_decisions.items() if not d)
     undecided += sorted(f"point fix {c}" for c, d in fix_decisions.items() if not d)
     undecided += sorted(f"label {i}" for i, d in labels.items() if not d)
+    if authorisation:
+        # Built from the proposals, exactly as --pre-review, but signed off.
+        pre_review = True
     if undecided and not pre_review:
         raise SystemExit(f"{len(undecided)} review items undecided (e.g. {', '.join(undecided[:6])}). "
                          "Record the SME decisions, or build with --pre-review for staging tests only.")
-    signed = None if pre_review else sign_off_record(sign)
+    signed = authorisation_record(authorisation) if authorisation else (None if pre_review else sign_off_record(sign))
     if not pre_review and signed is None:
         raise SystemExit("The Sign-off sheet is incomplete (names, date and both Y confirmations are required).")
     if not pre_review and not labels:
@@ -195,7 +221,8 @@ def build(handoff, review, amendments, pre_review):
                 mapping[key] = amend[key]
         classification[code] = {
             "core": core,
-            "review_status": "PRE_REVIEW" if pre_review else "SME_" + decided(code),
+            "review_status": ("MGMT_AUTHORISED" if authorisation else "PRE_REVIEW") if pre_review
+            else "SME_" + decided(code),
             "mapping": mapping,
         }
         if flags:
@@ -222,7 +249,8 @@ def build(handoff, review, amendments, pre_review):
             "score_note": GENERIC_NOTE,
             "training_module": r[idx["Training module"]] or "",
             "exclusion_group": group_of.get(code, ""),
-            "review_status": "PRE_REVIEW" if pre_review else "SME_" + decided(code),
+            "review_status": ("MGMT_AUTHORISED" if authorisation else "PRE_REVIEW") if pre_review
+            else "SME_" + decided(code),
         })
 
     pool, screening_pool = Counter(), Counter()
@@ -248,12 +276,17 @@ def build(handoff, review, amendments, pre_review):
                                 "the Critical competencies plus one Communication question.",
         "exclusion_groups": list(groups.values()),
         "new_role": True,
+        # Package coverage on activation: the same as the Housekeeper role
+        # (household sector). See activate_question_bank_version.
+        "coverage_like": "domestic_worker",
         # activate_question_bank_version refuses a bank whose profile needs a
         # sign-off that is not recorded.
         "requires_sign_off": True,
         "sign_off": signed,
     }
-    status = ("DRAFT - PRE-REVIEW BUILD from the C1 proposals for staging tests; SME and bilingual decisions not "
+    status = (f"DRAFT - AUTHORISED: activation authorised by management on {authorisation} without SME and bilingual "
+              "review; built from the C1 proposals; loads inactive until activated" if authorisation else
+              "DRAFT - PRE-REVIEW BUILD from the C1 proposals for staging tests; SME and bilingual decisions not "
               "recorded; cannot be activated" if pre_review else
               "DRAFT - SME and bilingual review recorded; loads inactive; activation needs management approval")
     package = {
@@ -274,9 +307,10 @@ def build(handoff, review, amendments, pre_review):
         "questions": questions,
     }
 
+    stage = "mgmt-authorised" if authorisation else ("pre-review" if pre_review else "sme-reviewed")
     gov_specs = json.loads(GOV_SPECS.read_text(encoding="utf-8"))
     specs = {
-        "spec_version": f"{VERSION}-rubrics-{'pre-review' if pre_review else 'sme-reviewed'}",
+        "spec_version": f"{VERSION}-rubrics-{stage}",
         "bank_version": VERSION,
         "authority": "Rulebook v1.0 GOV-06, SCR-01 to SCR-08; GOV2.0 generic 5/3/0 note and rule templates "
                      "(management decisions of 20 and 22 Oct 2026) applied unchanged to the Cooking bank.",
@@ -288,7 +322,7 @@ def build(handoff, review, amendments, pre_review):
     gov_class = json.loads(GOV_CLASSIFICATION.read_text(encoding="utf-8"))
     core_points = {
         "bank_version": VERSION,
-        "classification_version": f"{VERSION}-core-{'pre-review' if pre_review else 'sme-reviewed'}",
+        "classification_version": f"{VERSION}-core-{stage}",
         "status": "TEMPLATES_APPROVED",
         "source": "C1 SME review workbook draft rule columns" + ("" if pre_review else " as decided by the SME"),
         "decision": copy.deepcopy(gov_class["decision"]),
@@ -307,10 +341,14 @@ def main():
     parser.add_argument("--amendments", help="JSON: question code -> amended fields (AMEND rows)")
     parser.add_argument("--pre-review", action="store_true",
                         help="Build from the proposals for staging tests (no sign-off; cannot be activated)")
+    parser.add_argument("--management-authorisation", metavar="DATE",
+                        help="Build from the proposals and record management's authorisation (YYYY-MM-DD) as "
+                             "the sign-off, so the bank can be activated without the SME/bilingual review")
     parser.add_argument("--out-dir", default=str(FIXTURES))
     args = parser.parse_args()
     amendments = json.loads(Path(args.amendments).read_text(encoding="utf-8")) if args.amendments else {}
-    package, specs, core_points, flags = build(args.handoff, args.review, amendments, args.pre_review)
+    package, specs, core_points, flags = build(args.handoff, args.review, amendments, args.pre_review,
+                                               args.management_authorisation)
     out = Path(args.out_dir)
     for name, data in (("cooking_v1_0.json", package), ("rubric_specs_cook1_0.json", specs),
                        ("rubric_core_points_cook1_0.json", core_points)):

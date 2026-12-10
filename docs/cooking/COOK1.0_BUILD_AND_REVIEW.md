@@ -1,6 +1,8 @@
 # Cooking (Household) bank COOK1.0: review, build, import, activation
 
-Status (8 Dec 2026): **built for staging tests and INACTIVE.** The committed package is a pre-review build from the proposals. The SME and bilingual reviewers have not decided it yet, so the platform refuses to activate it.
+Status (10 Dec 2026): **activation authorised by management without the SME and bilingual review.** The committed package is built from the proposals with `--management-authorisation 2026-12-10`, which records that authorisation as the sign-off. Activation record, production steps and the operation log: `docs/cooking/COOK1.0_OPERATION_LOG.md`. The review process below remains available for a later review.
+
+Earlier status (8 Dec 2026): built for staging tests and inactive; a pre-review build, so the platform refused to activate it.
 
 ## Files
 

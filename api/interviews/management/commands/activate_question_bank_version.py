@@ -24,7 +24,7 @@ from django.utils import timezone
 
 from api.core.constants import InterviewEvaluationTier, QuestionLifecycleStatus
 from api.evaluations.models import ScoringRule, ScoringRuleSet
-from api.interviews.models import InterviewConfiguration, InterviewRubric, QuestionBankVersion
+from api.interviews.models import InterviewConfiguration, InterviewRubric, QuestionBankVersion, RolePackageCoverage
 from api.questions.models import QuestionTemplate
 
 LANGUAGES = ("EN", "AR")
@@ -38,6 +38,39 @@ def _config_for(role_code, language, tier):
         .order_by("-id")
         .first()
     )
+
+
+def _sync_new_role_coverage(bank, *, active):
+    """A new role (e.g. Cooking, COOK1.0) is offered in the employer's role
+    picker only while its bank is live. On activation it gets the package
+    coverage of the role named in its profile's `coverage_like` (Cooking:
+    Domestic Worker (Housekeeper), the same household sector); rollback
+    switches those rows off again. Existing roles are never touched."""
+    count = 0
+    for profile in bank.role_profiles:
+        model_role = profile.get("coverage_like")
+        if not profile.get("new_role") or not model_role:
+            continue
+        role_code = profile["role_code"]
+        if not active:
+            count += RolePackageCoverage.objects.filter(role_code=role_code).update(is_active=False)
+            continue
+        for row in RolePackageCoverage.objects.filter(role_code=model_role, is_active=True):
+            RolePackageCoverage.objects.update_or_create(
+                role_code=role_code, package_code=row.package_code,
+                defaults={
+                    "role_name": profile.get("role") or role_code,
+                    "package_name": row.package_name, "audience": row.audience,
+                    "coverage_level": row.coverage_level, "evaluation_tier": row.evaluation_tier,
+                    "readiness_indicator_enabled": row.readiness_indicator_enabled,
+                    "certificate_enabled": row.certificate_enabled,
+                    "video_introduction_enabled": row.video_introduction_enabled,
+                    "behavioral_indicators_enabled": row.behavioral_indicators_enabled,
+                    "is_active": True,
+                },
+            )
+            count += 1
+    return count
 
 
 def activate(bank):
@@ -81,6 +114,7 @@ def activate(bank):
         config.total_questions = TIER_COUNTS[config.evaluation_tier]
         config.is_active = True
         config.save(update_fields=["question_set_version", "rubric_version", "total_questions", "is_active", "updated_at"])
+    _sync_new_role_coverage(bank, active=True)
     bank.status = QuestionBankVersion.STATUS_ACTIVE
     bank.activated_at = timezone.now()
     bank.save(update_fields=["status", "activated_at", "previous_configuration_state", "updated_at"])
@@ -107,6 +141,7 @@ def rollback(bank):
     # sessions created while this version was live can still be scored.
     ScoringRuleSet.objects.filter(question_set_version=bank.version).update(is_active=False)
     InterviewRubric.objects.filter(rubric_version=bank.version).update(is_active=False)
+    _sync_new_role_coverage(bank, active=False)
     bank.status = QuestionBankVersion.STATUS_ROLLED_BACK
     bank.rolled_back_at = timezone.now()
     bank.save(update_fields=["status", "rolled_back_at", "updated_at"])

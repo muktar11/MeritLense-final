@@ -54,14 +54,12 @@ from api.reports.services import EvaluationReportService
 
 
 class EvaluationReportApiTests(TestCase):
-    def _release_human_review(self):
-        """Stands in for an admin reviewer approving the held result (see
-        HumanReviewService.approve) without regenerating the report, so the
-        report-level assertions below still refer to the same report."""
+    def _assert_not_held_for_review(self):
+        """Rulebook EXC-01: routine scoring and quality flags never hold a
+        result for human review, so the report is released to the employer
+        as soon as it is generated (see HumanReviewService.flag_after_scoring)."""
         self.evaluation.refresh_from_db()
-        self.assertEqual(self.evaluation.review_status, "REQUIRED")
-        self.evaluation.review_status = "APPROVED"
-        self.evaluation.save(update_fields=["review_status"])
+        self.assertEqual(self.evaluation.review_status, Evaluation.REVIEW_NOT_REQUIRED)
 
     @classmethod
     def setUpClass(cls):
@@ -230,7 +228,11 @@ class EvaluationReportApiTests(TestCase):
             provider="fake-interpret",
             model="v1",
             status="COMPLETED",
-            confidence_score="0.620",
+            # Reliable interpretation: under the current rules (EXC-01, no
+            # routine review holds) a low-confidence answer is not held for
+            # review but left unscored, which would make the whole result
+            # Incomplete and skip the readiness record these tests cover.
+            confidence_score="0.920",
             structured_output={
                 "transcript_issues": ["background noise detected"],
             },
@@ -245,8 +247,7 @@ class EvaluationReportApiTests(TestCase):
             missing_indicators=["warn others"],
             risk_flags=[],
             source_interpretation_status="COMPLETED",
-            requires_human_review=True,
-            review_reason="Interpretation confidence is below the configured threshold.",
+            requires_human_review=False,
             metadata={"source": "week5"},
         )
         self.evaluation = Evaluation.objects.create(
@@ -305,10 +306,11 @@ class EvaluationReportApiTests(TestCase):
         self.assertEqual(response.data["scoring_rule_version"], "week6-v1")
         self.assertEqual(response.data["rule_engine_version"], "v1.0")
         self.assertFalse(response.data["override_triggered"])
-        self.assertEqual(response.data["readiness_indicator"], "جاهز جزئيًا")
-        self.assertTrue(response.data["requires_human_review"])
+        # Only Safety has evidence (1 of the 5 competencies), below the
+        # minimum coverage, so the result is Insufficient Evidence (OUT-05).
+        self.assertEqual(response.data["readiness_indicator"], "أدلة غير كافية")
         self.assertEqual(response.data["report_payload"]["assessment_context"]["assessment_status"], "COMPLETED")
-        self.assertEqual(response.data["report_payload"]["assessment_context"]["assessment_quality"], "Limited")
+        self.assertEqual(response.data["report_payload"]["assessment_context"]["assessment_quality"], "Good")
         self.assertEqual(
             response.data["report_payload"]["assessment_context"]["candidate_name"],
             self.candidate.get_full_name(),
@@ -321,7 +323,7 @@ class EvaluationReportApiTests(TestCase):
             response.data["report_payload"]["assessment_context"]["candidate_passport_id"],
             self.candidate.passport_id,
         )
-        self.assertEqual(response.data["report_payload"]["executive_summary"]["readiness_indicator"]["code"], "PARTIALLY_READY")
+        self.assertEqual(response.data["report_payload"]["executive_summary"]["readiness_indicator"]["code"], "INCOMPLETE")
         self.assertEqual(
             list(response.data["report_payload"]["executive_summary"].keys())[:2],
             ["readiness_indicator", "overall_score"],
@@ -401,18 +403,14 @@ class EvaluationReportApiTests(TestCase):
         self.assertEqual(report.report_payload["report_name"], "MeritLense Workforce Readiness Assessment Report")
         self.assertEqual(report.report_version, "1.3")
         self.assertEqual(report.rule_engine_version, "v1.0")
-        self.assertEqual(report.readiness_indicator, "جاهز جزئيًا")
+        self.assertEqual(report.readiness_indicator, "أدلة غير كافية")
         self.assertFalse(report.override_triggered)
         self.assertEqual(report.readiness_legal_record, self.evaluation.readiness_legal_record)
         self.assertTrue(report.employer_pdf.name.endswith(".pdf"))
         self.assertTrue(report.pdf_hash)
 
-        # This fixture's interpretation is low-confidence, so the report needs
-        # human review: it is withheld from the employer until released.
-        held = self.client.get(f"/api/v1/evaluations/evaluations/{self.evaluation.public_id}/report")
-        self.assertEqual(held.status_code, 403)
-        self.assertEqual(held.data["code"], "awaiting_human_review")
-        self._release_human_review()
+        # EXC-01: no routine review hold - the employer sees the report at once.
+        self._assert_not_held_for_review()
 
         latest_report = self.client.get(f"/api/v1/evaluations/evaluations/{self.evaluation.public_id}/report")
         self.assertEqual(latest_report.status_code, 200)
@@ -478,7 +476,7 @@ class EvaluationReportApiTests(TestCase):
             {},
             format="json",
         )
-        self._release_human_review()
+        self._assert_not_held_for_review()
         report = EvaluationReport.objects.get(evaluation=self.evaluation, report_status=EvaluationReport.STATUS_ACTIVE)
 
         response = self.client.get("/api/v1/evaluations/candidate-scores")
@@ -488,7 +486,7 @@ class EvaluationReportApiTests(TestCase):
         summary = response.data[0]
         self.assertEqual(summary["candidate_id"], str(self.candidate.public_id))
         self.assertEqual(summary["evaluation_id"], str(self.evaluation.public_id))
-        self.assertEqual(summary["status"], "REQUIRES_HUMAN_REVIEW")
+        self.assertEqual(summary["status"], "EVALUATED")
         self.assertEqual(summary["certificate"], None)
         self.assertEqual(summary["report"]["report_id"], str(report.public_id))
         self.assertEqual(summary["report"]["report_number"], report.report_number)
@@ -502,7 +500,7 @@ class EvaluationReportApiTests(TestCase):
             {},
             format="json",
         )
-        self._release_human_review()
+        self._assert_not_held_for_review()
         report = EvaluationReport.objects.get(evaluation=self.evaluation, report_status=EvaluationReport.STATUS_ACTIVE)
         self.assertTrue(report.employer_pdf.storage.exists(report.employer_pdf.name))
 
@@ -522,7 +520,7 @@ class EvaluationReportApiTests(TestCase):
             {},
             format="json",
         )
-        self._release_human_review()
+        self._assert_not_held_for_review()
         report = EvaluationReport.objects.get(evaluation=self.evaluation, report_status=EvaluationReport.STATUS_ACTIVE)
 
         response = self.client.get(f"/api/v1/evaluations/reports/{report.public_id}/documents-bundle")
@@ -557,7 +555,7 @@ class EvaluationReportApiTests(TestCase):
             {},
             format="json",
         )
-        self._release_human_review()
+        self._assert_not_held_for_review()
         report = EvaluationReport.objects.get(evaluation=self.evaluation, report_status=EvaluationReport.STATUS_ACTIVE)
 
         response = self.client.get(
@@ -1048,7 +1046,7 @@ class EvaluationReportApiTests(TestCase):
             {},
             format="json",
         )
-        self._release_human_review()
+        self._assert_not_held_for_review()
         first_report_id = first.data["id"]
         first_report = EvaluationReport.objects.get(public_id=first_report_id)
 
@@ -1068,7 +1066,7 @@ class EvaluationReportApiTests(TestCase):
             {},
             format="json",
         )
-        self._release_human_review()
+        self._assert_not_held_for_review()
         first_report = EvaluationReport.objects.get(public_id=first.data["id"])
 
         before = self.client.get(f"/api/v1/evaluations/reports/verify/{first_report.report_number}")
@@ -1526,6 +1524,31 @@ class ReportArabicLanguageTests(TestCase):
             provider="fake-translate",
             provider_model="v1",
             status="COMPLETED",
+        )
+        # Scoring reads the interpreted answer; without this the response is
+        # never scored and report generation is refused.
+        CandidateResponseInterpretation.objects.create(
+            response=self.response,
+            session=self.session,
+            question=self.session_question,
+            provider="fake-interpret",
+            model="v1",
+            status="COMPLETED",
+            confidence_score="0.920",
+            structured_output={},
+        )
+        EvaluationInputArtifact.objects.create(
+            response=self.response,
+            session=self.session,
+            question=self.session_question,
+            competency_code="safety_awareness",
+            expected_indicators=["move child away", "dry floor", "warn others"],
+            observed_indicators=["move child away", "dry floor"],
+            missing_indicators=["warn others"],
+            risk_flags=[],
+            source_interpretation_status="COMPLETED",
+            requires_human_review=False,
+            metadata={"source": "report-ar"},
         )
         self.evaluation = Evaluation.objects.create(
             session=self.session,

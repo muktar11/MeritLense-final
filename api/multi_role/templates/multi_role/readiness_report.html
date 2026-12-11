@@ -10,6 +10,10 @@
 {% endcomment %}
 <style>
   @page { size: A4; margin: 8mm 9mm 9mm 9mm; }
+  {% if latin_font_regular_uri %}
+  @font-face { font-family: "Noto Sans"; src: url("{{ latin_font_regular_uri }}") format("truetype"); font-weight: 400; }
+  @font-face { font-family: "Noto Sans"; src: url("{{ latin_font_bold_uri }}") format("truetype"); font-weight: 700; }
+  {% endif %}
   {% if arabic_font_regular_uri %}
   @font-face { font-family: "Noto Naskh Arabic"; src: url("{{ arabic_font_regular_uri }}") format("truetype"); font-weight: 400; }
   @font-face { font-family: "Noto Naskh Arabic"; src: url("{{ arabic_font_bold_uri }}") format("truetype"); font-weight: 700; }
@@ -17,7 +21,7 @@
   * { box-sizing: border-box; }
   body {
     margin: 0; color: #1a1f3d; font-size: 9.5pt; line-height: 1.32; direction: {{ dir }}; text-align: {{ s }};
-    font-family: {% if lang == "ar" %}"Noto Naskh Arabic", {% endif %}"Segoe UI", Arial, Helvetica, sans-serif;
+    font-family: {% if lang == "ar" %}"Noto Naskh Arabic", {% endif %}"Noto Sans", Arial, Helvetica, sans-serif;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
   table { border-collapse: separate; border-spacing: 0; width: 100%; }
@@ -75,7 +79,9 @@
   .count-sub { text-align: center; color: #3e4566; font-size: 8.5pt; }
   .vline { border-{{ s }}: 1px solid #e3e6f2; }
   .role .foot { font-size: 7pt; color: #5f6788; padding-top: 3px; }
-  .c3 .role .name { font-size: 10.5pt; }
+  .c3 .role .name { font-size: 10pt; }
+  .c3 .role .top { padding: 6px 9px; }
+  .c3 .ring { transform: scale(0.88); margin-top: -6px; margin-bottom: -6px; }
   .c3 .role .chip { font-size: 7.5pt; padding: 1px 7px; }
   .c3 .count { font-size: 14pt; }
   .c3 .role .body { padding-top: 5px; }
@@ -86,7 +92,9 @@
   .matrix table th.c, .matrix table td.c { text-align: center; }
   .matrix table td { padding: 4px 8px; border-top: 1px solid #edf0f7; font-size: 8.5pt; }
   .matrix td.guide { border-{{ s }}: 1px solid #e6e9f3; }
-  .cell { display: inline-block; border-radius: 99px; padding: 1px 8px; font-size: 8pt; }
+  .cell { display: inline-block; border-radius: 99px; padding: 1px 8px; font-size: 8pt; white-space: nowrap; }
+  .matrix.m3 table th, .matrix.m3 table td { font-size: 7.5pt; padding: 4px 5px; }
+  .matrix.m3 .cell { font-size: 7.5pt; padding: 1px 5px; }
   .cell.ok { color: #13804a; } .cell.gap { background: #fff0d6; color: #a35d00; font-weight: 700; }
   .cell.na { color: #5f6788; } .cell.off { color: #8a90ab; }
   .dot { display: inline-block; width: 7px; height: 7px; border-radius: 4px; margin-{{ e }}: 6px; }
@@ -192,7 +200,7 @@
 </div>
 
 {% if rows %}
-<div class="section matrix">
+<div class="section matrix{% if matrix_roles|length > 2 %} m3{% endif %}">
   <div class="h2" style="margin: 1px 0 6px;">{{ t.matrix }}</div>
   <table>
     <tr>

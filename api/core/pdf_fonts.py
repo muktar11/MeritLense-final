@@ -17,6 +17,17 @@ def arabic_font_data_uri(filename):
     return f"data:font/ttf;base64,{encoded}"
 
 
+def latin_font_context():
+    """Noto Sans (SIL OFL, NotoSans-OFL.txt) for Latin text, embedded so a
+    PDF lays out the same on the server as on a developer machine - the VM
+    has no Segoe UI and its DejaVu fallback is wide enough to push a
+    one-page layout onto two pages."""
+    return {
+        "latin_font_regular_uri": arabic_font_data_uri("NotoSans-Regular.ttf"),
+        "latin_font_bold_uri": arabic_font_data_uri("NotoSans-Bold.ttf"),
+    }
+
+
 def arabic_font_context():
     """The two font-weight data URIs a `{% if language == "ar" %}` block in
     a template needs for its @font-face declarations."""

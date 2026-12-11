@@ -259,10 +259,11 @@ def render_pdf(data, role_names, *, language="en"):
     from api.reports.services import EvaluationReportService
 
     context = build_context(data, role_names, language=language)
-    context["logo_data_uri"] = EvaluationReportService._logo_data_uri()
-    if language == "ar":
-        from api.core.pdf_fonts import arabic_font_context
+    from api.core.pdf_fonts import arabic_font_context, latin_font_context
 
+    context["logo_data_uri"] = EvaluationReportService._logo_data_uri()
+    context.update(latin_font_context())
+    if language == "ar":
         context.update(arabic_font_context())
     html = render_to_string("multi_role/readiness_report.html", context)
     return EvaluationReportService._render_html_to_pdf(html), html

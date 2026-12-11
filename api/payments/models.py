@@ -1,4 +1,7 @@
+from decimal import Decimal, ROUND_HALF_UP
+
 from django.db import models
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.utils import timezone
 import stripe
@@ -151,6 +154,105 @@ class Price(TimeStampedModel):
             return True
         except (ValueError, AttributeError):
             return False
+
+    def get_active_discount(self, at=None):
+        """The discount running on this package right now (or at `at`),
+        or None. At most one can run at a time (PackageDiscount.clean)."""
+        at = at or timezone.now()
+        return (
+            self.discounts.filter(is_active=True, starts_at__lte=at, ends_at__gt=at)
+            .order_by('-starts_at')
+            .first()
+        )
+
+
+class PackageDiscount(TimeStampedModel):
+    """A time-limited price reduction on one package, set by the SuperAdmin.
+
+    Applies to purchases started between starts_at and ends_at. For a
+    recurring package it reduces the FIRST payment only (management
+    decision 11 Dec 2026); renewals are charged at the normal price.
+    Custom deals (PackageRequest / DealRecord) are priced by hand and are
+    never discounted here.
+    """
+    PERCENT = 'PERCENT'
+    AMOUNT = 'AMOUNT'
+    TYPE_CHOICES = [(PERCENT, 'Percent off'), (AMOUNT, 'Fixed amount off')]
+
+    # Stripe refuses card charges below EUR 0.50.
+    MIN_CHARGE = Decimal('0.50')
+
+    price = models.ForeignKey(Price, on_delete=models.CASCADE, related_name='discounts')
+    label = models.CharField(max_length=100, blank=True, help_text="Shown to customers, e.g. 'Launch offer'")
+    discount_type = models.CharField(max_length=10, choices=TYPE_CHOICES)
+    percent_off = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    amount_off = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    is_active = models.BooleanField(default=True, help_text="Switch off to end the discount early")
+    stripe_coupon_id = models.CharField(
+        max_length=100, blank=True,
+        help_text="Single-use-per-subscription Stripe coupon (duration=once), created on first recurring purchase",
+    )
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        ordering = ['-starts_at']
+        indexes = [models.Index(fields=['price', 'is_active', 'starts_at', 'ends_at'])]
+
+    def __str__(self):
+        return f"{self.price.name}: {self.describe()} ({self.starts_at:%Y-%m-%d} - {self.ends_at:%Y-%m-%d})"
+
+    def describe(self):
+        if self.discount_type == self.PERCENT:
+            return f"{self.percent_off.normalize():f}% off"
+        return f"{self.amount_off} {self.price.currency.upper()} off"
+
+    def is_running(self, at=None):
+        at = at or timezone.now()
+        return self.is_active and self.starts_at <= at < self.ends_at
+
+    def apply(self, amount):
+        """The discounted amount, rounded to cents, never below zero."""
+        amount = Decimal(str(amount))
+        if self.discount_type == self.PERCENT:
+            reduced = amount * (Decimal('100') - self.percent_off) / Decimal('100')
+        else:
+            reduced = amount - self.amount_off
+        return max(reduced, Decimal('0')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    def clean(self):
+        errors = {}
+        if self.discount_type == self.PERCENT:
+            if self.percent_off is None or not (Decimal('0') < self.percent_off < Decimal('100')):
+                errors['percent_off'] = "Enter a percentage above 0 and below 100."
+            self.amount_off = None
+        elif self.discount_type == self.AMOUNT:
+            if self.amount_off is None or self.amount_off <= 0:
+                errors['amount_off'] = "Enter an amount above 0."
+            self.percent_off = None
+        else:
+            errors['discount_type'] = "Choose percent or fixed amount."
+
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            errors['ends_at'] = "The end must be after the start."
+
+        if not errors and self.price_id:
+            if self.apply(self.price.unit_amount) < self.MIN_CHARGE:
+                errors['__all__'] = (
+                    f"The discounted price must stay at least {self.MIN_CHARGE} "
+                    f"{self.price.currency.upper()} (the card payment minimum)."
+                )
+            elif self.is_active:
+                overlapping = PackageDiscount.objects.filter(
+                    price_id=self.price_id, is_active=True,
+                    starts_at__lt=self.ends_at, ends_at__gt=self.starts_at,
+                ).exclude(pk=self.pk)
+                if overlapping.exists():
+                    errors['__all__'] = "Another active discount on this package overlaps these dates."
+        if errors:
+            raise ValidationError(errors)
+
 
 class Customer(TimeStampedModel):
     user = models.OneToOneField(

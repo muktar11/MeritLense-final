@@ -118,7 +118,33 @@ class MultiRoleAssessmentViewSet(viewsets.GenericViewSet):
 
     def retrieve(self, request, *args, **kwargs):
         assessment = self._get_assessment()
-        return Response(assessment_payload(assessment, request=request, language=_locale(request)))
+        return Response(assessment_payload(assessment, request=request, language=_locale(request), include_qr=True))
+
+    @action(detail=True, methods=["get"], url_path="pdf")
+    def pdf(self, request, id=None):
+        """The Multi-Role Workforce Readiness Report as a PDF, in the
+        viewer's language (EN or AR), built from the same data as the page."""
+        from django.http import HttpResponse
+
+        from api.reports.services import EvaluationReportError
+
+        from .pdf import render_pdf
+
+        assessment = self._get_assessment()
+        language = "ar" if _locale(request).startswith("ar") else "en"
+        data = assessment_payload(assessment, request=request, language=language, include_qr=True)
+        names = {
+            role["role_code"]: services.candidate_role_name(role["role_code"], role["role_name"], language)
+            for role in data["roles"]
+        }
+        try:
+            pdf_bytes, _html = render_pdf(data, names, language=language)
+        except EvaluationReportError as exc:
+            logger.exception("Multi-Role PDF failed for assessment %s", assessment.public_id)
+            return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        response = HttpResponse(pdf_bytes, content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="{data["reference"]}.pdf"'
+        return response
 
     def create(self, request):
         serializer = self.get_serializer(data=request.data, context={"request": request})

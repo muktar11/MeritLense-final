@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ dir }}">
+<head>
+<meta charset="utf-8">
+<title>{{ t.title }} · {{ reference }}</title>
+{% comment %}
+  Multi-Role Workforce Readiness Report (design approved 11 Dec 2026).
+  Laid out with tables and physical sides ({{ s }} = start, {{ e }} = end):
+  WeasyPrint ignores logical CSS properties and mis-sizes RTL flex columns.
+{% endcomment %}
+<style>
+  @page { size: A4; margin: 8mm 9mm 9mm 9mm; }
+  {% if arabic_font_regular_uri %}
+  @font-face { font-family: "Noto Naskh Arabic"; src: url("{{ arabic_font_regular_uri }}") format("truetype"); font-weight: 400; }
+  @font-face { font-family: "Noto Naskh Arabic"; src: url("{{ arabic_font_bold_uri }}") format("truetype"); font-weight: 700; }
+  {% endif %}
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: #1a1f3d; font-size: 9.5pt; line-height: 1.32; direction: {{ dir }}; text-align: {{ s }};
+    font-family: {% if lang == "ar" %}"Noto Naskh Arabic", {% endif %}"Segoe UI", Arial, Helvetica, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  td, th { vertical-align: top; text-align: {{ s }}; }
+  .muted { color: #5f6788; }
+  .ltr { direction: ltr; unicode-bidi: embed; }
+
+  /* Header */
+  .head td { vertical-align: middle; }
+  .logo img { height: 30px; vertical-align: middle; }
+  .brand { font-size: 16pt; font-weight: 700; color: #3b5bdb; vertical-align: middle; padding-{{ s }}: 6px; }
+  .divider { border-{{ s }}: 1px solid #d8dcec; padding-{{ s }}: 12px; }
+  .doc-title { font-size: 14pt; font-weight: 700; line-height: 1.2; color: #14183a; }
+  .meta { background: #f7f8fd; border: 1px solid #e6e9f5; border-radius: 12px; padding: 7px 11px; font-size: 7.5pt; }
+  .meta .k { color: #6a7194; }
+  .meta .v { font-weight: 700; color: #14183a; font-size: 8.5pt; margin-bottom: 3px; }
+  .meta .split { border-{{ s }}: 1px solid #e0e3f0; padding-{{ s }}: 9px; white-space: nowrap; }
+
+  /* Banner: one line per role, never an overall verdict */
+  .banner { margin-top: 10px; border-radius: 14px; border: 1px solid #d9dcfb;
+            background: linear-gradient(100deg, #f1f2ff 0%, #f6f3ff 60%, #ece8ff 100%); padding: 10px 15px; }
+  .badge { width: 44px; height: 44px; border-radius: 22px; background: #6d5df6; text-align: center; }
+  .banner h1 { font-size: 16pt; margin: 0 0 3px; color: #14183a; }
+  .chip { display: inline-block; border-radius: 99px; padding: 1px 9px; font-size: 8.5pt; font-weight: 700; margin-{{ e }}: 5px; margin-bottom: 2px; }
+  .chip.ready { background: #dff7e8; color: #13804a; }
+  .chip.partial { background: #fff0d6; color: #a35d00; }
+  .chip.notready { background: #ffe1e1; color: #b42323; }
+  .chip.muted { background: #eceef6; color: #545b7a; }
+  .banner .note { font-size: 8pt; color: #4c5375; margin-top: 2px; }
+
+  /* Section heads */
+  .section { margin-top: 10px; }
+  .h2 { font-size: 12.5pt; font-weight: 700; color: #14183a; }
+  .tabs { text-align: {{ e }}; }
+  .tabs span { display: inline-block; border: 1px solid #dfe2f1; border-radius: 99px; padding: 2px 10px; font-size: 8pt; margin-{{ s }}: 3px; color: #2d3357; background: #fff; }
+  .tabs span.on { border-color: #6d5df6; color: #3a2fb8; font-weight: 700; }
+
+  /* Role cards */
+  .roles td.slot { padding: 5px; }
+  .role { border-radius: 14px; border: 1px solid #d9e4fb; background: #fff; }
+  .role .top { padding: 8px 11px; border-radius: 14px 14px 0 0; }
+  .role.blue { border-color: #cfe0fb; } .role.blue .top { background: #eaf2ff; }
+  .role.purple { border-color: #ead7fb; } .role.purple .top { background: #f6ecff; }
+  .role.teal { border-color: #c9ece6; } .role.teal .top { background: #e6f7f4; }
+  .role.amber { border-color: #f5e1bd; } .role.amber .top { background: #fff5e3; }
+  .role .name { font-size: 12.5pt; font-weight: 700; color: #1f2a6b; }
+  .role.purple .name { color: #6b2cc0; } .role.teal .name { color: #0b6f61; } .role.amber .name { color: #8a5600; }
+  .role .body { padding: 7px 11px 8px; }
+  .ring { position: relative; width: 104px; height: 104px; margin: 0 auto; }
+  .ring svg { position: absolute; top: 0; left: 0; }
+  .ring .label { position: absolute; top: 33px; left: 0; width: 104px; text-align: center; }
+  .ring .pct { font-size: 13.5pt; font-weight: 700; color: #14183a; direction: ltr; }
+  .ring .sub { font-size: 7pt; color: #4c5375; }
+  .count { font-size: 16pt; font-weight: 700; text-align: center; color: #14183a; }
+  .count-sub { text-align: center; color: #3e4566; font-size: 8.5pt; }
+  .vline { border-{{ s }}: 1px solid #e3e6f2; }
+  .role .foot { font-size: 7pt; color: #5f6788; padding-top: 3px; }
+  .c3 .role .name { font-size: 10.5pt; }
+  .c3 .role .chip { font-size: 7.5pt; padding: 1px 7px; }
+  .c3 .count { font-size: 14pt; }
+  .c3 .role .body { padding-top: 5px; }
+
+  /* Matrix */
+  .matrix { border: 1px solid #e2e6f3; border-radius: 12px; padding: 7px 10px 8px; }
+  .matrix table th { background: #f1f4fc; font-size: 8.5pt; padding: 5px 8px; color: #1f2547; }
+  .matrix table th.c, .matrix table td.c { text-align: center; }
+  .matrix table td { padding: 4px 8px; border-top: 1px solid #edf0f7; font-size: 8.5pt; }
+  .matrix td.guide { border-{{ s }}: 1px solid #e6e9f3; }
+  .cell { display: inline-block; border-radius: 99px; padding: 1px 8px; font-size: 8pt; }
+  .cell.ok { color: #13804a; } .cell.gap { background: #fff0d6; color: #a35d00; font-weight: 700; }
+  .cell.na { color: #5f6788; } .cell.off { color: #8a90ab; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 4px; margin-{{ e }}: 6px; }
+  .dot.ok { background: #22b35e; } .dot.gap { background: #f29d12; } .dot.na { background: #8f96b2; } .dot.off { background: #cfd3e3; }
+  .star { color: #e5a000; font-size: 8pt; }
+
+  /* Bottom panels */
+  .panels td.p { padding: 5px; }
+  .panel { border: 1px solid #e2e6f3; border-radius: 12px; padding: 8px 10px; }
+  .panel h3 { margin: 0 0 5px; font-size: 10.5pt; }
+  .panel.green h3 { color: #13804a; } .panel.violet h3 { color: #5b3fd1; } .panel.ink h3 { color: #1f2a6b; }
+  .line { font-size: 8pt; margin-bottom: 4px; }
+  .tick { color: #22b35e; font-weight: 700; margin-{{ e }}: 5px; }
+  .gap-item { border-top: 1px solid #f0f1f8; padding-top: 4px; margin-top: 4px; }
+  .gap-item.first { border-top: 0; padding-top: 0; margin-top: 0; }
+  .gap-title { font-weight: 700; color: #5b3fd1; font-size: 8.5pt; }
+  .prio { display: inline-block; background: #fff0d6; color: #a35d00; border-radius: 6px; padding: 0 6px; font-size: 7pt; font-weight: 700; margin-{{ s }}: 6px; }
+  .num { display: inline-block; width: 15px; height: 15px; border-radius: 8px; background: #6d5df6; color: #fff; font-size: 7pt; text-align: center; line-height: 15px; margin-{{ e }}: 6px; }
+
+  /* Footer band */
+  .band { margin-top: 8px; border-radius: 14px; background: #f3f5fd; border: 1px solid #e4e8f6; padding: 8px 13px; }
+  .shield { width: 38px; height: 38px; border-radius: 19px; background: #0f8f6a; text-align: center; }
+  .band h3 { margin: 0; font-size: 11pt; color: #1f2a6b; }
+  .qr img { width: 56px; height: 56px; display: block; margin: 0 auto; }
+  .qr .rn { font-size: 6.5pt; color: #5f6788; }
+  .banner, .role, .matrix, .panel, .band { page-break-inside: avoid; }
+  .nowrap { white-space: nowrap; }
+  .notes { margin-top: 6px; font-size: 7pt; color: #5f6788; }
+  .notes p { margin: 1px 0; }
+</style>
+</head>
+<body>
+
+<table class="head">
+  <tr>
+    <td style="width: 24%;" class="logo">
+      {% if logo_data_uri %}<img src="{{ logo_data_uri }}" alt="">{% endif %}<span class="brand">MeritLense</span>
+    </td>
+    <td class="divider" style="width: 34%;"><div class="doc-title">{{ t.title }}</div></td>
+    <td style="width: 42%;">
+      <div class="meta">
+        <table><tr>
+          <td>
+            <div class="k">{{ t.candidate }}</div><div class="v">{{ candidate }}</div>
+            <div class="k">{{ t.report_date }}</div><div class="v">{{ report_date }}</div>
+          </td>
+          <td class="split"><div class="k">{{ t.reference }}</div><div class="v ltr">{{ reference }}</div></td>
+        </tr></table>
+      </div>
+    </td>
+  </tr>
+</table>
+
+<div class="banner">
+  <table><tr>
+    <td style="width: 56px; vertical-align: middle;">
+      <div class="badge"><svg width="24" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    </td>
+    <td style="vertical-align: middle;">
+      <h1>{{ t.banner_title }}</h1>
+      <div>{% for x in summary %}<span class="chip {{ x.css }}">{{ x.name }}: {{ x.pill }}</span>{% endfor %}</div>
+      <div class="note">{{ t.banner_note }}</div>
+    </td>
+  </tr></table>
+</div>
+
+<div class="section">
+  <table><tr>
+    <td style="vertical-align: middle;"><span class="h2">{{ t.overview }}</span></td>
+    <td class="tabs" style="vertical-align: middle;"><span class="on">{{ t.all_roles }}</span>{% for r in roles %}<span>{{ r.name }}</span>{% endfor %}</td>
+  </tr></table>
+  <table class="roles{% if cols == 3 %} c3{% endif %}">
+    {% for r in roles %}{% if forloop.counter0|divisibleby:cols %}<tr>{% endif %}
+      <td class="slot" style="width: {% if cols == 3 %}33.3%{% else %}50%{% endif %};">
+        <div class="role {{ r.tint }}">
+          <div class="top"><table><tr>
+            <td style="width: 28px; vertical-align: middle;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{% if r.tint == 'purple' %}#8e3fe0{% elif r.tint == 'teal' %}#0f8f7c{% elif r.tint == 'amber' %}#c07a00{% else %}#2f6fe8{% endif %}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ r.icon|safe }}</svg>
+            </td>
+            <td style="vertical-align: middle;"><span class="name">{{ r.name }}</span></td>
+            <td style="text-align: {{ e }}; vertical-align: middle;"><span class="chip {{ r.pill_class }}" style="margin: 0;">{{ r.pill }}</span></td>
+          </tr></table></div>
+          <div class="body">
+            {% if cols == 3 %}
+            <div class="ring">{% include "multi_role/_ring.html" %}</div>
+            <div class="count" style="margin-top: 4px;">{{ r.assessed_text }}</div>
+            <div class="count-sub">{{ t.competencies_assessed }}</div>
+            {% else %}
+            <table><tr>
+              <td style="width: 52%;"><div class="ring">{% include "multi_role/_ring.html" %}</div></td>
+              <td class="vline" style="vertical-align: middle;">
+                <div class="count">{{ r.assessed_text }}</div>
+                <div class="count-sub">{{ t.competencies_assessed }}</div>
+              </td>
+            </tr></table>
+            {% endif %}
+            {% if r.identity %}<div class="foot">{{ t.identity }}: {{ r.identity }}{% if cols != 3 %} ({{ t.separate }}){% endif %}</div>{% endif %}
+          </div>
+        </div>
+      </td>
+    {% if forloop.counter|divisibleby:cols or forloop.last %}</tr>{% endif %}{% endfor %}
+  </table>
+</div>
+
+{% if rows %}
+<div class="section matrix">
+  <div class="h2" style="margin: 1px 0 6px;">{{ t.matrix }}</div>
+  <table>
+    <tr>
+      <th>{{ t.competency }}</th>
+      {% for name in matrix_roles %}<th class="c">{{ name }}</th>{% endfor %}
+      <th>{{ t.status_guide }}</th>
+    </tr>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.label }}</td>
+      {% for c in row.cells %}<td class="c">{% if c.critical %}<span class="star">★</span> {% endif %}<span class="cell {{ c.css }}">{% if c.css == "ok" %}✓ {% elif c.css == "gap" %}⚠ {% else %}– {% endif %}{{ c.text }}</span></td>{% endfor %}
+      <td class="guide">{% if row.guide %}<span class="dot {{ row.guide.css }}"></span>{{ row.guide.text }}{% else %}<span class="star">★</span> {% if lang == "ar" %}حرجة للدور{% else %}Critical for the role{% endif %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<table class="panels section">
+  <tr>
+    <td class="p" style="width: 28%;">
+      <div class="panel green"><h3>★ {{ t.strengths }}</h3>
+        {% for x in strengths %}<div class="line"><span class="tick">✓</span>{{ x }}</div>{% empty %}<div class="line muted">{{ t.no_strengths }}</div>{% endfor %}
+      </div>
+    </td>
+    <td class="p" style="width: 44%;">
+      <div class="panel violet"><h3>⚠ {{ t.gaps }}</h3>
+        {% for g in gaps %}
+        <div class="gap-item{% if forloop.first %} first{% endif %}">
+          <div class="gap-title">{{ g.role }} – {{ g.competency }}{% if g.priority_text %}<span class="prio">{{ g.priority_text }}</span>{% endif %}</div>
+          {% if g.training_area %}<div class="line" style="margin: 1px 0 0;">{{ t.recommended }} {{ g.training_area }}</div>{% endif %}
+        </div>
+        {% empty %}<div class="line muted">{{ t.no_gaps }}</div>{% endfor %}
+      </div>
+    </td>
+    <td class="p" style="width: 28%;">
+      <div class="panel ink"><h3>{{ t.next_steps }}</h3>
+        {% for x in steps %}<div class="line"><span class="num">{{ forloop.counter }}</span>{{ x }}</div>{% endfor %}
+      </div>
+    </td>
+  </tr>
+</table>
+
+<div class="band">
+  <table><tr>
+    <td style="width: 48px; vertical-align: middle;">
+      <div class="shield"><svg width="20" height="38" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
+    </td>
+    <td style="vertical-align: middle; width: 36%;">
+      <h3>{{ t.human_review }}</h3><div style="font-size: 8.5pt;">{{ human_review }}</div>
+    </td>
+    <td class="vline" style="padding-{{ s }}: 12px; vertical-align: middle;">
+      {% if verify_roles %}
+      <table><tr>
+        {% for r in verify_roles %}<td class="qr" style="width: 64px; text-align: center;"><img src="{{ r.qr }}" alt=""><div class="rn">{{ r.name }}</div></td>{% endfor %}
+        <td style="vertical-align: middle; padding-{{ s }}: 8px;"><h3>{{ t.verify }}</h3><div style="font-size: 8pt;">{{ t.verify_note }}</div></td>
+      </tr></table>
+      {% endif %}
+    </td>
+  </tr></table>
+</div>
+
+<div class="notes">
+  <p>{{ t.screening_only }}{% if cols == 3 %} {{ t.identity }}: {{ t.separate }}.{% endif %}</p>
+  {% for note in earlier_rules %}<p>{{ note }}</p>{% endfor %}
+  <p>{% for r in verify_roles %}<span class="nowrap">{{ r.name }}: <span class="ltr">{{ r.report_number }}</span></span>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  <p>{{ generated }}</p>
+</div>
+
+</body>
+</html>

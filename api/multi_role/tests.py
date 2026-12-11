@@ -470,6 +470,66 @@ class ResultTests(_BankMixin, TestCase):
         self.assertEqual([g["priority"] for g in driver["gaps"]], ["High"])
         self.assertFalse(driver["gaps"][0]["zero_scored_critical"])  # the standard below-level wording
 
+    def test_readiness_report_page_data_and_pdf(self):
+        """Design approved 11 Dec 2026: reference, report date and a QR per
+        role on the page; the PDF shows each role's own readiness with no
+        overall verdict, in English and Arabic."""
+        from rest_framework.test import APIClient
+
+        from api.multi_role.pdf import build_context
+        from api.multi_role.serializers import assessment_payload
+        from api.reports.services import EvaluationReportService
+        from api.sessions.identity_services import InterviewSessionPrecheckService
+
+        assessment = self._create(["driver", "security_guard"])
+        s1, s2 = [e.session for e in assessment.roles.select_related("session").order_by("position")]
+        blank = s1.questions.filter(question_template__skill_id="task_execution").order_by("question_order").first()
+        self._answer(s1, blank_question_ids={blank.pk})
+        self._answer(s2)
+        for session in (s1, s2):
+            InterviewSessionPrecheckService.record_candidate_consent(
+                session, ip_address="127.0.0.1", user_agent="test", actor=None, display_language="EN",
+            )
+            EvaluationReportService.generate_for_evaluation(evaluation=session.linked_evaluation, actor=self.owner)
+
+        client = APIClient()
+        client.force_authenticate(self.owner)
+        detail = client.get(f"/api/v1/multi-role/assessments/{assessment.public_id}/?locale=en").data
+        self.assertEqual(detail["reference"], f"ML-MR-{assessment.created_at.year}-{assessment.public_id.hex[:8].upper()}")
+        for role in detail["roles"]:
+            self.assertTrue(role["report_number"])
+            self.assertIn(f"verify-report?id={role['report_number']}", role["verification_url"])
+            self.assertTrue(role["verification_qr"].startswith("data:image/png;base64,"))
+            self.assertTrue(role["report_generated_at"])
+        # The list stays light: no QR images there.
+        listed = client.get("/api/v1/multi-role/assessments/").data[0]
+        self.assertNotIn("verification_qr", listed["roles"][0])
+
+        context = build_context(detail, {}, language="en")
+        self.assertEqual([(s["name"], s["pill"]) for s in context["summary"]],
+                         [("Driver", "Partially Ready"), ("Security Guard", "Ready")])
+        driver = context["roles"][0]
+        self.assertEqual((driver["score"], driver["assessed_text"]), (f"{detail['roles'][0]['overall_percentage']:.2f}%", "2 of 2"))
+        self.assertEqual([g["role"] for g in context["gaps"]], ["Driver"])
+        self.assertTrue(context["gaps"][0]["priority_text"].startswith("High"))
+        self.assertEqual(context["human_review"], "Not required for any role")
+        self.assertEqual(len(context["verify_roles"]), 2)
+        task = next(r for r in context["rows"] if r["code"] == "task_execution")
+        self.assertEqual(task["cells"][0]["css"], "gap")
+        ar = build_context(client.get(f"/api/v1/multi-role/assessments/{assessment.public_id}/?locale=ar").data,
+                           {"driver": "سائق"}, language="ar")
+        self.assertEqual((ar["dir"], ar["summary"][0]["pill"], ar["summary"][0]["name"]), ("rtl", "جاهز جزئيًا", "سائق"))
+
+        with mock.patch.object(EvaluationReportService, "_render_html_to_pdf", return_value=b"%PDF-1.7 test") as render:
+            response = client.get(f"/api/v1/multi-role/assessments/{assessment.public_id}/pdf/?locale=ar")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertIn(f'{detail["reference"]}.pdf', response["Content-Disposition"])
+        html = render.call_args.args[0]
+        self.assertIn('dir="rtl"', html)
+        self.assertIn("الجاهزية حسب الدور", html)
+        self.assertNotIn("Overall Readiness", html)
+
     def test_side_by_side_states_and_no_certificate_or_ranking(self):
         assessment = self._create(["nursing_assistant", "driver", "domestic_worker"])
         s1, s2, s3 = [e.session for e in assessment.roles.select_related("session").order_by("position")]
@@ -631,6 +691,7 @@ class ApiTests(_BankMixin, TestCase):
         other.force_authenticate(self.other)
         self.assertEqual(other.get(f"/api/v1/multi-role/assessments/{assessment.public_id}/").status_code, 404)
         self.assertEqual(other.post(f"/api/v1/multi-role/assessments/{assessment.public_id}/cancel/").status_code, 404)
+        self.assertEqual(other.get(f"/api/v1/multi-role/assessments/{assessment.public_id}/pdf/").status_code, 404)
         self.assertEqual(other.get("/api/v1/multi-role/assessments/").data, [])
 
     def test_create_reports_credit_shortfall(self):

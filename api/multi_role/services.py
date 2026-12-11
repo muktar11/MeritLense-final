@@ -350,6 +350,19 @@ def _insufficient_critical(evaluation, critical):
     return sorted(critical - evidenced)
 
 
+def _verification_url(report_number):
+    from api.reports.services import EvaluationReportService
+
+    return EvaluationReportService._build_qr_verification_url(report_number=report_number) if report_number else ""
+
+
+def assessment_reference(assessment):
+    """Stable reference printed on the Multi-Role page and PDF, e.g.
+    ML-MR-2026-5CACE33A. Identifies the grouping only; the verifiable
+    documents are each role's own report."""
+    return f"ML-MR-{assessment.created_at.year}-{assessment.public_id.hex[:8].upper()}"
+
+
 def _report_view(evaluation, language):
     from api.reports.models import EvaluationReport
     from api.reports.services import EvaluationReportService
@@ -493,6 +506,10 @@ def role_result(entry, *, viewer=None, language="en"):
         "evaluation_id": str(evaluation.public_id),
         "report_id": str(report.public_id) if report else None,
         "report_number": report.report_number if report else "",
+        # Each role's own report is the verifiable document: the combined
+        # page and PDF link to it (QR) rather than issue a document of their own.
+        "report_generated_at": report.created_at.isoformat() if report else None,
+        "verification_url": _verification_url(report.report_number) if report else "",
     }
     if insufficient:
         return {**common, "state": INSUFFICIENT_EVIDENCE, "insufficient_competencies": insufficient}

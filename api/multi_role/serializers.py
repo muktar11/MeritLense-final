@@ -39,15 +39,22 @@ class CandidateContextSerializer(serializers.Serializer):
     token = serializers.CharField()
 
 
-def assessment_payload(assessment, *, request=None, language="en", include_links=False):
+def assessment_payload(assessment, *, request=None, language="en", include_links=False, include_qr=False):
     from api.sessions.links import interview_link, interview_short_link
 
-    from .services import assessment_summary
+    from .services import assessment_reference, assessment_summary
 
     viewer = getattr(request, "user", None)
     summary = assessment_summary(assessment, viewer=viewer, language=language)
+    if include_qr:
+        from api.reports.services import EvaluationReportService
+
+        for role in summary["roles"]:
+            if role.get("verification_url"):
+                role["verification_qr"] = EvaluationReportService._build_qr_data_uri(role["verification_url"])
     data = {
         "id": str(assessment.public_id),
+        "reference": assessment_reference(assessment),
         "candidate": {
             "id": str(assessment.candidate.public_id),
             "name": assessment.candidate.get_full_name(),

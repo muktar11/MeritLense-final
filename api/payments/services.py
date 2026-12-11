@@ -450,6 +450,7 @@ class StripeService:
                 "Unable to initialize the Stripe customer for this payment."
             )
         
+        discount_info = {}
         if price_id:
             try:
                 price = get_by_identifier(Price.objects.all(), price_id)
@@ -458,32 +459,40 @@ class StripeService:
                 raise PaymentIntentInitializationError(
                     "The selected package could not be found."
                 )
-        
+            discount = price.get_active_discount()
+            if discount is not None:
+                from .discount_services import discount_metadata
+                original_amount = amount
+                amount = discount.apply(original_amount)
+                discount_info = discount_metadata(discount, original_amount, amount)
+
         if amount is None or amount <= 0:
             raise PaymentIntentInitializationError(
                 "A payment intent requires a package with a positive price."
             )
-        
+
         try:
             intent = stripe.PaymentIntent.create(
-                amount=int(amount * 100),
+                amount=int(round(Decimal(str(amount)) * 100)),
                 currency=currency,
                 customer=customer.stripe_customer_id,
                 setup_future_usage='off_session',
                 metadata={
                     'user_id': user.id,
                     'customer_id': customer.id,
-                    'price_id': price_id
+                    'price_id': price_id,
+                    **discount_info,
                 }
             )
-            
+
             payment = Payment.objects.create(
                 user=user,
                 customer=customer,
                 stripe_payment_intent_id=intent.id,
                 amount=amount,
                 currency=currency,
-                status='PENDING'
+                status='PENDING',
+                metadata=discount_info,
             )
             
             return {
@@ -678,7 +687,17 @@ class StripeService:
             
             if trial_period_days > 0:
                 subscription_params['trial_period_days'] = trial_period_days
-            
+
+            # A running package discount reduces the first invoice only
+            # (coupon duration='once'); renewals are at the normal price.
+            discount = price.get_active_discount()
+            if discount is not None:
+                from .discount_services import discount_metadata, ensure_stripe_coupon
+                subscription_params['discounts'] = [{'coupon': ensure_stripe_coupon(discount)}]
+                subscription_params['metadata'].update(
+                    discount_metadata(discount, price.unit_amount, discount.apply(price.unit_amount))
+                )
+
             if payment_method_id:
                 subscription_params['default_payment_method'] = payment_method_id
                 subscription_params['off_session'] = True

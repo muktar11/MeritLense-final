@@ -1,16 +1,51 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
+from django.utils import timezone
 from rest_framework import serializers
 from api.core.serializers import PublicIdModelSerializer
 from api.core.public_ids import get_by_identifier
 from api.core.constants import PackageRequestBilling
 from .models import (
-    Price, Customer, PaymentMethod,
+    Price, PackageDiscount, Customer, PaymentMethod,
     Subscription, Payment, Invoice, DealRecord, PackageBalance, PackageRequest
 )
 from .refund_services import OVERRIDE_REASON_CODES
 
 
-class PriceSerializer(PublicIdModelSerializer):
+class ActiveDiscountMixin(serializers.Serializer):
+    """`discount` (the package's running discount, or null) and
+    `discounted_amount` (what the customer pays now; the first payment
+    only for a recurring package)."""
+    discount = serializers.SerializerMethodField()
+    discounted_amount = serializers.SerializerMethodField()
+
+    def _active_discount(self, obj):
+        cache = self.context.setdefault('_active_discounts', {})
+        if obj.pk not in cache:
+            cache[obj.pk] = obj.get_active_discount()
+        return cache[obj.pk]
+
+    def get_discount(self, obj):
+        discount = self._active_discount(obj)
+        if discount is None:
+            return None
+        return {
+            'id': str(discount.public_id),
+            'label': discount.label,
+            'discount_type': discount.discount_type,
+            'percent_off': discount.percent_off,
+            'amount_off': discount.amount_off,
+            'description': discount.describe(),
+            'ends_at': discount.ends_at,
+            'first_payment_only': obj.billing_type == 'RECURRING',
+        }
+
+    def get_discounted_amount(self, obj):
+        discount = self._active_discount(obj)
+        return str(discount.apply(obj.unit_amount)) if discount else None
+
+
+class PriceSerializer(ActiveDiscountMixin, PublicIdModelSerializer):
     formatted_price = serializers.SerializerMethodField()
     target_user_type_display = serializers.SerializerMethodField()
 
@@ -21,6 +56,7 @@ class PriceSerializer(PublicIdModelSerializer):
             'target_user_type', 'target_user_type_display',
             'min_company_size', 'max_company_size',
             'unit_amount', 'currency', 'formatted_price',
+            'discount', 'discounted_amount',
             'interval', 'interval_count', 'billing_type',
             'evaluation_tier', 'task_observation_enabled',
             'features', 'feature_limits', 'slot_grant', 'points_grant',
@@ -34,7 +70,7 @@ class PriceSerializer(PublicIdModelSerializer):
         return dict(obj._meta.get_field('target_user_type').choices).get(obj.target_user_type, '')
 
 
-class PublicPriceSerializer(serializers.ModelSerializer):
+class PublicPriceSerializer(ActiveDiscountMixin, serializers.ModelSerializer):
     """Unauthenticated-safe subset of Price, for the public marketing
     pricing page - deliberately excludes stripe_price_id/stripe_product_id,
     points_grant (an internal add-on currency, never customer-facing per
@@ -49,6 +85,7 @@ class PublicPriceSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'name', 'target_user_type',
             'unit_amount', 'currency', 'formatted_price',
+            'discount', 'discounted_amount',
             'interval', 'interval_count', 'billing_type',
             'evaluation_tier', 'slot_grant', 'package_code',
         ]
@@ -60,7 +97,72 @@ class PublicPriceSerializer(serializers.ModelSerializer):
         return (obj.metadata or {}).get('package_code', '')
 
 
-class PriceAdminSerializer(PublicIdModelSerializer):
+class PackageDiscountSerializer(PublicIdModelSerializer):
+    """SuperAdmin create/edit of a package discount. Validation lives in
+    PackageDiscount.clean so the admin site and the API share one rule set."""
+    price = serializers.SlugRelatedField(slug_field='public_id', queryset=Price.objects.all())
+    price_name = serializers.CharField(source='price.name', read_only=True)
+    unit_amount = serializers.DecimalField(source='price.unit_amount', max_digits=10, decimal_places=2, read_only=True)
+    currency = serializers.CharField(source='price.currency', read_only=True)
+    billing_type = serializers.CharField(source='price.billing_type', read_only=True)
+    discounted_amount = serializers.SerializerMethodField()
+    description = serializers.SerializerMethodField()
+    status = serializers.SerializerMethodField()
+    created_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PackageDiscount
+        fields = [
+            'id', 'price', 'price_name', 'unit_amount', 'currency', 'billing_type',
+            'label', 'discount_type', 'percent_off', 'amount_off',
+            'starts_at', 'ends_at', 'is_active',
+            'discounted_amount', 'description', 'status',
+            'created_by_name', 'created_at', 'updated_at',
+        ]
+        read_only_fields = ['id', 'created_at', 'updated_at']
+
+    def get_discounted_amount(self, obj):
+        return str(obj.apply(obj.price.unit_amount))
+
+    def get_description(self, obj):
+        return obj.describe()
+
+    def get_status(self, obj):
+        now = timezone.now()
+        if not obj.is_active:
+            return 'DISABLED'
+        if now < obj.starts_at:
+            return 'SCHEDULED'
+        if now >= obj.ends_at:
+            return 'ENDED'
+        return 'RUNNING'
+
+    def get_created_by_name(self, obj):
+        return obj.created_by.get_full_name() if obj.created_by else None
+
+    def validate(self, data):
+        if self.instance is not None and 'price' in data and data['price'] != self.instance.price:
+            raise serializers.ValidationError({'price': "A discount can't be moved to another package."})
+        values = {}
+        if self.instance is not None:
+            for field in ('price', 'label', 'discount_type', 'percent_off', 'amount_off',
+                          'starts_at', 'ends_at', 'is_active'):
+                values[field] = getattr(self.instance, field)
+        values.update(data)
+        candidate = PackageDiscount(**values)
+        if self.instance is not None:
+            candidate.pk = self.instance.pk
+        try:
+            candidate.clean()
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(serializers.as_serializer_error(exc))
+        # clean() clears the field the chosen type doesn't use.
+        data['percent_off'] = candidate.percent_off
+        data['amount_off'] = candidate.amount_off
+        return data
+
+
+class PriceAdminSerializer(ActiveDiscountMixin, PublicIdModelSerializer):
     """Admin-facing serializer for creating/editing packages (Price rows).
 
     stripe_price_id/stripe_product_id are intentionally read-only: they are
@@ -75,6 +177,7 @@ class PriceAdminSerializer(PublicIdModelSerializer):
             'id', 'name', 'stripe_price_id', 'stripe_product_id',
             'target_user_type', 'min_company_size', 'max_company_size',
             'unit_amount', 'currency', 'formatted_price',
+            'discount', 'discounted_amount',
             'billing_type', 'interval', 'interval_count',
             'evaluation_tier', 'task_observation_enabled',
             'features', 'feature_limits', 'slot_grant', 'points_grant',

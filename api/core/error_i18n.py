@@ -289,6 +289,13 @@ EXACT = {
     "Type your full legal name exactly as it appears in the agreement.":
         "اكتب اسمك القانوني الكامل كما يظهر في الاتفاقية تمامًا.",
     "You must accept the agreement to sign it.": "يجب الموافقة على الاتفاقية لتوقيعها.",
+    # Package discounts (admin)
+    "Enter a percentage above 0 and below 100.": "أدخل نسبة أكبر من 0 وأقل من 100.",
+    "Enter an amount above 0.": "أدخل مبلغًا أكبر من 0.",
+    "Choose percent or fixed amount.": "اختر نسبة مئوية أو مبلغًا ثابتًا.",
+    "The end must be after the start.": "يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء.",
+    "Another active discount on this package overlaps these dates.": "يوجد خصم مفعّل آخر على هذه الباقة يتداخل مع هذه التواريخ.",
+    "A discount can't be moved to another package.": "لا يمكن نقل الخصم إلى باقة أخرى.",
 }
 
 # Messages with variable parts: {name} matches any text, reused in Arabic.
@@ -315,6 +322,8 @@ TEMPLATES = {
     "No {model} matches the given query.": "العنصر المطلوب غير موجود.",
     "Please wait {seconds}s before requesting a new code": "يرجى الانتظار {seconds} ثانية قبل طلب رمز جديد",
     "The file is larger than {n} MB.": "حجم الملف أكبر من {n} ميغابايت.",
+    "The discounted price must stay at least {amount} {currency} (the card payment minimum).":
+        "يجب ألا يقل السعر بعد الخصم عن {amount} {currency} (الحد الأدنى للدفع بالبطاقة).",
 }
 
 # Long messages written over several source lines: matched by their start.

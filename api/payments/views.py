@@ -20,9 +20,9 @@ from api.audit.services import AuditLogService
 from api.core.constants import AuditLogCategory, AuditLogAction, AuditLogSeverity
 from api.core.public_ids import PublicIdLookupMixin, get_by_identifier
 
-from .models import Price, Customer, PaymentMethod, Subscription, Payment, Invoice, ProcessedStripeEvent, DealRecord, PackageBalance, PackageRequest
+from .models import Price, PackageDiscount, Customer, PaymentMethod, Subscription, Payment, Invoice, ProcessedStripeEvent, DealRecord, PackageBalance, PackageRequest
 from .serializers import (
-    PriceSerializer, PublicPriceSerializer, PriceAdminSerializer, CustomerSerializer, PaymentMethodSerializer,
+    PriceSerializer, PublicPriceSerializer, PriceAdminSerializer, PackageDiscountSerializer, CustomerSerializer, PaymentMethodSerializer,
     SubscriptionSerializer, PaymentSerializer, InvoiceSerializer,
     CreatePaymentIntentSerializer, AttachPaymentMethodSerializer, CreateSubscriptionSerializer,
     RefundPaymentSerializer, DealRecordSerializer, PackageBalanceSerializer, AdjustBalanceSerializer,
@@ -1110,6 +1110,83 @@ class AdminPriceViewSet(PublicIdLookupMixin, viewsets.ModelViewSet):
         )
 
         return Response(self.get_serializer(instance).data, status=status.HTTP_200_OK)
+
+
+class AdminPackageDiscountViewSet(PublicIdLookupMixin, viewsets.ModelViewSet):
+    """SuperAdmin-only CRUD over time-limited package discounts.
+
+    ?price=<package id> filters to one package; ?status=RUNNING|SCHEDULED|ENDED|DISABLED
+    filters by state. Deleting a discount that has started switches it off
+    instead, so payments made under it stay explainable.
+    """
+    permission_classes = [IsAuthenticated, IsSuperAdmin]
+    serializer_class = PackageDiscountSerializer
+    pagination_class = AdminPricePagination
+
+    # Changing any of these changes what a customer pays, so a Stripe
+    # coupon minted under the old terms must not be reused.
+    VALUE_FIELDS = {'discount_type', 'percent_off', 'amount_off', 'ends_at'}
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return PackageDiscount.objects.none()
+        queryset = PackageDiscount.objects.select_related('price', 'created_by')
+        price = self.request.query_params.get('price')
+        if price:
+            queryset = queryset.filter(price__public_id=price)
+        state = (self.request.query_params.get('status') or '').upper()
+        now = timezone.now()
+        if state == 'RUNNING':
+            queryset = queryset.filter(is_active=True, starts_at__lte=now, ends_at__gt=now)
+        elif state == 'SCHEDULED':
+            queryset = queryset.filter(is_active=True, starts_at__gt=now)
+        elif state == 'ENDED':
+            queryset = queryset.filter(is_active=True, ends_at__lte=now)
+        elif state == 'DISABLED':
+            queryset = queryset.filter(is_active=False)
+        return queryset.order_by('-starts_at')
+
+    def _audit(self, request, action, discount, data=None):
+        AuditLogService.log(
+            user=request.user,
+            action=action,
+            category=AuditLogCategory.SUBSCRIPTION,
+            description=f"Package discount {action.split('_')[-1].lower()}: {discount}",
+            resource=discount,
+            data={'package': discount.price.name, 'discount': discount.describe(),
+                  'starts_at': discount.starts_at.isoformat(), 'ends_at': discount.ends_at.isoformat(),
+                  'is_active': discount.is_active, **(data or {})},
+            request=request,
+        )
+
+    def perform_create(self, serializer):
+        discount = serializer.save(created_by=self.request.user)
+        self._audit(self.request, 'PACKAGE_DISCOUNT_CREATED', discount)
+
+    def perform_update(self, serializer):
+        from .discount_services import retire_stripe_coupon
+        instance = serializer.instance
+        changed = {
+            field for field, value in serializer.validated_data.items()
+            if getattr(instance, field) != value
+        }
+        if changed & self.VALUE_FIELDS or ('is_active' in changed and not serializer.validated_data['is_active']):
+            retire_stripe_coupon(instance)
+        discount = serializer.save()
+        self._audit(self.request, 'PACKAGE_DISCOUNT_UPDATED', discount, {'changes': sorted(changed)})
+
+    def destroy(self, request, *args, **kwargs):
+        from .discount_services import retire_stripe_coupon
+        instance = self.get_object()
+        retire_stripe_coupon(instance)
+        if instance.starts_at <= timezone.now():
+            instance.is_active = False
+            instance.save(update_fields=['is_active', 'stripe_coupon_id', 'updated_at'])
+            self._audit(request, 'PACKAGE_DISCOUNT_DISABLED', instance)
+            return Response(self.get_serializer(instance).data, status=status.HTTP_200_OK)
+        self._audit(request, 'PACKAGE_DISCOUNT_DELETED', instance)
+        instance.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class AdminPaymentViewSet(PublicIdLookupMixin, viewsets.ReadOnlyModelViewSet):

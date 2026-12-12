@@ -287,3 +287,114 @@ class AdminPackageDiscountEndpointTests(APITestCase):
         self.assertEqual(mine.data["count"], 2)
         scheduled = self.client.get(self.URL, {"status": "scheduled"})
         self.assertEqual(scheduled.data["count"], 1)
+
+
+class PromotionEndpointTests(APITestCase):
+    """One promotion over several packages or a whole section (POST bulk),
+    ended in one step (POST end-campaign). Each package keeps its own row
+    and its normal price."""
+    URL = "/api/v1/payments/admin/package-discounts"
+
+    def setUp(self):
+        self.superadmin = User.objects.create_user(
+            email="promo-superadmin@example.com", password="Password123!",
+            first_name="Promo", last_name="Super", role=Roles.SUPERADMIN, is_verified=True, is_staff=True,
+        )
+        self.client.force_authenticate(self.superadmin)
+        one_time = dict(billing_type="ONE_TIME", interval="MONTHLY", target_user_type="B2C")
+        self.basic = make_price(name="Basic", stripe_price_id="price_p_basic", unit_amount=Decimal("60"), **one_time)
+        self.essential = make_price(name="Essential", stripe_price_id="price_p_ess", unit_amount=Decimal("100"), **one_time)
+        self.growth = make_price(name="Growth", stripe_price_id="price_p_growth", unit_amount=Decimal("2000"), target_user_type="B2B")
+        self.retired = make_price(name="Old", stripe_price_id="price_p_old", target_user_type="B2C", is_active=False)
+        now = timezone.now()
+        self.terms = {
+            "label": "Winter offer", "discount_type": "PERCENT", "percent_off": "20",
+            "starts_at": (now - timedelta(hours=1)).isoformat(),
+            "ends_at": (now + timedelta(days=7)).isoformat(),
+        }
+
+    def test_selected_packages_get_one_discount_each_in_one_promotion(self):
+        response = self.client.post(f"{self.URL}/bulk", {
+            "prices": [str(self.basic.public_id), str(self.growth.public_id)], **self.terms,
+        }, format="json")
+
+        self.assertEqual(response.status_code, 201, response.data)
+        rows = PackageDiscount.objects.filter(campaign=response.data["campaign"])
+        self.assertEqual({r.price_id for r in rows}, {self.basic.id, self.growth.id})
+        self.assertTrue(all(r.created_by == self.superadmin for r in rows))
+        amounts = {r["price_name"]: r["discounted_amount"] for r in response.data["results"]}
+        self.assertEqual(amounts, {"Basic": "48.00", "Growth": "1600.00"})
+        # The packages' own prices are untouched.
+        self.basic.refresh_from_db()
+        self.assertEqual(self.basic.unit_amount, Decimal("60"))
+
+    def test_section_scope_covers_only_active_packages_of_that_section(self):
+        response = self.client.post(f"{self.URL}/bulk", {"scope": "B2C", **self.terms}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        names = sorted(r["price_name"] for r in response.data["results"])
+        self.assertEqual(names, ["Basic", "Essential"])
+
+        self.client.force_authenticate(None)
+        public = {r["id"]: r for r in self.client.get("/api/v1/payments/prices/public").data}
+        self.assertEqual(public[self.essential.id]["discounted_amount"], "80.00")
+        self.assertIsNone(public[self.growth.id]["discount"])
+
+    def test_one_package_breaking_a_rule_creates_nothing_and_is_named(self):
+        make_discount(self.essential)
+        response = self.client.post(f"{self.URL}/bulk", {"scope": "B2C", **self.terms}, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Essential", response.data["packages"])
+        self.assertFalse(PackageDiscount.objects.filter(price=self.basic).exists())
+
+    def test_shared_term_errors_are_reported_once(self):
+        response = self.client.post(f"{self.URL}/bulk", {"scope": "ALL", **self.terms, "percent_off": "120"}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertNotIn("packages", response.data)
+
+    def test_packages_or_scope_but_not_both_or_neither(self):
+        both = self.client.post(f"{self.URL}/bulk", {"scope": "B2C", "prices": [str(self.basic.public_id)], **self.terms}, format="json")
+        neither = self.client.post(f"{self.URL}/bulk", self.terms, format="json")
+        inactive = self.client.post(f"{self.URL}/bulk", {"prices": [str(self.retired.public_id)], **self.terms}, format="json")
+        self.assertEqual((both.status_code, neither.status_code, inactive.status_code), (400, 400, 400))
+
+    def test_ending_a_promotion_stops_running_and_removes_scheduled_rows(self):
+        created = self.client.post(f"{self.URL}/bulk", {"scope": "ALL", **self.terms}, format="json").data
+        now = timezone.now()
+        later = self.client.post(f"{self.URL}/bulk", {
+            "prices": [str(self.basic.public_id)], **self.terms,
+            "starts_at": (now + timedelta(days=10)).isoformat(), "ends_at": (now + timedelta(days=12)).isoformat(),
+        }, format="json").data
+
+        current = self.client.get(self.URL, {"status": "current"})
+        self.assertEqual(current.data["count"], 4)
+        self.assertEqual(self.client.get(self.URL, {"campaign": created["campaign"]}).data["count"], 3)
+
+        ended = self.client.post(f"{self.URL}/end-campaign", {"campaign": created["campaign"]}, format="json")
+        self.assertEqual(ended.status_code, 200, ended.data)
+        self.assertEqual(ended.data["ended"], 3)
+        self.assertFalse(PackageDiscount.objects.filter(campaign=created["campaign"], is_active=True).exists())
+        self.assertIsNone(self.growth.get_active_discount())
+
+        scheduled = self.client.post(f"{self.URL}/end-campaign", {"campaign": later["campaign"]}, format="json")
+        self.assertEqual(scheduled.status_code, 200)
+        self.assertFalse(PackageDiscount.objects.filter(campaign=later["campaign"]).exists())
+
+        again = self.client.post(f"{self.URL}/end-campaign", {"campaign": created["campaign"]}, format="json")
+        self.assertEqual(again.status_code, 404)
+
+    def test_a_promotion_row_can_still_be_ended_on_its_own(self):
+        created = self.client.post(f"{self.URL}/bulk", {"scope": "B2C", **self.terms}, format="json").data
+        row = next(r for r in created["results"] if r["price_name"] == "Basic")
+        self.client.delete(f"{self.URL}/{row['id']}")
+        self.assertIsNone(self.basic.get_active_discount())
+        self.assertIsNotNone(self.essential.get_active_discount())
+
+    def test_only_superadmin_can_create_promotions(self):
+        admin = User.objects.create_user(
+            email="promo-admin@example.com", password="Password123!",
+            first_name="Promo", last_name="Admin", role=Roles.ADMIN, is_verified=True, is_staff=True,
+        )
+        self.client.force_authenticate(admin)
+        response = self.client.post(f"{self.URL}/bulk", {"scope": "ALL", **self.terms}, format="json")
+        self.assertEqual(response.status_code, 403)

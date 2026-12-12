@@ -1,4 +1,5 @@
 """Time-limited package discounts set by the SuperAdmin (PackageDiscount)."""
+import uuid
 from datetime import timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -11,7 +12,7 @@ from rest_framework.test import APITestCase
 
 from api.accounts.models import User
 from api.core.constants import Roles
-from api.payments.models import Customer, PackageDiscount, Payment, Price
+from api.payments.models import Customer, PackageDiscount, Payment, Price, Promotion, PromotionChange
 from api.payments.services import StripeService
 
 
@@ -358,7 +359,7 @@ class PromotionEndpointTests(APITestCase):
         inactive = self.client.post(f"{self.URL}/bulk", {"prices": [str(self.retired.public_id)], **self.terms}, format="json")
         self.assertEqual((both.status_code, neither.status_code, inactive.status_code), (400, 400, 400))
 
-    def test_ending_a_promotion_stops_running_and_removes_scheduled_rows(self):
+    def test_ending_a_promotion_stops_running_and_cancels_scheduled_rows(self):
         created = self.client.post(f"{self.URL}/bulk", {"scope": "ALL", **self.terms}, format="json").data
         now = timezone.now()
         later = self.client.post(f"{self.URL}/bulk", {
@@ -378,7 +379,9 @@ class PromotionEndpointTests(APITestCase):
 
         scheduled = self.client.post(f"{self.URL}/end-campaign", {"campaign": later["campaign"]}, format="json")
         self.assertEqual(scheduled.status_code, 200)
-        self.assertFalse(PackageDiscount.objects.filter(campaign=later["campaign"]).exists())
+        # Kept for the record, switched off, and the promotion is cancelled.
+        self.assertFalse(PackageDiscount.objects.filter(campaign=later["campaign"], is_active=True).exists())
+        self.assertEqual(Promotion.objects.get(public_id=later["campaign"]).state, Promotion.CANCELLED)
 
         again = self.client.post(f"{self.URL}/end-campaign", {"campaign": created["campaign"]}, format="json")
         self.assertEqual(again.status_code, 404)
@@ -398,3 +401,229 @@ class PromotionEndpointTests(APITestCase):
         self.client.force_authenticate(admin)
         response = self.client.post(f"{self.URL}/bulk", {"scope": "ALL", **self.terms}, format="json")
         self.assertEqual(response.status_code, 403)
+
+
+class PromotionManagementTests(APITestCase):
+    """Edit, pause, resume, start now, end and cancel a promotion
+    (admin/promotions), with a history of every change. Pricing still reads
+    the per-package rows only, so these tests check what customers are
+    charged through Price.get_active_discount."""
+    URL = "/api/v1/payments/admin/promotions"
+
+    def setUp(self):
+        self.superadmin = User.objects.create_user(
+            email="manage-superadmin@example.com", password="Password123!",
+            first_name="Manage", last_name="Super", role=Roles.SUPERADMIN, is_verified=True, is_staff=True,
+        )
+        self.client.force_authenticate(self.superadmin)
+        one_time = dict(billing_type="ONE_TIME", interval="MONTHLY", target_user_type="B2C")
+        self.basic = make_price(name="Basic", stripe_price_id="price_m_basic", unit_amount=Decimal("60"), **one_time)
+        self.advanced = make_price(name="Advanced", stripe_price_id="price_m_adv", unit_amount=Decimal("150"), **one_time)
+        self.growth = make_price(name="Growth", stripe_price_id="price_m_growth", unit_amount=Decimal("2000"), target_user_type="B2B")
+        self.now = timezone.now()
+
+    def create(self, starts=-1, ends=7, prices=None, **extra):
+        body = {
+            "prices": [str(p.public_id) for p in (prices or [self.basic, self.advanced])],
+            "label": "Special offer", "discount_type": "PERCENT", "percent_off": "20",
+            "starts_at": (self.now + timedelta(hours=starts)).isoformat(),
+            "ends_at": (self.now + timedelta(days=ends)).isoformat(),
+            **extra,
+        }
+        response = self.client.post(self.URL, body, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        return response.data
+
+    def act(self, promotion, name):
+        return self.client.post(f"{self.URL}/{promotion['id']}/{name}", format="json")
+
+    def actions(self, data):
+        return {name for name, allowed in data["actions"].items() if allowed}
+
+    def test_create_lists_packages_saving_actions_and_history(self):
+        data = self.create()
+        self.assertEqual(data["status"], "RUNNING")
+        self.assertEqual({p["name"]: p["discounted_amount"] for p in data["packages"]},
+                         {"Basic": "48.00", "Advanced": "120.00"})
+        self.assertEqual(data["saving"], {"min": "12.00", "max": "30.00", "currency": "eur"})
+        self.assertEqual(self.actions(data), {"edit", "pause", "end"})
+        self.assertEqual([h["action"] for h in data["history"]], ["CREATED"])
+        self.assertEqual(self.basic.get_active_discount().apply(Decimal("60")), Decimal("48.00"))
+
+    def test_edit_terms_label_dates_and_packages_in_place(self):
+        data = self.create()
+        new_end = (self.now + timedelta(days=20)).replace(microsecond=0)
+        response = self.client.patch(f"{self.URL}/{data['id']}", {
+            "percent_off": "30", "label": "Bigger offer", "ends_at": new_end.isoformat(),
+            "prices": [str(self.basic.public_id), str(self.growth.public_id)],
+        }, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertTrue(response.data["changed"])
+        self.assertEqual({p["name"]: p["discounted_amount"] for p in response.data["packages"]},
+                         {"Basic": "42.00", "Growth": "1400.00"})
+        # Same promotion, no new one; Advanced is out and back at full price.
+        self.assertEqual(Promotion.objects.count(), 1)
+        self.assertIsNone(self.advanced.get_active_discount())
+        self.assertEqual(self.basic.get_active_discount().label, "Bigger offer")
+        self.assertEqual(self.basic.get_active_discount().ends_at, new_end)
+        edit = response.data["history"][0]
+        self.assertEqual(edit["action"], "EDITED")
+        self.assertEqual(edit["changes"]["percent_off"], {"from": "20", "to": "30"})
+        self.assertEqual(edit["changes"]["packages_added"], ["Growth"])
+        self.assertEqual(edit["changes"]["packages_removed"], ["Advanced"])
+        self.assertEqual(edit["user_name"], "Manage Super")
+        # The package's own price never changes.
+        self.basic.refresh_from_db()
+        self.assertEqual(self.basic.unit_amount, Decimal("60"))
+
+    def test_edit_with_no_change_records_nothing(self):
+        data = self.create()
+        response = self.client.patch(f"{self.URL}/{data['id']}", {"percent_off": "20"}, format="json")
+        self.assertFalse(response.data["changed"])
+        self.assertEqual(len(response.data["history"]), 1)
+
+    def test_edit_keeps_the_pricing_rules(self):
+        data = self.create()
+        below_minimum = self.client.patch(f"{self.URL}/{data['id']}", {"discount_type": "AMOUNT", "amount_off": "59.80"}, format="json")
+        self.assertEqual(below_minimum.status_code, 400)
+        self.assertIn("Basic", below_minimum.data["packages"])
+        past_end = self.client.patch(f"{self.URL}/{data['id']}", {"ends_at": (self.now - timedelta(minutes=1)).isoformat()}, format="json")
+        self.assertEqual(past_end.status_code, 400)
+        make_discount(self.growth)
+        overlap = self.client.patch(f"{self.URL}/{data['id']}", {"prices": [str(self.growth.public_id)]}, format="json")
+        self.assertEqual(overlap.status_code, 400)
+        # Nothing was changed by the refused edits.
+        self.assertEqual(self.basic.get_active_discount().percent_off, Decimal("20"))
+
+    def test_pause_and_resume(self):
+        data = self.create()
+        paused = self.act(data, "pause")
+        self.assertEqual(paused.data["status"], "PAUSED")
+        self.assertEqual(self.actions(paused.data), {"edit", "resume", "end"})
+        self.assertIsNone(self.basic.get_active_discount())
+        # A paused promotion can still be edited, and stays paused.
+        edited = self.client.patch(f"{self.URL}/{data['id']}", {"percent_off": "25"}, format="json")
+        self.assertEqual(edited.data["status"], "PAUSED")
+        self.assertIsNone(self.basic.get_active_discount())
+
+        resumed = self.act(data, "resume")
+        self.assertEqual(resumed.data["status"], "RUNNING")
+        self.assertEqual(self.basic.get_active_discount().percent_off, Decimal("25"))
+        self.assertEqual([h["action"] for h in resumed.data["history"]], ["RESUMED", "EDITED", "PAUSED", "CREATED"])
+
+    def test_resume_refused_when_another_discount_took_the_package(self):
+        data = self.create(prices=[self.basic])
+        self.act(data, "pause")
+        make_discount(self.basic)
+        response = self.act(data, "resume")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Promotion.objects.get(public_id=data["id"]).state, Promotion.PAUSED)
+
+    def test_scheduled_promotion_can_be_started_now_or_cancelled_but_not_ended(self):
+        data = self.create(starts=48)
+        self.assertEqual(data["status"], "SCHEDULED")
+        self.assertEqual(self.actions(data), {"edit", "pause", "start_now", "cancel"})
+        self.assertEqual(self.act(data, "end").status_code, 400)
+
+        started = self.act(data, "start-now")
+        self.assertEqual(started.data["status"], "RUNNING")
+        self.assertIsNotNone(self.basic.get_active_discount())
+        self.assertIn("starts_at", started.data["history"][0]["changes"])
+
+        later = self.create(starts=48, prices=[self.growth])
+        cancelled = self.act(later, "cancel")
+        self.assertEqual(cancelled.data["status"], "CANCELLED")
+        self.assertEqual(self.actions(cancelled.data), set())
+        self.assertTrue(PackageDiscount.objects.filter(promotion__public_id=later["id"]).exists())
+
+    def test_end_running_promotion_keeps_planned_dates_and_blocks_changes(self):
+        data = self.create()
+        self.assertEqual(self.act(data, "cancel").status_code, 400)
+        ended = self.act(data, "end")
+        self.assertEqual(ended.data["status"], "ENDED")
+        self.assertIsNotNone(ended.data["closed_at"])
+        self.assertEqual(ended.data["ends_at"], data["ends_at"])
+        self.assertIsNone(self.basic.get_active_discount())
+        for name in ("pause", "resume", "end", "cancel", "start-now"):
+            self.assertEqual(self.act(data, name).status_code, 400, name)
+        self.assertEqual(self.client.patch(f"{self.URL}/{data['id']}", {"label": "x"}, format="json").status_code, 400)
+
+    def test_status_filters(self):
+        running = self.create(prices=[self.basic])
+        scheduled = self.create(starts=48, prices=[self.advanced])
+        paused = self.create(prices=[self.growth])
+        self.act(paused, "pause")
+        cancelled = self.create(starts=24 * 10, ends=12, prices=[self.basic])
+        self.act(cancelled, "cancel")
+
+        def ids(status):
+            return {p["id"] for p in self.client.get(self.URL, {"status": status}).data["results"]}
+        self.assertEqual(ids("RUNNING"), {running["id"]})
+        self.assertEqual(ids("SCHEDULED"), {scheduled["id"]})
+        self.assertEqual(ids("PAUSED"), {paused["id"]})
+        self.assertEqual(ids("CANCELLED"), {cancelled["id"]})
+        self.assertEqual(ids("CURRENT"), {running["id"], scheduled["id"], paused["id"]})
+        self.assertEqual(ids("PAST"), {cancelled["id"]})
+
+    def test_package_dialog_discount_is_a_one_package_promotion(self):
+        response = self.client.post("/api/v1/payments/admin/package-discounts", {
+            "price": str(self.basic.public_id), "label": "Solo", "discount_type": "PERCENT", "percent_off": "10",
+            "starts_at": (self.now - timedelta(hours=1)).isoformat(),
+            "ends_at": (self.now + timedelta(days=3)).isoformat(),
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        promotion = Promotion.objects.get(public_id=response.data["campaign"])
+        self.assertEqual(promotion.discounts.count(), 1)
+        # Its terms are changed from the Promotions panel, not row by row.
+        patch_row = self.client.patch(f"/api/v1/payments/admin/package-discounts/{response.data['id']}", {"percent_off": "50"}, format="json")
+        self.assertEqual(patch_row.status_code, 400)
+
+    def test_removing_the_last_package_ends_the_promotion(self):
+        data = self.create(prices=[self.basic])
+        row = data["packages"][0]["discount_id"]
+        response = self.client.delete(f"/api/v1/payments/admin/package-discounts/{row}")
+        self.assertEqual(response.status_code, 200)
+        promotion = Promotion.objects.get(public_id=data["id"])
+        self.assertEqual(promotion.state, Promotion.ENDED)
+        self.assertEqual(list(promotion.changes.values_list("action", flat=True)), ["ENDED", "PACKAGE_REMOVED", "CREATED"])
+
+    def test_only_superadmin(self):
+        admin = User.objects.create_user(
+            email="manage-admin@example.com", password="Password123!",
+            first_name="Manage", last_name="Admin", role=Roles.ADMIN, is_verified=True, is_staff=True,
+        )
+        self.client.force_authenticate(admin)
+        self.assertEqual(self.client.get(self.URL).status_code, 403)
+
+
+class PromotionMigrationTests(TestCase):
+    """0021 turns the discounts already on production into promotions. The
+    migration's function is run on rows made the way 0020 left them."""
+
+    def test_existing_discounts_become_promotions(self):
+        import importlib
+        from django.apps import apps
+        migration = importlib.import_module("api.payments.migrations.0021_promotions")
+        now = timezone.now()
+        a = make_price(name="A", stripe_price_id="price_mig_a", unit_amount=Decimal("60"))
+        b = make_price(name="B", stripe_price_id="price_mig_b", unit_amount=Decimal("90"))
+        c = make_price(name="C", stripe_price_id="price_mig_c", unit_amount=Decimal("90"))
+        campaign = uuid.uuid4()
+        terms = dict(discount_type="PERCENT", percent_off=Decimal("40"), label="Launch",
+                     starts_at=now - timedelta(days=1), ends_at=now + timedelta(days=6))
+        PackageDiscount.objects.create(price=a, campaign=campaign, **terms)
+        PackageDiscount.objects.create(price=b, campaign=campaign, is_active=False, **terms)  # ended on its own
+        PackageDiscount.objects.create(price=c, is_active=False, **terms)  # single, switched off
+
+        migration.discounts_to_promotions(apps, None)
+
+        launch = Promotion.objects.get(public_id=campaign)
+        self.assertEqual(launch.state, Promotion.ACTIVE)
+        self.assertEqual(launch.display_status(), "RUNNING")
+        rows = {r.price.name: r for r in launch.discounts.all()}
+        self.assertIsNone(rows["A"].removed_at)
+        self.assertIsNotNone(rows["B"].removed_at)
+        single = PackageDiscount.objects.get(price__name="C")
+        self.assertEqual(single.promotion.state, Promotion.ENDED)
+        self.assertEqual(single.campaign, single.promotion.public_id)
+        self.assertTrue(PromotionChange.objects.filter(promotion=launch, action="CREATED").exists())

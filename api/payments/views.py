@@ -22,9 +22,9 @@ from api.audit.services import AuditLogService
 from api.core.constants import AuditLogCategory, AuditLogAction, AuditLogSeverity
 from api.core.public_ids import PublicIdLookupMixin, get_by_identifier
 
-from .models import Price, PackageDiscount, Customer, PaymentMethod, Subscription, Payment, Invoice, ProcessedStripeEvent, DealRecord, PackageBalance, PackageRequest
+from .models import Price, PackageDiscount, Promotion, Customer, PaymentMethod, Subscription, Payment, Invoice, ProcessedStripeEvent, DealRecord, PackageBalance, PackageRequest
 from .serializers import (
-    PriceSerializer, PublicPriceSerializer, PriceAdminSerializer, PackageDiscountSerializer, PackageDiscountBulkSerializer, CustomerSerializer, PaymentMethodSerializer,
+    PriceSerializer, PublicPriceSerializer, PriceAdminSerializer, PackageDiscountSerializer, PackageDiscountBulkSerializer, PromotionSerializer, PromotionWriteSerializer, CustomerSerializer, PaymentMethodSerializer,
     SubscriptionSerializer, PaymentSerializer, InvoiceSerializer,
     CreatePaymentIntentSerializer, AttachPaymentMethodSerializer, CreateSubscriptionSerializer,
     RefundPaymentSerializer, DealRecordSerializer, PackageBalanceSerializer, AdjustBalanceSerializer,
@@ -1171,9 +1171,34 @@ class AdminPackageDiscountViewSet(PublicIdLookupMixin, viewsets.ModelViewSet):
             request=request,
         )
 
-    def perform_create(self, serializer):
-        discount = serializer.save(created_by=self.request.user)
-        self._audit(self.request, 'PACKAGE_DISCOUNT_CREATED', discount)
+    def create(self, request, *args, **kwargs):
+        # A discount added on one package is a promotion of one package, so
+        # it can be edited, paused and ended from the Promotions panel too.
+        from .promotion_services import PromotionError, create_promotion
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        terms = {f: data.get(f) for f in ('label', 'discount_type', 'percent_off', 'amount_off', 'starts_at', 'ends_at')}
+        try:
+            promotion = create_promotion(user=request.user, terms=terms,
+                                         prices=[str(data['price'].public_id)], request=request)
+        except PromotionError as exc:
+            return Response(exc.as_response(), status=status.HTTP_400_BAD_REQUEST)
+        discount = promotion.discounts.get()
+        if data.get('is_active') is False:
+            from .promotion_services import pause_promotion
+            pause_promotion(user=request.user, promotion=promotion, request=request)
+            discount.refresh_from_db()
+        return Response(self.get_serializer(discount).data, status=status.HTTP_201_CREATED)
+
+    def update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if instance.promotion_id:
+            return Response(
+                {'detail': "This discount is part of a promotion: change it from the Promotions panel."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return super().update(request, *args, **kwargs)
 
     def perform_update(self, serializer):
         from .discount_services import retire_stripe_coupon
@@ -1203,48 +1228,190 @@ class AdminPackageDiscountViewSet(PublicIdLookupMixin, viewsets.ModelViewSet):
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
+        if instance.promotion_id:
+            # Takes the package out of its promotion; the row is kept,
+            # switched off, so payments made under it stay explainable.
+            from .promotion_services import PromotionError, remove_package
+            try:
+                row = remove_package(user=request.user, discount=instance, request=request)
+            except PromotionError as exc:
+                return Response(exc.as_response(), status=status.HTTP_400_BAD_REQUEST)
+            return Response(self.get_serializer(row).data, status=status.HTTP_200_OK)
         if self._end(request, instance):
             return Response(self.get_serializer(instance).data, status=status.HTTP_200_OK)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=False, methods=['post'], url_path='bulk')
     def bulk(self, request):
+        """Kept for older admin pages: the same as POST admin/promotions."""
+        from .promotion_services import PromotionError, create_promotion
         serializer = PackageDiscountBulkSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        campaign = uuid.uuid4()
-        with transaction.atomic():
-            created = []
-            for candidate in serializer.validated_data['candidates']:
-                candidate.campaign = campaign
-                candidate.created_by = request.user
-                candidate.save()
-                created.append(candidate)
-        for discount in created:
-            self._audit(request, 'PACKAGE_DISCOUNT_CREATED', discount, {
-                'campaign': str(campaign),
-                'scope': serializer.validated_data.get('scope') or 'SELECTED',
-            })
+        data = serializer.validated_data
+        terms = {f: data.get(f) for f in ('label', 'discount_type', 'percent_off', 'amount_off', 'starts_at', 'ends_at')}
+        try:
+            promotion = create_promotion(user=request.user, terms=terms, prices=data.get('prices'),
+                                         scope=data.get('scope'), request=request)
+        except PromotionError as exc:
+            return Response(exc.as_response(), status=status.HTTP_400_BAD_REQUEST)
+        rows = list(promotion.discounts.select_related('price'))
         return Response({
-            'campaign': str(campaign),
-            'results': self.get_serializer(created, many=True).data,
+            'campaign': str(promotion.public_id),
+            'promotion': str(promotion.public_id),
+            'results': self.get_serializer(rows, many=True).data,
         }, status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=['post'], url_path='end-campaign')
     def end_campaign(self, request):
+        """Kept for older admin pages: ends (or, before its start, cancels)
+        the promotion."""
+        from .promotion_services import PromotionError, cancel_promotion, end_promotion
         campaign = request.data.get('campaign')
         try:
             campaign = uuid.UUID(str(campaign))
         except (TypeError, ValueError):
             return Response({'campaign': ["Give the promotion id."]}, status=status.HTTP_400_BAD_REQUEST)
-        current = list(PackageDiscount.objects.select_related('price').filter(
-            campaign=campaign, is_active=True, ends_at__gt=timezone.now(),
-        ))
-        if not current:
+        promotion = Promotion.objects.filter(public_id=campaign).first()
+        if promotion is None or promotion.display_status() not in ('RUNNING', 'SCHEDULED', 'PAUSED'):
             return Response({'detail': "This promotion has nothing running or scheduled."},
                             status=status.HTTP_404_NOT_FOUND)
-        for discount in current:
-            self._end(request, discount)
-        return Response({'campaign': str(campaign), 'ended': len(current)}, status=status.HTTP_200_OK)
+        ended = promotion.discounts.filter(removed_at__isnull=True).count()
+        try:
+            if promotion.has_started():
+                end_promotion(user=request.user, promotion=promotion, request=request)
+            else:
+                cancel_promotion(user=request.user, promotion=promotion, request=request)
+        except PromotionError as exc:
+            return Response(exc.as_response(), status=status.HTTP_400_BAD_REQUEST)
+        return Response({'campaign': str(campaign), 'ended': ended}, status=status.HTTP_200_OK)
+
+
+class AdminPromotionViewSet(PublicIdLookupMixin, viewsets.GenericViewSet):
+    """SuperAdmin management of promotions.
+
+    GET    admin/promotions                 list (?status=RUNNING|SCHEDULED|PAUSED|ENDED|CANCELLED|CURRENT|PAST)
+    POST   admin/promotions                 create
+    GET    admin/promotions/{id}            one promotion with its history
+    PATCH  admin/promotions/{id}            edit terms, dates, label and/or packages
+    POST   admin/promotions/{id}/pause      pause (running or scheduled)
+    POST   admin/promotions/{id}/resume     resume a paused promotion
+    POST   admin/promotions/{id}/start-now  start a scheduled promotion now
+    POST   admin/promotions/{id}/end        end a promotion that has started
+    POST   admin/promotions/{id}/cancel     cancel a promotion that hasn't started
+
+    The rules live in promotion_services; each action is allowed only in
+    the states listed in the promotion's `actions`.
+    """
+    permission_classes = [IsAuthenticated, IsSuperAdmin]
+    serializer_class = PromotionSerializer
+    pagination_class = AdminPricePagination
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Promotion.objects.none()
+        from django.db.models import Prefetch
+        from .models import PromotionChange
+        queryset = Promotion.objects.select_related('created_by').prefetch_related(
+            Prefetch('discounts', queryset=PackageDiscount.objects.select_related('price')),
+            Prefetch('changes', queryset=PromotionChange.objects.select_related('user')),
+        )
+        state = (self.request.query_params.get('status') or '').upper()
+        now = timezone.now()
+        live = Q(state__in=[Promotion.ACTIVE, Promotion.PAUSED], ends_at__gt=now)
+        if state == 'RUNNING':
+            queryset = queryset.filter(live, state=Promotion.ACTIVE, starts_at__lte=now)
+        elif state == 'SCHEDULED':
+            queryset = queryset.filter(live, state=Promotion.ACTIVE, starts_at__gt=now)
+        elif state == 'PAUSED':
+            queryset = queryset.filter(live, state=Promotion.PAUSED)
+        elif state == 'CANCELLED':
+            queryset = queryset.filter(state=Promotion.CANCELLED)
+        elif state == 'ENDED':
+            queryset = queryset.filter(Q(state=Promotion.ENDED) | Q(state__in=[Promotion.ACTIVE, Promotion.PAUSED], ends_at__lte=now))
+        elif state == 'CURRENT':
+            queryset = queryset.filter(live)
+        elif state == 'PAST':
+            queryset = queryset.exclude(live)
+        return queryset.order_by('-starts_at', '-created_at')
+
+    def list(self, request):
+        page = self.paginate_queryset(self.get_queryset())
+        return self.get_paginated_response(self.get_serializer(page, many=True).data)
+
+    def retrieve(self, request, id=None):
+        return Response(self.get_serializer(self.get_object()).data)
+
+    def _fresh(self, promotion):
+        return self.get_serializer(self.get_queryset().get(pk=promotion.pk)).data
+
+    @staticmethod
+    def _terms(data):
+        return {f: data[f] for f in ('label', 'discount_type', 'percent_off', 'amount_off', 'starts_at', 'ends_at')
+                if f in data}
+
+    def create(self, request):
+        from .promotion_services import PromotionError, create_promotion
+        serializer = PromotionWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        terms = {'label': '', 'percent_off': None, 'amount_off': None, **self._terms(data)}
+        try:
+            promotion = create_promotion(user=request.user, terms=terms, prices=data.get('prices'),
+                                         scope=data.get('scope'), request=request)
+        except PromotionError as exc:
+            return Response(exc.as_response(), status=status.HTTP_400_BAD_REQUEST)
+        return Response(self._fresh(promotion), status=status.HTTP_201_CREATED)
+
+    def partial_update(self, request, id=None):
+        from .promotion_services import PromotionError, edit_promotion
+        promotion = self.get_object()
+        serializer = PromotionWriteSerializer(promotion, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            promotion, changed = edit_promotion(
+                user=request.user, promotion=promotion, terms=self._terms(data),
+                prices=data.get('prices'), scope=data.get('scope'), request=request,
+            )
+        except PromotionError as exc:
+            return Response(exc.as_response(), status=status.HTTP_400_BAD_REQUEST)
+        body = self._fresh(promotion)
+        body['changed'] = changed
+        return Response(body)
+
+    def _act(self, request, func):
+        from .promotion_services import PromotionError
+        promotion = self.get_object()
+        try:
+            promotion = func(user=request.user, promotion=promotion, request=request)
+        except PromotionError as exc:
+            return Response(exc.as_response(), status=status.HTTP_400_BAD_REQUEST)
+        return Response(self._fresh(promotion))
+
+    @action(detail=True, methods=['post'])
+    def pause(self, request, id=None):
+        from .promotion_services import pause_promotion
+        return self._act(request, pause_promotion)
+
+    @action(detail=True, methods=['post'])
+    def resume(self, request, id=None):
+        from .promotion_services import resume_promotion
+        return self._act(request, resume_promotion)
+
+    @action(detail=True, methods=['post'], url_path='start-now')
+    def start_now(self, request, id=None):
+        from .promotion_services import start_promotion_now
+        return self._act(request, start_promotion_now)
+
+    @action(detail=True, methods=['post'])
+    def end(self, request, id=None):
+        from .promotion_services import end_promotion
+        return self._act(request, end_promotion)
+
+    @action(detail=True, methods=['post'])
+    def cancel(self, request, id=None):
+        from .promotion_services import cancel_promotion
+        return self._act(request, cancel_promotion)
 
 
 class AdminPaymentViewSet(PublicIdLookupMixin, viewsets.ReadOnlyModelViewSet):

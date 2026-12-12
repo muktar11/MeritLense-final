@@ -166,6 +166,90 @@ class Price(TimeStampedModel):
         )
 
 
+class Promotion(TimeStampedModel):
+    """One promotion managed by the SuperAdmin: the same discount on one or
+    more packages (chosen packages, a whole B2C/B2B section, or all).
+
+    The terms here are copied to one PackageDiscount per package, and those
+    rows are still the only thing pricing reads (Price.get_active_discount).
+    Pausing, ending and cancelling switch the rows off; resuming switches
+    them back on. The package prices themselves never change. Every change
+    is recorded in PromotionChange.
+    """
+    ACTIVE = 'ACTIVE'
+    PAUSED = 'PAUSED'
+    ENDED = 'ENDED'
+    CANCELLED = 'CANCELLED'
+    STATE_CHOICES = [(ACTIVE, 'Active'), (PAUSED, 'Paused'), (ENDED, 'Ended early'), (CANCELLED, 'Cancelled')]
+
+    SELECTED = 'SELECTED'
+    SCOPE_CHOICES = [(SELECTED, 'Chosen packages'), ('B2C', 'All individual packages'),
+                     ('B2B', 'All company packages'), ('ALL', 'All packages')]
+
+    label = models.CharField(max_length=100, blank=True)
+    discount_type = models.CharField(max_length=10, choices=[('PERCENT', 'Percent off'), ('AMOUNT', 'Fixed amount off')])
+    percent_off = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    amount_off = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    scope = models.CharField(max_length=10, choices=SCOPE_CHOICES, default=SELECTED)
+    state = models.CharField(max_length=10, choices=STATE_CHOICES, default=ACTIVE, db_index=True)
+    # When the promotion was ended early or cancelled (ends_at keeps the
+    # planned end, so the record shows both).
+    closed_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        ordering = ['-starts_at']
+
+    def __str__(self):
+        return self.label or f"Promotion {self.public_id}"
+
+    def describe(self):
+        if self.discount_type == 'PERCENT':
+            return f"{self.percent_off.normalize():f}% off"
+        return f"{self.amount_off} off"
+
+    def display_status(self, at=None):
+        """RUNNING, SCHEDULED, PAUSED, ENDED or CANCELLED."""
+        at = at or timezone.now()
+        if self.state == self.CANCELLED:
+            return 'CANCELLED'
+        if self.state == self.ENDED or at >= self.ends_at:
+            return 'ENDED'
+        if self.state == self.PAUSED:
+            return 'PAUSED'
+        if at < self.starts_at:
+            return 'SCHEDULED'
+        return 'RUNNING'
+
+    def has_started(self, at=None):
+        return self.starts_at <= (at or timezone.now())
+
+
+class PromotionChange(TimeStampedModel):
+    """History of a promotion: who did what, when, and what changed."""
+    CREATED = 'CREATED'
+    EDITED = 'EDITED'
+    PAUSED = 'PAUSED'
+    RESUMED = 'RESUMED'
+    STARTED_NOW = 'STARTED_NOW'
+    ENDED = 'ENDED'
+    CANCELLED = 'CANCELLED'
+    PACKAGE_REMOVED = 'PACKAGE_REMOVED'
+    ACTION_CHOICES = [(a, a.replace('_', ' ').title()) for a in (
+        CREATED, EDITED, PAUSED, RESUMED, STARTED_NOW, ENDED, CANCELLED, PACKAGE_REMOVED)]
+
+    promotion = models.ForeignKey(Promotion, on_delete=models.CASCADE, related_name='changes')
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES)
+    # {field: {"from": old, "to": new}} plus packages_added / packages_removed.
+    changes = models.JSONField(default=dict, blank=True)
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+
 class PackageDiscount(TimeStampedModel):
     """A time-limited price reduction on one package, set by the SuperAdmin.
 
@@ -200,6 +284,13 @@ class PackageDiscount(TimeStampedModel):
     # be listed and ended together. Each row still belongs to one package
     # and can be managed on its own; the package's price is never changed.
     campaign = models.UUIDField(null=True, blank=True, db_index=True)
+    # The promotion this row carries out (campaign = its public_id).
+    promotion = models.ForeignKey(
+        Promotion, on_delete=models.SET_NULL, null=True, blank=True, related_name='discounts',
+    )
+    # Set when the package was taken out of its promotion; the row is kept
+    # (switched off) so payments made under it stay explainable.
+    removed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-starts_at']

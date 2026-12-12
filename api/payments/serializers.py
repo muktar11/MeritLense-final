@@ -6,7 +6,7 @@ from api.core.serializers import PublicIdModelSerializer
 from api.core.public_ids import get_by_identifier
 from api.core.constants import PackageRequestBilling
 from .models import (
-    Price, PackageDiscount, Customer, PaymentMethod,
+    Price, PackageDiscount, Promotion, PromotionChange, Customer, PaymentMethod,
     Subscription, Payment, Invoice, DealRecord, PackageBalance, PackageRequest
 )
 from .refund_services import OVERRIDE_REASON_CODES
@@ -130,6 +130,13 @@ class PackageDiscountSerializer(PublicIdModelSerializer):
     def get_status(self, obj):
         now = timezone.now()
         if not obj.is_active:
+            # Switched off as part of its promotion: say why.
+            if obj.removed_at is None and obj.promotion_id:
+                state = obj.promotion.state
+                if state == Promotion.PAUSED and now < obj.ends_at:
+                    return 'PAUSED'
+                if state == Promotion.CANCELLED:
+                    return 'CANCELLED'
             return 'DISABLED'
         if now < obj.starts_at:
             return 'SCHEDULED'
@@ -234,6 +241,116 @@ class PackageDiscountBulkSerializer(serializers.Serializer):
                 'packages': problems,
             })
         data['candidates'] = candidates
+        return data
+
+
+class PromotionChangeSerializer(serializers.ModelSerializer):
+    user_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PromotionChange
+        fields = ['action', 'changes', 'user_name', 'created_at']
+
+    def get_user_name(self, obj):
+        return (obj.user.get_full_name() or obj.user.email) if obj.user else None
+
+
+class PromotionSerializer(PublicIdModelSerializer):
+    """A promotion as the admin panel shows it: terms, state, the packages
+    it covers with their prices, the actions allowed now, and its history."""
+    status = serializers.SerializerMethodField()
+    description = serializers.SerializerMethodField()
+    packages = serializers.SerializerMethodField()
+    saving = serializers.SerializerMethodField()
+    actions = serializers.SerializerMethodField()
+    history = serializers.SerializerMethodField()
+    created_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Promotion
+        fields = [
+            'id', 'label', 'discount_type', 'percent_off', 'amount_off',
+            'starts_at', 'ends_at', 'scope', 'state', 'status', 'closed_at',
+            'description', 'packages', 'saving', 'actions', 'history',
+            'created_by_name', 'created_at', 'updated_at',
+        ]
+        read_only_fields = fields
+
+    def _rows(self, obj):
+        cache = self.context.setdefault('_promotion_rows', {})
+        if obj.pk not in cache:
+            rows = [r for r in obj.discounts.all() if r.removed_at is None]
+            cache[obj.pk] = sorted(rows, key=lambda r: (r.price.target_user_type, r.price.unit_amount))
+        return cache[obj.pk]
+
+    def get_status(self, obj):
+        return obj.display_status()
+
+    def get_description(self, obj):
+        return obj.describe()
+
+    def get_packages(self, obj):
+        return [{
+            'discount_id': str(row.public_id),
+            'id': str(row.price.public_id),
+            'name': row.price.name,
+            'target_user_type': row.price.target_user_type,
+            'billing_type': row.price.billing_type,
+            'unit_amount': str(row.price.unit_amount),
+            'currency': row.price.currency,
+            'discounted_amount': str(row.apply(row.price.unit_amount)),
+        } for row in self._rows(obj)]
+
+    def get_saving(self, obj):
+        """What one purchase saves, lowest and highest across the packages."""
+        rows = self._rows(obj)
+        if not rows:
+            return None
+        savings = [row.price.unit_amount - row.apply(row.price.unit_amount) for row in rows]
+        return {'min': str(min(savings)), 'max': str(max(savings)), 'currency': rows[0].price.currency}
+
+    def get_actions(self, obj):
+        status = obj.display_status()
+        started = obj.has_started()
+        return {
+            'edit': status in ('RUNNING', 'SCHEDULED', 'PAUSED'),
+            'pause': status in ('RUNNING', 'SCHEDULED'),
+            'resume': status == 'PAUSED',
+            'start_now': status == 'SCHEDULED',
+            'end': status in ('RUNNING', 'PAUSED') and started,
+            'cancel': status in ('SCHEDULED', 'PAUSED') and not started,
+        }
+
+    def get_history(self, obj):
+        return PromotionChangeSerializer(obj.changes.all(), many=True).data
+
+    def get_created_by_name(self, obj):
+        return obj.created_by.get_full_name() if obj.created_by else None
+
+
+class PromotionWriteSerializer(serializers.Serializer):
+    """Create (all terms required) or edit (any subset) a promotion. Packages
+    are `prices` (chosen package ids) or `scope` (B2C / B2B / ALL); on edit,
+    leave both out to keep the packages as they are."""
+    prices = serializers.ListField(child=serializers.CharField(), required=False, allow_empty=False)
+    scope = serializers.ChoiceField(choices=['B2C', 'B2B', 'ALL'], required=False)
+    label = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    discount_type = serializers.ChoiceField(choices=[PackageDiscount.PERCENT, PackageDiscount.AMOUNT], required=False)
+    percent_off = serializers.DecimalField(max_digits=5, decimal_places=2, required=False, allow_null=True)
+    amount_off = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, allow_null=True)
+    starts_at = serializers.DateTimeField(required=False)
+    ends_at = serializers.DateTimeField(required=False)
+
+    def validate(self, data):
+        creating = self.instance is None
+        if creating:
+            missing = [f for f in ('discount_type', 'starts_at', 'ends_at') if f not in data]
+            if missing:
+                raise serializers.ValidationError({f: ["This field is required."] for f in missing})
+            if not data.get('prices') and not data.get('scope'):
+                raise serializers.ValidationError("Choose the packages or a whole section.")
+        if data.get('prices') and data.get('scope'):
+            raise serializers.ValidationError("Choose the packages or a whole section, not both.")
         return data
 
 

@@ -195,6 +195,11 @@ class PackageDiscount(TimeStampedModel):
         help_text="Single-use-per-subscription Stripe coupon (duration=once), created on first recurring purchase",
     )
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    # A promotion: discounts created together for several packages (chosen
+    # packages, a whole B2C/B2B section, or all) share this id, so they can
+    # be listed and ended together. Each row still belongs to one package
+    # and can be managed on its own; the package's price is never changed.
+    campaign = models.UUIDField(null=True, blank=True, db_index=True)
 
     class Meta:
         ordering = ['-starts_at']

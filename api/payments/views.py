@@ -4,10 +4,12 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from io import BytesIO
+import uuid
 
 from django.http import FileResponse, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 import stripe
@@ -22,7 +24,7 @@ from api.core.public_ids import PublicIdLookupMixin, get_by_identifier
 
 from .models import Price, PackageDiscount, Customer, PaymentMethod, Subscription, Payment, Invoice, ProcessedStripeEvent, DealRecord, PackageBalance, PackageRequest
 from .serializers import (
-    PriceSerializer, PublicPriceSerializer, PriceAdminSerializer, PackageDiscountSerializer, CustomerSerializer, PaymentMethodSerializer,
+    PriceSerializer, PublicPriceSerializer, PriceAdminSerializer, PackageDiscountSerializer, PackageDiscountBulkSerializer, CustomerSerializer, PaymentMethodSerializer,
     SubscriptionSerializer, PaymentSerializer, InvoiceSerializer,
     CreatePaymentIntentSerializer, AttachPaymentMethodSerializer, CreateSubscriptionSerializer,
     RefundPaymentSerializer, DealRecordSerializer, PackageBalanceSerializer, AdjustBalanceSerializer,
@@ -1115,9 +1117,14 @@ class AdminPriceViewSet(PublicIdLookupMixin, viewsets.ModelViewSet):
 class AdminPackageDiscountViewSet(PublicIdLookupMixin, viewsets.ModelViewSet):
     """SuperAdmin-only CRUD over time-limited package discounts.
 
-    ?price=<package id> filters to one package; ?status=RUNNING|SCHEDULED|ENDED|DISABLED
-    filters by state. Deleting a discount that has started switches it off
-    instead, so payments made under it stay explainable.
+    ?price=<package id> filters to one package; ?campaign=<id> to one
+    promotion; ?status=RUNNING|SCHEDULED|ENDED|DISABLED|CURRENT (running or
+    scheduled) filters by state. Deleting a discount that has started
+    switches it off instead, so payments made under it stay explainable.
+
+    POST bulk creates one promotion over several packages or a whole
+    section; POST end-campaign ends every running/scheduled discount of a
+    promotion at once.
     """
     permission_classes = [IsAuthenticated, IsSuperAdmin]
     serializer_class = PackageDiscountSerializer
@@ -1134,6 +1141,9 @@ class AdminPackageDiscountViewSet(PublicIdLookupMixin, viewsets.ModelViewSet):
         price = self.request.query_params.get('price')
         if price:
             queryset = queryset.filter(price__public_id=price)
+        campaign = self.request.query_params.get('campaign')
+        if campaign:
+            queryset = queryset.filter(campaign=campaign)
         state = (self.request.query_params.get('status') or '').upper()
         now = timezone.now()
         if state == 'RUNNING':
@@ -1144,6 +1154,8 @@ class AdminPackageDiscountViewSet(PublicIdLookupMixin, viewsets.ModelViewSet):
             queryset = queryset.filter(is_active=True, ends_at__lte=now)
         elif state == 'DISABLED':
             queryset = queryset.filter(is_active=False)
+        elif state == 'CURRENT':
+            queryset = queryset.filter(is_active=True, ends_at__gt=now)
         return queryset.order_by('-starts_at')
 
     def _audit(self, request, action, discount, data=None):
@@ -1175,18 +1187,64 @@ class AdminPackageDiscountViewSet(PublicIdLookupMixin, viewsets.ModelViewSet):
         discount = serializer.save()
         self._audit(self.request, 'PACKAGE_DISCOUNT_UPDATED', discount, {'changes': sorted(changed)})
 
-    def destroy(self, request, *args, **kwargs):
+    def _end(self, request, instance):
+        """Switch off a started discount, delete a scheduled one. Returns
+        True when the row still exists (switched off)."""
         from .discount_services import retire_stripe_coupon
-        instance = self.get_object()
         retire_stripe_coupon(instance)
         if instance.starts_at <= timezone.now():
             instance.is_active = False
             instance.save(update_fields=['is_active', 'stripe_coupon_id', 'updated_at'])
             self._audit(request, 'PACKAGE_DISCOUNT_DISABLED', instance)
-            return Response(self.get_serializer(instance).data, status=status.HTTP_200_OK)
+            return True
         self._audit(request, 'PACKAGE_DISCOUNT_DELETED', instance)
         instance.delete()
+        return False
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if self._end(request, instance):
+            return Response(self.get_serializer(instance).data, status=status.HTTP_200_OK)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=False, methods=['post'], url_path='bulk')
+    def bulk(self, request):
+        serializer = PackageDiscountBulkSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        campaign = uuid.uuid4()
+        with transaction.atomic():
+            created = []
+            for candidate in serializer.validated_data['candidates']:
+                candidate.campaign = campaign
+                candidate.created_by = request.user
+                candidate.save()
+                created.append(candidate)
+        for discount in created:
+            self._audit(request, 'PACKAGE_DISCOUNT_CREATED', discount, {
+                'campaign': str(campaign),
+                'scope': serializer.validated_data.get('scope') or 'SELECTED',
+            })
+        return Response({
+            'campaign': str(campaign),
+            'results': self.get_serializer(created, many=True).data,
+        }, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=['post'], url_path='end-campaign')
+    def end_campaign(self, request):
+        campaign = request.data.get('campaign')
+        try:
+            campaign = uuid.UUID(str(campaign))
+        except (TypeError, ValueError):
+            return Response({'campaign': ["Give the promotion id."]}, status=status.HTTP_400_BAD_REQUEST)
+        current = list(PackageDiscount.objects.select_related('price').filter(
+            campaign=campaign, is_active=True, ends_at__gt=timezone.now(),
+        ))
+        if not current:
+            return Response({'detail': "This promotion has nothing running or scheduled."},
+                            status=status.HTTP_404_NOT_FOUND)
+        for discount in current:
+            self._end(request, discount)
+        return Response({'campaign': str(campaign), 'ended': len(current)}, status=status.HTTP_200_OK)
 
 
 class AdminPaymentViewSet(PublicIdLookupMixin, viewsets.ReadOnlyModelViewSet):

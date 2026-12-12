@@ -116,10 +116,10 @@ class PackageDiscountSerializer(PublicIdModelSerializer):
             'id', 'price', 'price_name', 'unit_amount', 'currency', 'billing_type',
             'label', 'discount_type', 'percent_off', 'amount_off',
             'starts_at', 'ends_at', 'is_active',
-            'discounted_amount', 'description', 'status',
+            'discounted_amount', 'description', 'status', 'campaign',
             'created_by_name', 'created_at', 'updated_at',
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'campaign', 'created_at', 'updated_at']
 
     def get_discounted_amount(self, obj):
         return str(obj.apply(obj.price.unit_amount))
@@ -159,6 +159,81 @@ class PackageDiscountSerializer(PublicIdModelSerializer):
         # clean() clears the field the chosen type doesn't use.
         data['percent_off'] = candidate.percent_off
         data['amount_off'] = candidate.amount_off
+        return data
+
+
+class PackageDiscountBulkSerializer(serializers.Serializer):
+    """One promotion over several packages: either `prices` (chosen package
+    ids) or `scope` (B2C = every active individual package, B2B = every
+    active company package, ALL = every active package). One PackageDiscount
+    is created per package with the same terms, all or none: if any package
+    breaks a rule (overlap, below the card minimum) nothing is created and
+    the error names that package."""
+    SCOPES = {'B2C', 'B2B', 'ALL'}
+
+    prices = serializers.ListField(child=serializers.CharField(), required=False, allow_empty=False)
+    scope = serializers.ChoiceField(choices=sorted(SCOPES), required=False)
+    label = serializers.CharField(max_length=100, required=False, allow_blank=True, default='')
+    discount_type = serializers.ChoiceField(choices=[PackageDiscount.PERCENT, PackageDiscount.AMOUNT])
+    percent_off = serializers.DecimalField(max_digits=5, decimal_places=2, required=False, allow_null=True)
+    amount_off = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, allow_null=True)
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+
+    @staticmethod
+    def scope_queryset(scope):
+        queryset = Price.objects.filter(is_active=True)
+        if scope != 'ALL':
+            queryset = queryset.filter(target_user_type=scope)
+        return queryset.order_by('target_user_type', 'unit_amount')
+
+    def validate(self, data):
+        prices, scope = data.get('prices'), data.get('scope')
+        if bool(prices) == bool(scope):
+            raise serializers.ValidationError("Choose the packages or a whole section, not both.")
+        if scope:
+            packages = list(self.scope_queryset(scope))
+        else:
+            packages, missing = [], []
+            for identifier in dict.fromkeys(prices):
+                try:
+                    packages.append(get_by_identifier(Price.objects.all(), identifier))
+                except (Price.DoesNotExist, ValueError, DjangoValidationError):
+                    missing.append(identifier)
+            if missing:
+                raise serializers.ValidationError({'prices': f"Unknown package: {', '.join(missing)}"})
+        if not packages:
+            raise serializers.ValidationError("There is no active package in this section.")
+        inactive = [p.name for p in packages if not p.is_active]
+        if inactive:
+            raise serializers.ValidationError({'prices': f"Inactive package: {', '.join(inactive)}"})
+
+        candidates, problems = [], {}
+        for price in packages:
+            candidate = PackageDiscount(
+                price=price, label=data.get('label', ''), discount_type=data['discount_type'],
+                percent_off=data.get('percent_off'), amount_off=data.get('amount_off'),
+                starts_at=data['starts_at'], ends_at=data['ends_at'],
+            )
+            try:
+                candidate.clean()
+            except DjangoValidationError as exc:
+                messages = [m for msgs in exc.message_dict.values() for m in msgs]
+                problems[price.name] = messages[0]
+                continue
+            candidates.append(candidate)
+        if problems:
+            # Field errors (percent, dates) are the same for every package:
+            # report them once, not per package.
+            distinct = set(problems.values())
+            if len(distinct) == 1 and len(problems) == len(packages):
+                raise serializers.ValidationError(distinct.pop())
+            first = next(iter(problems))
+            raise serializers.ValidationError({
+                'detail': f"{first}: {problems[first]}",
+                'packages': problems,
+            })
+        data['candidates'] = candidates
         return data
 
 

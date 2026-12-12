@@ -3,13 +3,16 @@
 Wording follows "MeritLense - Improvement Plan: Final Implementation
 Specification & Approved Wording" (28 Nov 2026). Each confirmed competency
 gap gets one card: the gap, the actual assessment result, the recorded
-evidence, the existing Risk Indicator level, a role-specific training area,
-why that training addresses the recorded evidence, and a reassessment step.
+evidence, the existing Risk Indicator level, training targeted to the exact
+question(s) that fell short (12 Dec 2026: that question's approved task and
+procedure, with the role's competency module only as a broader option), why
+that training addresses the recorded evidence, and a reassessment step.
 
 These are recommendations only: nothing here records, implies or assumes
 that training has taken place. Nothing here scores, re-scores or sets a
 level - every value on a card is taken from the existing assessment output.
 """
+import re
 
 SAFETY = "SAFETY"
 HYGIENE = "HYGIENE"
@@ -847,9 +850,137 @@ def reassessment_text(competency, language="en"):
     )
 
 
+def _norm_point(text):
+    return re.sub(r"[^\w]+", " ", str(text or "").lower(), flags=re.UNICODE).strip()
+
+
+def build_targeted_training(
+    *, question_order, question_code, task_text, approved_points, approved_points_en=None, missing_points_en=(),
+    critical_failure=False, scored_zero=False, score_display="", priority="", language="en", critical_points=(),
+):
+    """Gap-to-training alignment (management review, 12 Dec 2026): the
+    training for one answer that fell short, built from that question's own
+    approved bank content - the task the candidate was asked and its
+    approved procedure points (Must Include). Nothing generic and nothing
+    invented: the points are the bank's, in the report language, and the
+    ones the answer did not demonstrate are marked from the scoring record.
+
+    `approved_points_en` are the English points in the same order as
+    `approved_points` (bank order); they let the English `missing_points_en`
+    recorded by the scoring engine be matched to the report-language points.
+    """
+    ar = language == "ar"
+    def tidy(point):
+        point = str(point).strip().rstrip(".;،؛ ").strip()
+        return point[:1].upper() + point[1:] if point and not ar else point
+
+    points = [tidy(p) for p in (approved_points or []) if tidy(p)]
+    en_points = [str(p).strip() for p in (approved_points_en or points) if str(p).strip()]
+    missing = {_norm_point(m) for m in (missing_points_en or ()) if _norm_point(m)}
+    # The scoring record names missed points in English (bank order). They
+    # map onto report-language points one to one only when both lists have
+    # the same number of points; otherwise no point is marked (None) rather
+    # than guessed. A zero-scored answer demonstrated none of them.
+    mappable = len(en_points) == len(points)
+    covers = []
+    for index, point in enumerate(points):
+        if scored_zero:
+            demonstrated = False
+        elif mappable:
+            demonstrated = _norm_point(en_points[index]) not in missing
+        else:
+            demonstrated = None
+        covers.append({"point": point, "demonstrated": demonstrated})
+    not_demonstrated = [item["point"] for item in covers if item["demonstrated"] is False]
+    task = (task_text or "").strip()
+    # Inside the title the question's own closing full stop is dropped, so
+    # the sentence does not end in ".”." (question marks are kept).
+    quoted = task[:-1] if task.endswith(".") else task
+    hits = [str(h).strip() for h in (critical_points or ()) if str(h).strip()]
+    if ar:
+        title = (f"تدريب موجَّه على مهمة السؤال {question_order}: «{quoted}»" if task
+                 else f"تدريب موجَّه على مهمة السؤال {question_order}")
+        if not points:
+            summary = f"{title}."
+        else:
+            summary = f"{title}. يغطي التدريب الإجراء المعتمد: {'؛ '.join(points)}."
+        if scored_zero:
+            outcome = "لم تتضمن الإجابة أيًّا من خطوات الإجراء المعتمد."
+        elif critical_failure:
+            outcome = (f"تضمّنت الإجابة نقطة إخفاق حرجة: {'؛ '.join(hits)}." if hits
+                       else "تضمّنت الإجابة نقطة إخفاق حرجة.")
+        elif not_demonstrated:
+            outcome = f"لم تُظهر الإجابة: {'؛ '.join(not_demonstrated)}."
+        elif missing:
+            outcome = "لم تُظهر الإجابة بعض نقاط الإجراء المعتمد (انظر دليل التقييم أعلاه)."
+        else:
+            outcome = "لم تستوفِ الإجابة المستوى المتوقع."
+    else:
+        title = (f"Targeted training on the task in Question {question_order}: \u201c{quoted}\u201d" if task
+                 else f"Targeted training on the task in Question {question_order}")
+        if not points:
+            summary = f"{title}."
+        else:
+            summary = f"{title}. The training covers the approved procedure: {'; '.join(points)}."
+        if scored_zero:
+            outcome = "The answer included none of the approved procedure steps."
+        elif critical_failure:
+            outcome = (f"The answer included a critical failure point: {'; '.join(hits)}." if hits
+                       else "The answer included a critical failure point.")
+        elif not_demonstrated:
+            outcome = f"Not demonstrated in the answer: {'; '.join(not_demonstrated)}."
+        elif missing:
+            outcome = "Some approved procedure points were not demonstrated (see the evidence above)."
+        else:
+            outcome = "The answer did not reach the expected level."
+    return {
+        "question_order": question_order,
+        "question_code": question_code or "",
+        "task": task,
+        "title": title,
+        "summary": summary,
+        "covers": covers,
+        "not_demonstrated": not_demonstrated,
+        "outcome": outcome,
+        "score_display": score_display or "",
+        "critical_failure": bool(critical_failure),
+        "scored_zero": bool(scored_zero),
+        "priority": priority,
+        "priority_display": priority_display(priority, language) if priority else "",
+    }
+
+
+def targeted_rationale(targeted, language="en"):
+    """"Why This Training?" when the card carries targeted training: the
+    question, what the answer did not show, and what the training covers."""
+    ar = language == "ar"
+    parts = []
+    for item in targeted:
+        if ar:
+            task = item['task'][:-1] if item['task'].endswith(".") else item['task']
+            label = f"السؤال {item['question_order']}" + (f" («{task}»)" if task else "")
+            parts.append(
+                f"{label}: {item['outcome']} "
+                "يغطي التدريب الإجراء المعتمد لهذه المهمة تحديدًا."
+            )
+        else:
+            task = item['task'][:-1] if item['task'].endswith(".") else item['task']
+            label = f"Question {item['question_order']}" + (f" (\u201c{task}\u201d)" if task else "")
+            parts.append(
+                f"{label}: {item['outcome']} "
+                "The training covers the approved procedure for this exact task."
+            )
+    lead = (
+        "ترتبط هذه التوصية مباشرةً بالإجابات التي لم تستوفِ المطلوب في هذه الكفاءة. "
+        if ar else
+        "This recommendation is linked directly to the answers in this competency that fell short. "
+    )
+    return lead + " ".join(parts)
+
+
 def build_plan_item(
     *, dimension, competency, priority, critical, result, risk_score_display, risk_level, evidence, gap_detail,
-    role_code, language="en", zero_scored=False,
+    role_code, language="en", zero_scored=False, targeted=None,
 ):
     """One confirmed competency gap card (spec section 2 field order).
     Every value comes from the existing assessment output: `result` is the
@@ -859,9 +990,16 @@ def build_plan_item(
     card. When no approved training wording exists for the competency, no
     recommendation is invented: the card says so and asks a reviewer to
     assign one (status NO_APPROVED_TRAINING)."""
-    area = training_area(dimension, role_code, language)
+    general_area = training_area(dimension, role_code, language)
+    area = general_area
+    targeted = [item for item in (targeted or []) if item]
     status = "RECOMMENDED"
-    if not area:
+    if targeted:
+        # Management review, 12 Dec 2026: the recommendation names the exact
+        # task(s) that fell short and their approved procedure. The role's
+        # competency-wide module is kept only as a broader, optional module.
+        area = " ".join(item["summary"] for item in targeted)
+    elif not area:
         status = "NO_APPROVED_TRAINING"
         area = (
             "لا يوجد تدريب معتمد مسجّل لهذه الكفاءة؛ يحدّده المراجع."
@@ -888,10 +1026,19 @@ def build_plan_item(
         "priority": priority,
         "priority_display": priority_display(priority, language),
         "training_area": area,
-        "training_focus": training_focus_display(dimension, role_code, language),
+        "training_focus": (
+            ("الإجراء المعتمد للمهمة التي لم تُستوفَ في هذا التقييم" if language == "ar"
+             else "The approved procedure for the task that fell short in this assessment")
+            if targeted else training_focus_display(dimension, role_code, language)
+        ),
         "recommended_action": area,
+        "targeted_training": targeted,
+        # The role's competency-wide module, shown as an optional broader
+        # module beside targeted training (empty when there is none).
+        "related_training_area": general_area if targeted else "",
         "rationale": (
-            why_this_training(gap_detail, dimension, role_code, language) if status == "RECOMMENDED"
+            targeted_rationale(targeted, language) if targeted
+            else why_this_training(gap_detail, dimension, role_code, language) if status == "RECOMMENDED"
             else (f"الفجوة المحددة: {gap_detail}." if language == "ar" else f"The identified gap: {gap_detail}.")
         ),
         "reassessment": reassessment_text(competency, language),

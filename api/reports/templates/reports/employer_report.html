@@ -1004,6 +1004,11 @@
       color: #607298;
     }
 
+    .plan-target {
+      border-left: 3px solid #c7d2fe;
+      padding: 2px 8px;
+      margin: 4px 0 6px;
+    }
     .plan-list {
       margin: 1px 0 2px;
       padding: 0 0 0 10px;
@@ -1259,6 +1264,7 @@
               <li>No strengths were recorded in the current readiness summary.</li>
             {% endfor %}
           </ul>
+          {% if summary.strengths_note %}<div class="plan-copy" style="margin-top:6px;">{{ summary.strengths_note }}</div>{% endif %}
         </div>
         <div class="list-card card">
           <div class="list-card-title">Top Risks</div>
@@ -1349,7 +1355,7 @@
               </div>
               <div class="context-block">
                 <div class="context-label">Duration</div>
-                <div class="context-value">{{ assessment.assessment_duration_minutes }} minutes</div>
+                <div class="context-value">{% if assessment.assessment_duration_display %}{{ assessment.assessment_duration_display }}{% else %}{{ assessment.assessment_duration_minutes }} minutes{% endif %}</div>
               </div>
               <div class="context-block">
                 <div class="context-label">Session Completeness</div>
@@ -1687,7 +1693,7 @@
         <div class="subsection-head">
           <div class="list-card-title">Improvement Plan &amp; Employer Recommendation</div>
           <div class="tiny-copy subsection-note">
-            Readiness Cycle: Assess &rarr; Identify Competency Gaps &rarr; Recommend Targeted Training &rarr; Reassess &rarr; Measure Improvement. For each confirmed competency gap: the assessment result, the supporting assessment evidence, the risk level and training priority, a role-specific training area and why it is recommended.
+            Readiness Cycle: Assess &rarr; Identify Competency Gaps &rarr; Recommend Targeted Training &rarr; Reassess &rarr; Measure Improvement. For each confirmed competency gap: the assessment result, the supporting assessment evidence, the risk level and training priority, and training targeted to the exact task that fell short (its approved procedure) with why it is recommended.
           </div>
         </div>
 

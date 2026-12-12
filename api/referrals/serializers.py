@@ -17,11 +17,14 @@ class InfluencerSerializer(serializers.ModelSerializer):
     onboarding_status_label = serializers.CharField(source="get_onboarding_status_display", read_only=True)
     is_activated = serializers.BooleanField(read_only=True)
     link_is_live = serializers.BooleanField(read_only=True)
+    coverage = serializers.CharField(read_only=True)
+    rates_display = serializers.CharField(read_only=True)
 
     class Meta:
         model = Influencer
         fields = [
-            "id", "name", "email", "phone", "code", "commission_rate", "is_active", "notes",
+            "id", "name", "email", "phone", "code", "b2b_commission_rate", "b2c_commission_rate", "coverage",
+            "rates_display", "is_active", "notes",
             "referral_url", "referred_count", "purchasing_count", "onboarding_status", "onboarding_status_label",
             "is_activated", "link_is_live", "activated_at", "created_at", "updated_at",
         ]
@@ -61,6 +64,17 @@ class InfluencerSerializer(serializers.ModelSerializer):
         if qs.exists():
             raise serializers.ValidationError("An influencer with this email already exists.")
         return value
+
+    def validate(self, attrs):
+        """The agreement must cover at least one customer type: a blank rate
+        means that type is not covered."""
+        b2b = attrs.get("b2b_commission_rate", getattr(self.instance, "b2b_commission_rate", None))
+        b2c = attrs.get("b2c_commission_rate", getattr(self.instance, "b2c_commission_rate", None))
+        if b2b is None and b2c is None:
+            raise serializers.ValidationError({
+                "b2b_commission_rate": "Set a commission rate for company (B2B) customers, individual (B2C) customers, or both.",
+            })
+        return attrs
 
     def validate_is_active(self, value):
         if self.instance is None:
@@ -181,7 +195,8 @@ class InfluencerAgreementSerializer(serializers.ModelSerializer):
     class Meta:
         model = InfluencerAgreement
         fields = [
-            "id", "reference", "version", "status", "status_label", "commission_rate", "terms",
+            "id", "reference", "version", "status", "status_label", "b2b_commission_rate", "b2c_commission_rate",
+            "commission_rate", "terms",
             "draft_pdf_sha256", "influencer_signature_name", "influencer_signed_at", "influencer_ip",
             "company_representative_name", "company_representative_position", "company_signed_by_email",
             "company_signed_at", "company_ip", "signed_pdf_sha256", "superseded_reason", "created_at",
@@ -228,13 +243,20 @@ class ReferralSerializer(serializers.ModelSerializer):
     influencer_code = serializers.CharField(source="influencer.code", read_only=True)
     customer_email = serializers.EmailField(source="user.email", read_only=True)
     commission_status = serializers.SerializerMethodField()
+    customer_type = serializers.CharField(read_only=True)
+    covered = serializers.SerializerMethodField()
 
     class Meta:
         model = Referral
         fields = [
             "id", "influencer_id", "influencer_name", "influencer_code", "customer_name", "customer_email",
-            "account_type", "source", "note", "commission_status", "created_at",
+            "account_type", "customer_type", "covered", "source", "note", "commission_status", "created_at",
         ]
+
+    def get_covered(self, obj):
+        """False when the influencer's agreement doesn't cover this customer's
+        type (no commission will be earned)."""
+        return obj.influencer.rate_for(obj.customer_type) is not None
 
     def get_commission_status(self, obj):
         commission = getattr(obj, "commission", None)
@@ -267,7 +289,8 @@ class CommissionSerializer(serializers.ModelSerializer):
         model = Commission
         fields = [
             "id", "influencer_id", "influencer_name", "customer_name", "customer_email", "invoice_number",
-            "purchased_at", "purchase_amount", "currency", "commission_rate", "amount", "payable_at",
+            "purchased_at", "customer_type", "list_amount", "discount_amount", "discount_label",
+            "purchase_amount", "currency", "commission_rate", "amount", "payable_at",
             "status", "status_reason", "payout_id", "payout_paid_on", "payout_reference", "created_at",
         ]
 

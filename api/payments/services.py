@@ -49,6 +49,18 @@ MeritLense Team
         logger.exception("Failed to send package-activated email to %s", user.email)
 
 
+def _discount_metadata_for_payment(payment):
+    from .discount_services import payment_discount
+    info = payment_discount(payment)
+    return {'discount': info} if info else {}
+
+
+def _discount_metadata_for_stripe_invoice(invoice_data):
+    from .discount_services import stripe_invoice_discount
+    info = stripe_invoice_discount(invoice_data)
+    return {'discount': info} if info else {}
+
+
 def _generate_one_time_invoice_number():
     """Real Stripe Invoices arrive with their own `number` already set
     (handle_invoice_paid just stores it); a one-time PaymentIntent purchase
@@ -1000,6 +1012,7 @@ class StripeService:
             amount_remaining=Decimal("0.00"),
             currency=payment.currency,
             paid_at=payment.paid_at or timezone.now(),
+            metadata=_discount_metadata_for_payment(payment),
         )
 
         from .invoice_services import generate_invoice_pdf
@@ -1260,6 +1273,9 @@ class StripeService:
                     ),
                     'invoice_pdf': invoice_data.get('invoice_pdf', ''),
                     'hosted_invoice_url': invoice_data.get('hosted_invoice_url', ''),
+                    # A package discount (first invoice only): what it took
+                    # off, for finance reports and referral commission.
+                    'metadata': _discount_metadata_for_stripe_invoice(invoice_data),
                 }
             )
 

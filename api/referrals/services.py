@@ -11,7 +11,7 @@ from api.audit.services import AuditLogService
 from api.core.constants import AuditLogAction, AuditLogCategory, InvoiceStatus, Roles
 from api.core.permisssions import get_user_company
 
-from .models import Commission, Influencer, Payout, Referral
+from .models import CUSTOMER_B2B, Commission, Influencer, Payout, Referral, format_rate
 
 logger = logging.getLogger(__name__)
 
@@ -50,12 +50,31 @@ def _account_users_q(user):
     return q
 
 
+def purchase_amounts(invoice):
+    """List price, customer discount and amount collected for the purchase,
+    excluding VAT - the commission base is the amount collected. Shared with
+    the finance reports (payments.discount_services.invoice_amounts), so a
+    commission and the invoice it was earned on always show the same
+    figures.
+
+    MeritLense OÜ is not VAT-registered today (invoice_services.
+    SUPPLIER_VAT_REGISTERED), so no invoice carries VAT. Once VAT is
+    charged, subtract it in invoice_amounts - the one place it is defined."""
+    from api.payments.discount_services import invoice_amounts
+
+    return invoice_amounts(invoice)
+
+
 def amount_excluding_vat(invoice):
-    """MeritLense OÜ is not VAT-registered today (invoice_services.
-    SUPPLIER_VAT_REGISTERED), so no invoice carries VAT and the paid amount
-    is the base. Once VAT is charged, subtract it here - the one place the
-    commission base is defined."""
-    return _money(invoice.amount_paid or 0)
+    return purchase_amounts(invoice)["collected_amount"]
+
+
+def commission_amount(base, rate):
+    return _money(Decimal(base) * Decimal(rate) / 100)
+
+
+def _type_label(customer_type):
+    return "company (B2B)" if customer_type == CUSTOMER_B2B else "individual (B2C)"
 
 
 class ReferralService:
@@ -94,12 +113,19 @@ class ReferralService:
             return None
 
         account = "Company" if user.role == Roles.B2B else "Individual"
+        rate = influencer.rate_for(referral.customer_type)
+        terms = (
+            f"{format_rate(rate)}% of the first purchase ({referral.customer_type} rate)\n\n"
+            f"No commission is due until this customer's first purchase is paid."
+            if rate is not None else
+            f"its agreement does not cover {_type_label(referral.customer_type)} customers\n\n"
+            f"The referral is recorded, but this customer's purchases earn no commission."
+        )
         _notify_admins_on_commit(
             f"New referred registration: {referral.customer_name} via {influencer.name}",
             f"A new {account} account registered through {influencer.name}'s referral link ({influencer.code}).\n\n"
             f"Customer: {referral.customer_name} ({user.email})\n"
-            f"Influencer: {influencer.name} - {influencer.commission_rate}% of the first purchase\n\n"
-            f"No commission is due until this customer's first purchase is paid.",
+            f"Influencer: {influencer.name} - {terms}",
         )
         return referral
 
@@ -116,6 +142,11 @@ class ReferralService:
             raise ValueError("An influencer cannot be credited for their own account.")
         if user.role not in (Roles.B2B, Roles.B2C) and get_user_company(user) is None:
             raise ValueError("Only company and individual customer accounts can be referred.")
+        customer_type = Referral(account_type=user.role or "").customer_type
+        if influencer.rate_for(customer_type) is None:
+            raise ValueError(
+                f"This influencer's agreement does not cover {_type_label(customer_type)} customers."
+            )
 
         with transaction.atomic():
             referral = Referral.objects.create(
@@ -149,6 +180,11 @@ class ReferralService:
             raise ValueError("This influencer's referral link is not active yet (onboarding is not complete).")
         if influencer.email == (referral.user.email or "").lower():
             raise ValueError("An influencer cannot be credited for their own account.")
+        rate = influencer.rate_for(referral.customer_type)
+        if rate is None:
+            raise ValueError(
+                f"This influencer's agreement does not cover {_type_label(referral.customer_type)} customers."
+            )
         previous = referral.influencer
         with transaction.atomic():
             referral.influencer = influencer
@@ -156,8 +192,8 @@ class ReferralService:
             referral.save(update_fields=["influencer", "note", "updated_at"])
             if commission is not None and commission.status == Commission.PENDING:
                 commission.influencer = influencer
-                commission.commission_rate = influencer.commission_rate
-                commission.amount = _money(commission.purchase_amount * influencer.commission_rate / 100)
+                commission.commission_rate = rate
+                commission.amount = commission_amount(commission.purchase_amount, rate)
                 commission.save(update_fields=["influencer", "commission_rate", "amount", "updated_at"])
             AuditLogService.log(
                 user=actor,
@@ -206,7 +242,15 @@ class CommissionService:
             return None
 
         influencer = referral.influencer
-        base = amount_excluding_vat(invoice)
+        customer_type = referral.customer_type
+        # The rate in force for this customer type when the purchase is
+        # recorded; later rate changes never touch it.
+        rate = influencer.rate_for(customer_type)
+        if rate is None:
+            # The agreement doesn't cover this customer type: no commission.
+            return None
+        amounts = purchase_amounts(invoice)
+        base = amounts["collected_amount"]
         purchased_at = invoice.paid_at or invoice.created_at or timezone.now()
         with transaction.atomic():
             commission, created = Commission.objects.get_or_create(
@@ -217,10 +261,14 @@ class CommissionService:
                     "payment": cls._payment_for_invoice(invoice),
                     "invoice_number": invoice.number or "",
                     "purchased_at": purchased_at,
+                    "customer_type": customer_type,
+                    "list_amount": amounts["list_amount"],
+                    "discount_amount": amounts["discount_amount"],
+                    "discount_label": amounts["discount_label"][:120],
                     "purchase_amount": base,
                     "currency": (invoice.currency or "eur").lower(),
-                    "commission_rate": influencer.commission_rate,
-                    "amount": _money(base * influencer.commission_rate / 100),
+                    "commission_rate": rate,
+                    "amount": commission_amount(base, rate),
                     "payable_at": purchased_at + timedelta(days=hold_days()),
                 },
             )
@@ -228,12 +276,19 @@ class CommissionService:
             return commission
 
         cur = commission.currency.upper()
+        discount_lines = (
+            f"Package price (excluding VAT): {commission.list_amount} {cur}\n"
+            f"Customer discount{f' ({commission.discount_label})' if commission.discount_label else ''}: "
+            f"-{commission.discount_amount} {cur}\n"
+            if commission.discount_amount else ""
+        )
         _notify_admins_on_commit(
             f"First purchase: {referral.customer_name} paid {commission.purchase_amount} {cur}",
             f"{referral.customer_name}, referred by {influencer.name} ({influencer.code}), completed their first purchase.\n\n"
             f"Invoice: {commission.invoice_number}\n"
-            f"Amount (excluding VAT): {commission.purchase_amount} {cur}\n"
-            f"Commission: {commission.commission_rate}% = {commission.amount} {cur}\n"
+            f"{discount_lines}"
+            f"Amount collected (excluding VAT): {commission.purchase_amount} {cur}\n"
+            f"Commission ({customer_type} rate): {format_rate(commission.commission_rate)}% = {commission.amount} {cur}\n"
             f"Payable from: {commission.payable_at:%d %b %Y} (after the {hold_days()}-day hold)\n\n"
             f"Pay it manually and mark it as paid in Admin Panel > Influencers.",
         )

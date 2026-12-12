@@ -5,7 +5,7 @@ from .models import Commission, Influencer, Payout, Referral
 
 @admin.register(Influencer)
 class InfluencerAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "email", "commission_rate", "is_active", "created_at")
+    list_display = ("name", "code", "email", "b2b_commission_rate", "b2c_commission_rate", "is_active", "created_at")
     search_fields = ("name", "code", "email")
     list_filter = ("is_active",)
 

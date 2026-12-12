@@ -47,12 +47,12 @@
 {% if single %}
 {% with r=s.influencers.0 %}
 <div class="who">
-  <b>{{ single.name }}</b> <span class="muted">· code {{ single.code }} · {{ r.commission_rate }}% of each referred customer's first purchase</span>
+  <b>{{ single.name }}</b> <span class="muted">· code {{ single.code }} · {{ r.commission_rates }} of each referred customer's first purchase</span>
 </div>
 <div class="tiles">
   <div class="tile"><div class="k">Referred registrations</div><div class="v">{{ r.referred_registrations }}</div></div>
   <div class="tile"><div class="k">Purchasing customers</div><div class="v">{{ r.purchasing_customers }}</div></div>
-  <div class="tile"><div class="k">Purchase value</div><div class="v">{{ r.total_purchase_value }}</div></div>
+  <div class="tile"><div class="k">Collected (after discounts)</div><div class="v">{{ r.total_purchase_value }}</div>{% if r.discount_total != "0.00" and r.discount_total != "0" %}<div class="muted">Discounts −{{ r.discount_total }}</div>{% endif %}</div>
   <div class="tile accent"><div class="k">Commission earned</div><div class="v">{{ r.commission_earned }}</div></div>
   <div class="tile"><div class="k">Commission paid</div><div class="v">{{ r.commission_paid }}</div></div>
   <div class="tile accent"><div class="k">Outstanding</div><div class="v">{{ r.outstanding }}</div></div>
@@ -62,29 +62,31 @@
 <h2>Summary by influencer</h2>
 <table class="grid">
   <thead><tr>
-    <th>Influencer</th><th class="num">Rate</th><th class="num">Registrations</th><th class="num">Purchasing</th>
-    <th class="num">Purchase value</th><th class="num">Earned</th><th class="num">Paid</th><th class="num">Outstanding</th>
+    <th>Influencer</th><th>Rates</th><th class="num">Registrations</th><th class="num">Purchasing</th>
+    <th class="num">Discounts</th><th class="num">Collected</th><th class="num">Earned</th><th class="num">Paid</th><th class="num">Outstanding</th>
   </tr></thead>
   <tbody>
   {% for r in s.influencers %}
     <tr>
       <td>{{ r.influencer_name }} <span class="muted">({{ r.influencer_code }})</span></td>
-      <td class="num">{{ r.commission_rate }}%</td>
+      <td>{{ r.commission_rates }}</td>
       <td class="num">{{ r.referred_registrations }}</td>
       <td class="num">{{ r.purchasing_customers }}</td>
+      <td class="num">{{ r.discount_total }}</td>
       <td class="num">{{ r.total_purchase_value }}</td>
       <td class="num">{{ r.commission_earned }}</td>
       <td class="num">{{ r.commission_paid }}</td>
       <td class="num">{{ r.outstanding }}</td>
     </tr>
   {% empty %}
-    <tr><td colspan="8" class="muted">No referral activity in this period.</td></tr>
+    <tr><td colspan="9" class="muted">No referral activity in this period.</td></tr>
   {% endfor %}
   </tbody>
   <tfoot><tr>
     <td>Total</td><td></td>
     <td class="num">{{ s.totals.referred_registrations }}</td>
     <td class="num">{{ s.totals.purchasing_customers }}</td>
+    <td class="num">{{ s.totals.discount_total }}</td>
     <td class="num">{{ s.totals.total_purchase_value }}</td>
     <td class="num">{{ s.totals.commission_earned }}</td>
     <td class="num">{{ s.totals.commission_paid }}</td>
@@ -97,30 +99,33 @@
 <table class="grid">
   <thead><tr>
     {% if not single %}<th>Influencer</th>{% endif %}
-    <th>Customer</th><th>Invoice</th><th>Date</th><th class="num">Amount</th><th class="num">Rate</th>
-    <th class="num">Commission</th><th>Status</th>
+    <th>Customer</th><th>Invoice</th><th>Date</th><th class="num">Price</th><th class="num">Discount</th>
+    <th class="num">Collected</th><th class="num">Rate</th><th class="num">Commission</th><th>Status</th>
   </tr></thead>
   <tbody>
   {% for l in lines %}
     <tr>
       {% if not single %}<td>{{ l.influencer_name }}</td>{% endif %}
-      <td>{{ l.customer_name }}</td>
+      <td>{{ l.customer_name }} <span class="muted">· {{ l.customer_type }}</span></td>
       <td>{{ l.invoice_number }}</td>
       <td>{{ l.purchased_at }}</td>
+      <td class="num">{{ l.list_amount }}</td>
+      <td class="num">{% if l.discount_amount != "0.00" %}−{{ l.discount_amount }}{% if l.discount_label %}<br><span class="muted">{{ l.discount_label }}</span>{% endif %}{% else %}—{% endif %}</td>
       <td class="num">{{ l.purchase_amount }} {{ l.currency }}</td>
       <td class="num">{{ l.commission_rate }}%</td>
       <td class="num">{{ l.amount }}</td>
       <td>{{ l.status_label }}{% if l.paid_on %} <span class="muted">{{ l.paid_on }}{% if l.payout_reference %} · {{ l.payout_reference }}{% endif %}</span>{% endif %}</td>
     </tr>
   {% empty %}
-    <tr><td colspan="{% if single %}7{% else %}8{% endif %}" class="muted">No first purchases by referred customers in this period.</td></tr>
+    <tr><td colspan="{% if single %}9{% else %}10{% endif %}" class="muted">No first purchases by referred customers in this period.</td></tr>
   {% endfor %}
   </tbody>
 </table>
 
 <div class="note">
-  Commission applies only to a referred customer's first successful purchase, calculated on the amount excluding VAT
-  at the rate in force on the purchase date. It becomes payable after a {{ hold_days|default:"14" }}-day hold and is cancelled if
+  Commission applies only to a referred customer's first successful purchase, calculated on the amount actually
+  collected after any customer discount, excluding VAT, at the influencer's rate for that customer type (B2B or B2C)
+  in force on the purchase date. It becomes payable after a {{ hold_days|default:"14" }}-day hold and is cancelled if
   that purchase is refunded. "Outstanding" is all commission earned up to the end of the period and not yet paid.
 </div>
 </body>

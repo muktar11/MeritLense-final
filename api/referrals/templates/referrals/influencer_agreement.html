@@ -54,7 +54,13 @@
   <li>Identification Verification Status: <span class="fill">{{ t.verification_status }}</span></li>
   <li>Referral Code: <span class="fill">{{ t.referral_code }}</span></li>
   <li>Referral Link: <span class="fill">{{ t.referral_link }}</span></li>
+{% if t.coverage %}
+  <li>Agreement Covers: <span class="fill">{% if t.coverage == "BOTH" %}Company (B2B) and individual (B2C) customers{% elif t.coverage == "B2B" %}Company (B2B) customers only{% else %}Individual (B2C) customers only{% endif %}</span></li>
+  <li>B2B Commission Rate: <span class="fill">{% if t.b2b_commission_rate %}{{ t.b2b_commission_rate }}%{% else %}Not covered{% endif %}</span></li>
+  <li>B2C Commission Rate: <span class="fill">{% if t.b2c_commission_rate %}{{ t.b2c_commission_rate }}%{% else %}Not covered{% endif %}</span></li>
+{% else %}
   <li>Commission Rate: <span class="fill">{{ t.commission_rate }}%</span></li>
+{% endif %}
   <li>Agreement Reference: <span class="fill">{{ t.reference }}</span></li>
 </ul>
 <p>Hereinafter referred to as the &ldquo;Influencer&rdquo; or &ldquo;Referral Partner&rdquo;.</p>
@@ -77,12 +83,22 @@
 <p>2.4. Customers cannot be attributed to an Influencer through self-referrals or invalid, fraudulent, or manipulated referral activity.</p>
 
 <h2>3. Commission Structure</h2>
+{% if t.coverage %}
+<p>3.1. This Agreement covers {% if t.coverage == "BOTH" %}both company customers (B2B: businesses, recruitment agencies and employers buying company packages) and individual customers (B2C: individual employers buying individual packages){% elif t.coverage == "B2B" %}company customers (B2B: businesses, recruitment agencies and employers buying company packages) only{% else %}individual customers (B2C: individual employers buying individual packages) only{% endif %}. The Influencer is entitled to a commission on the first qualifying successful paid purchase made by each eligible referred customer of a covered type, at the following rates:</p>
+<ul>
+  <li>Company (B2B) customers: <b>{% if t.b2b_commission_rate %}{{ t.b2b_commission_rate }}%{% else %}not covered &ndash; no commission{% endif %}</b></li>
+  <li>Individual (B2C) customers: <b>{% if t.b2c_commission_rate %}{{ t.b2c_commission_rate }}%{% else %}not covered &ndash; no commission{% endif %}</b></li>
+</ul>
+<p>The customer type is that of the account the referred customer registers. A referred customer of a type not covered by this Agreement may be recorded for information, but does not generate any commission.</p>
+<p>3.2. Commission is calculated on the amount actually collected by the Company for that purchase, after any discount, promotion or price reduction granted to the customer, and excluding VAT and other applicable taxes. The package price before discount, the discount and the amount collected are shown in the Influencer's commission statements.</p>
+{% else %}
 <p>3.1. The Influencer is entitled to a commission of <b>{{ t.commission_rate }}%</b> on the first qualifying successful paid purchase made by each eligible referred customer.</p>
 <p>3.2. Commission is calculated on the purchase amount excluding VAT and other applicable taxes.</p>
+{% endif %}
 <p>3.3. Commission applies only once per referred customer, on their first qualifying purchase.</p>
 <p>3.4. Subsequent purchases, renewals, subscriptions, upgrades, or additional purchases by the same customer do not generate further commissions under this Agreement.</p>
 <p>3.5. Eligible purchases may include online payments and approved custom-package or bank-transfer purchases, provided the payment has been confirmed by the Company.</p>
-<p>3.6. The commission rate applicable to a purchase is the rate recorded in the Company's referral system at the time of that purchase. Any subsequent rate change applies only to future qualifying purchases.</p>
+<p>3.6. The commission rate applicable to a purchase is the rate{% if t.coverage %} for that customer type{% endif %} recorded in the Company's referral system at the time of that purchase. Any subsequent rate change applies only to future qualifying purchases and does not change commissions already earned.</p>
 
 <h2>4. Commission Holding Period and Refunds</h2>
 <p>4.1. All earned commissions are subject to a holding period of 14 calendar days following the qualifying purchase.</p>

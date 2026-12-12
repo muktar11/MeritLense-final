@@ -1,13 +1,17 @@
 """Influencer Referral & Commission (admin-only).
 
-An admin registers an Influencer with their own commission %, shares the
-influencer's link or QR code, and the platform:
+An admin registers an Influencer with their own commission rates - one for
+company (B2B) customers and one for individual (B2C) customers; an
+agreement may cover one type or both - shares the influencer's link or QR
+code, and the platform:
 
 - links a NEW account to the influencer when it registers through that link
   (Referral - one per account, never re-attributed);
 - creates ONE Commission when that account's first purchase is paid (the
   earliest PAID invoice with a positive amount - renewals, upgrades and
-  later purchases never earn anything);
+  later purchases never earn anything), at the rate for the account's type
+  (B2B / B2C) and on the amount actually collected after any discount,
+  excluding VAT; a type the agreement doesn't cover earns nothing;
 - holds it for COMMISSION_HOLD_DAYS (refund window), after which it is
   payable, until an admin records a manual Payout against it.
 
@@ -22,6 +26,31 @@ from django.db import models
 from django.utils import timezone
 
 from api.core.models import TimeStampedModel
+
+
+CUSTOMER_B2B = "B2B"
+CUSTOMER_B2C = "B2C"
+CUSTOMER_TYPE_CHOICES = [(CUSTOMER_B2B, "Company (B2B)"), (CUSTOMER_B2C, "Individual (B2C)")]
+
+
+def format_rate(rate):
+    """10.00 -> "10", 7.50 -> "7.5"."""
+    return format(Decimal(rate).normalize(), "f")
+
+
+def rates_display(b2b, b2c):
+    """e.g. "B2B 10% · B2C 5%", or "B2B 10% (B2C not covered)"."""
+    parts = []
+    if b2b is not None:
+        parts.append(f"B2B {format_rate(b2b)}%")
+    if b2c is not None:
+        parts.append(f"B2C {format_rate(b2c)}%")
+    if not parts:
+        return "No customer type covered"
+    if len(parts) == 1:
+        missing = "B2C" if b2b is not None else "B2B"
+        return f"{parts[0]} ({missing} not covered)"
+    return " · ".join(parts)
 
 
 class Influencer(TimeStampedModel):
@@ -57,11 +86,25 @@ class Influencer(TimeStampedModel):
         unique=True,
         help_text="The ?ref= value in the influencer's link. Stored upper-case; matched case-insensitively.",
     )
-    commission_rate = models.DecimalField(
+    # Rates per customer type. Blank = the agreement does not cover that
+    # type: such a referral is still recorded but earns no commission. A
+    # change applies to later purchases only (each Commission keeps the rate
+    # it was earned at).
+    b2b_commission_rate = models.DecimalField(
         max_digits=5,
         decimal_places=2,
+        null=True,
+        blank=True,
         validators=[MinValueValidator(Decimal("0.01")), MaxValueValidator(Decimal("100.00"))],
-        help_text="Percent of the first purchase (excluding VAT). A change applies to later purchases only.",
+        help_text="Percent of a company (B2B) customer's first purchase, after any discount, excluding VAT.",
+    )
+    b2c_commission_rate = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0.01")), MaxValueValidator(Decimal("100.00"))],
+        help_text="Percent of an individual (B2C) customer's first purchase, after any discount, excluding VAT.",
     )
     is_active = models.BooleanField(
         default=True,
@@ -93,6 +136,20 @@ class Influencer(TimeStampedModel):
         self.email = (self.email or "").strip().lower()
         super().save(*args, **kwargs)
 
+    def rate_for(self, customer_type):
+        """The rate for a B2B / B2C customer, or None if not covered."""
+        return self.b2b_commission_rate if customer_type == CUSTOMER_B2B else self.b2c_commission_rate
+
+    @property
+    def coverage(self):
+        """BOTH, B2B or B2C - which customer types the agreement covers."""
+        b2b, b2c = self.b2b_commission_rate is not None, self.b2c_commission_rate is not None
+        return "BOTH" if b2b and b2c else CUSTOMER_B2B if b2b else CUSTOMER_B2C if b2c else ""
+
+    @property
+    def rates_display(self):
+        return rates_display(self.b2b_commission_rate, self.b2c_commission_rate)
+
     @property
     def referral_url(self):
         base = (settings.FRONTEND_URL or "https://meritlense.com").rstrip("/")
@@ -122,6 +179,11 @@ class Referral(TimeStampedModel):
 
     def __str__(self):
         return f"{self.customer_name or self.user_id} via {self.influencer.code}"
+
+    @property
+    def customer_type(self):
+        """B2B for a company account (admin or team member), else B2C."""
+        return CUSTOMER_B2B if self.account_type in ("B2B", "B2B_TEAM_MEMBER") else CUSTOMER_B2C
 
 
 class Payout(TimeStampedModel):
@@ -175,9 +237,28 @@ class Commission(TimeStampedModel):
     )
     invoice_number = models.CharField(max_length=100, blank=True)
     purchased_at = models.DateTimeField()
-    purchase_amount = models.DecimalField(max_digits=10, decimal_places=2, help_text="Excluding VAT.")
+    customer_type = models.CharField(
+        max_length=3, choices=CUSTOMER_TYPE_CHOICES, blank=True,
+        help_text="B2B or B2C: which of the influencer's rates applied.",
+    )
+    list_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True,
+        help_text="Package price before any discount, excluding VAT.",
+    )
+    discount_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal("0.00"),
+        help_text="Customer discount on this purchase (e.g. a promotion).",
+    )
+    discount_label = models.CharField(max_length=120, blank=True)
+    purchase_amount = models.DecimalField(
+        max_digits=10, decimal_places=2,
+        help_text="Amount actually collected, after any discount, excluding VAT - the commission base.",
+    )
     currency = models.CharField(max_length=3, default='eur')
-    commission_rate = models.DecimalField(max_digits=5, decimal_places=2, help_text="Snapshot of the influencer's % at purchase.")
+    commission_rate = models.DecimalField(
+        max_digits=5, decimal_places=2,
+        help_text="Snapshot of the influencer's rate for this customer type at purchase.",
+    )
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     payable_at = models.DateTimeField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=PENDING)
@@ -352,7 +433,11 @@ class InfluencerAgreement(TimeStampedModel):
     version = models.CharField(max_length=20)
     status = models.CharField(max_length=30, choices=STATUS_CHOICES, default=AWAITING_INFLUENCER)
     terms = models.JSONField(default=dict)
-    commission_rate = models.DecimalField(max_digits=5, decimal_places=2)
+    # Snapshot of the rates the agreement states (blank = type not covered).
+    # commission_rate is the single rate of agreements before v1.1.
+    b2b_commission_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    b2c_commission_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    commission_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
 
     draft_pdf = models.FileField(storage=_private_storage, upload_to=_agreement_path, max_length=255, blank=True)
     draft_pdf_sha256 = models.CharField(max_length=64, blank=True)

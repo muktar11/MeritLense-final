@@ -550,6 +550,9 @@ def role_result(entry, *, viewer=None, language="en"):
                 "critical": bool(item.get("critical")),
                 "training_area": item.get("training_area") or item.get("recommended_action", ""),
                 "training_focus": item.get("training_focus", ""),
+                # The exact question(s) behind the gap and their approved
+                # procedure (management review, 12 Dec 2026).
+                "targeted_training": item.get("targeted_training") or [],
             }
             for item in plan
         ],

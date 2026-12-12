@@ -1772,6 +1772,9 @@ class EvaluationReportService:
             rows.append(
                 {
                     "question_id": str(result.question.public_id),
+                    # The bank question behind the answer: its approved task
+                    # and procedure drive gap-specific training (12 Dec 2026).
+                    "question_code": getattr(getattr(result.question, "question_template", None), "question_code", "") or "",
                     "candidate_response_id": str(response.public_id),
                     "question_order": result.question.question_order,
                     "question_type": (
@@ -2032,6 +2035,9 @@ class EvaluationReportService:
             language=language,
             gap_risk_keys=gap_risk_keys,
         )
+        top_risks, strengths_note = cls._gap_specific_risks(
+            improvement_plan=improvement_plan, top_strengths=top_strengths, top_risks=top_risks, language=language,
+        )
         earlier_rule_note = cls._earlier_rule_note(
             readiness_indicator=readiness_indicator, summary=summary, improvement_plan=improvement_plan,
             zero_scored_critical=zero_scored_critical, language=language,
@@ -2155,6 +2161,10 @@ class EvaluationReportService:
                 ),
                 "assessment_date": (session.ended_at or generated_at).date().isoformat(),
                 "assessment_duration_minutes": cls._derive_assessment_duration_minutes(session),
+                "assessment_duration_seconds": cls._derive_assessment_duration_seconds(session),
+                "assessment_duration_display": cls._duration_display(
+                    session, answered=summary.total_response_count, language=language,
+                ),
                 "duration_ratio_percent": int(round(cls._derive_duration_ratio(session) * 100)),
                 "assessment_completeness": assessment_completeness,
                 "assessment_quality": assessment_quality,
@@ -2195,6 +2205,7 @@ class EvaluationReportService:
                 },
                 "top_strengths": top_strengths,
                 "top_risks": top_risks,
+                "strengths_note": strengths_note,
                 "top_source": "محرك القواعد - ترتيب درجات الكفاءة" if language == "ar" else "Rule Engine - competency score ranking",
                 "suggested_action": suggested_action,
                 "suggested_action_display": suggested_action_display,
@@ -2848,6 +2859,17 @@ class EvaluationReportService:
                 risk=risk,
                 language=language,
             )
+            card_priority = training.training_priority(
+                critical=critical or zero_scored or dimension in critical_dims, risk_level=level,
+            )
+            targeted = cls._targeted_training(
+                risk_key=risk_key,
+                response_evidence_summary=response_evidence_summary or [],
+                session=session,
+                card_priority=card_priority,
+                critical_competency=dimension in critical_dims,
+                language=language,
+            )
             item = training.build_plan_item(
                 dimension=dimension,
                 competency=competency,
@@ -2862,11 +2884,171 @@ class EvaluationReportService:
                 language=language,
                 # A below-threshold competency keeps its standard wording.
                 zero_scored=zero_scored and not below,
+                targeted=targeted,
             )
             items.append(item)
         # High-priority gaps first; otherwise the report's dimension order.
         order = {"High": 0, "Medium": 1, "Low": 2}
         items.sort(key=lambda item: order.get(item["priority"], 3))
+        return items
+
+    @classmethod
+    def _gap_specific_risks(cls, *, improvement_plan, top_strengths, top_risks, language="en"):
+        """Management review, 12 Dec 2026: Top Risks name the exact task
+        behind each confirmed gap, and Top Strengths say they cover only
+        the competency named - a strength in Safety Awareness (scenario
+        questions) must not read as covering a safety procedure that is a
+        confirmed gap in another competency (e.g. refuelling, assessed under
+        Practical Task Execution)."""
+        ar = language == "ar"
+        if not improvement_plan:
+            return top_risks, ""
+        specific = []
+        for card in improvement_plan:
+            targeted = card.get("targeted_training") or []
+            priority = card.get("priority_display") or card.get("priority") or ""
+            if targeted:
+                tasks = "; ".join(
+                    (f"السؤال {t['question_order']}: «{t['task']}»" if ar
+                     else f"Question {t['question_order']}: \u201c{t['task']}\u201d")
+                    for t in targeted
+                )
+                specific.append(
+                    f"{card['competency']} – فجوة مؤكدة (أولوية {priority}): {tasks}" if ar
+                    else f"{card['competency']} – confirmed gap ({priority} priority): {tasks}"
+                )
+            else:
+                specific.append(
+                    f"{card['competency']} – فجوة مؤكدة (أولوية {priority})" if ar
+                    else f"{card['competency']} – confirmed gap ({priority} priority)"
+                )
+        # Gap cards first, then any other recorded risk not already covered.
+        covered = {card["competency"].lower() for card in improvement_plan}
+        others = [r for r in top_risks if not any(name in r.lower() for name in covered)]
+        risks = (specific + others)[:3]
+        real_strengths = [
+            s for s in top_strengths
+            if s not in {"No significant strengths identified in this assessment.",
+                         "لم يتم تحديد نقاط قوة جوهرية في هذا التقييم."}
+        ]
+        note = ""
+        if real_strengths:
+            gaps = "، ".join(card["competency"] for card in improvement_plan) if ar else ", ".join(
+                card["competency"] for card in improvement_plan
+            )
+            note = (
+                "تنطبق كل نقطة قوة على الكفاءة المذكورة فيها فقط، ولا تشمل المهام التي ظهرت فيها فجوة مؤكدة "
+                f"في كفاءة أخرى ({gaps}). اقرأ نقاط القوة مع أبرز المخاطر وخطة التحسين."
+                if ar else
+                "Each strength applies only to the competency it names. It does not cover the tasks with a "
+                f"confirmed gap in another competency ({gaps}); read the strengths together with Top Risks "
+                "and the Improvement Plan."
+            )
+        return risks, note
+
+    @classmethod
+    def _bank_question(cls, question_code, session, cache):
+        """The approved bank content of one question in EN and AR: the task
+        text and the procedure points (QuestionTemplate.expected_steps,
+        imported from the bank's Must Include), in bank order."""
+        if not question_code or session is None:
+            return None
+        key = (getattr(session, "role_code", ""), question_code)
+        if key in cache:
+            return cache[key]
+        from api.questions.models import QuestionTemplate
+
+        templates = QuestionTemplate.objects.filter(question_code=question_code)
+        role_code = getattr(session, "role_code", "") or ""
+        if role_code:
+            templates = templates.filter(role_code=role_code)
+        version = getattr(session, "question_set_version", "") or ""
+        entry = {}
+        # The session's own bank version first, then active, then newest.
+        ordered = sorted(
+            templates,
+            key=lambda t: (bool(version) and t.question_set_version == version, t.is_active, t.updated_at),
+            reverse=True,
+        )
+        for template in ordered:
+            lang = (template.language or "").lower()[:2]
+            if lang not in {"en", "ar"} or lang in entry:
+                continue
+            entry[lang] = {
+                "text": template.question_text or "",
+                "points": [str(p).strip() for p in (template.expected_steps or []) if str(p).strip()],
+            }
+        cache[key] = entry or None
+        return cache[key]
+
+    @classmethod
+    def _report_language_points(cls, phrases, language="en"):
+        """Scoring-record phrases (English) for display: as written in an
+        English report; in an Arabic report only real Arabic renderings,
+        never an English fallback."""
+        cleaned = [cls._humanize_indicator_phrase(p) for p in phrases]
+        cleaned = [p for p in cleaned if p]
+        if language == "ar" and cleaned:
+            cleaned, _dropped = cls._arabic_indicator_phrases(cleaned)
+        return cleaned
+
+    @classmethod
+    def _targeted_training(cls, *, risk_key, response_evidence_summary, session, card_priority, critical_competency,
+                           language="en"):
+        """One targeted training item per answer in this competency that fell
+        short (scored below its maximum or had a critical failure), from that
+        question's approved task and procedure. Ordered by question."""
+        cache = {}
+        items = []
+        rows = sorted(
+            (
+                row for row in response_evidence_summary
+                if cls._risk_key_for_competency(row.get("competency_code"), row.get("competency_name")) == risk_key
+            ),
+            key=lambda row: row.get("question_order") or 0,
+        )
+        for row in rows:
+            score, max_score = row.get("score"), row.get("max_score")
+            try:
+                short = score is not None and max_score is not None and float(score) < float(max_score)
+            except (TypeError, ValueError):
+                short = False
+            if not (short or row.get("critical_failure")):
+                continue
+            scored_zero = score is not None and float(score or 0) == 0
+            bank = cls._bank_question(row.get("question_code"), session, cache) or {}
+            local = bank.get("ar" if language == "ar" else "en") or {}
+            english = bank.get("en") or {}
+            task_text = local.get("text") or row.get("question_text") or ""
+            if language == "ar" and re.search(r"[A-Za-z]", task_text):
+                # No Arabic bank text: the question is referred to by number
+                # only, never quoted in English in an Arabic report.
+                task_text = ""
+            points = local.get("points") or []
+            if not points and language != "ar":
+                # No bank record (older or custom question): the scoring
+                # record's own expected points are the procedure.
+                points = cls._normalize_text_list(
+                    list(row.get("matched_indicators") or []) + list(row.get("missing_indicators") or [])
+                )
+            priority = "High" if (row.get("critical_failure") or (scored_zero and critical_competency)) else card_priority
+            items.append(training.build_targeted_training(
+                question_order=row.get("question_order"),
+                question_code=row.get("question_code"),
+                task_text=task_text,
+                approved_points=points,
+                approved_points_en=english.get("points") or None,
+                missing_points_en=row.get("missing_indicators") or [],
+                critical_failure=bool(row.get("critical_failure")),
+                scored_zero=scored_zero,
+                score_display=(
+                    f"{cls._rounded_whole(score)}/{cls._rounded_whole(max_score)}"
+                    if score is not None and max_score is not None else ""
+                ),
+                priority=priority,
+                language=language,
+                critical_points=cls._report_language_points(row.get("critical_indicators_detected") or [], language),
+            ))
         return items
 
     # Management decision A1 point 4: results scored before OUT-07 went live
@@ -2978,7 +3160,8 @@ class EvaluationReportService:
             text = cls._humanize_indicator_phrase(phrase)
             if text and text not in cleaned:
                 cleaned.append(text)
-        cleaned = cleaned[:limit]
+        if limit is not None:
+            cleaned = cleaned[:limit]
         if language == "ar":
             # Only real Arabic renderings are quoted; an untranslated phrase
             # is never shown in English. "" when none could be translated -
@@ -3023,7 +3206,7 @@ class EvaluationReportService:
             missing = cls._normalize_text_list(item.get("missing_indicators") or [])
             if missing:
                 all_missing.extend(missing)
-                points = cls._quoted_points(missing, language)
+                points = cls._quoted_points(missing, language, limit=None)
                 if points:
                     lines.append(
                         f"السؤال {number}: لم تتضمن الإجابة النقاط المتوقعة التالية: {points}." if ar
@@ -3201,6 +3384,28 @@ class EvaluationReportService:
 
     @classmethod
     def _derive_evaluation_reliability(cls, *, session, summary, human_review_flags, response_evidence_summary, language="en"):
+        # Management review, 12 Dec 2026: only a flag that questions how an
+        # answer was captured or understood lowers reliability. A note about
+        # the answer's content (e.g. "did not articulate any steps" on a
+        # clear non-answer, which is a scoring result) is not a reliability
+        # concern, and a typed answer cannot have a transcription problem.
+        audio_responses = {
+            item.get("candidate_response_id") for item in response_evidence_summary
+            if item.get("traceability", {}).get("transcript_reference", {}).get("confidence") is not None
+        }
+        human_review_flags = [
+            flag for flag in human_review_flags
+            if flag.get("flag_type") == "low_confidence_interpretation"
+            or (flag.get("flag_type") == "transcript_issue" and flag.get("candidate_response_id") in audio_responses)
+        ]
+        order_by_response = {
+            item.get("candidate_response_id"): item.get("question_order") for item in response_evidence_summary
+        }
+        flagged_orders = sorted({
+            order_by_response.get(flag.get("candidate_response_id")) for flag in human_review_flags
+            if order_by_response.get(flag.get("candidate_response_id")) is not None
+        })
+        flagged = ", ".join(str(order) for order in flagged_orders)
         factors = []
         completeness = cls._derive_assessment_completeness(summary)
         stt_scores = [
@@ -3218,7 +3423,11 @@ class EvaluationReportService:
                 factors.append("إجابات مكتوبة؛ لم يتم تسجيل صوت")
             else:
                 factors.append("جودة صوت جيدة" if avg_stt >= 0.8 else "جودة الصوت تتطلب مراجعة")
-            factors.append("اتساق عالٍ في الإجابات" if not human_review_flags else "ملاحظات على بعض الإجابات (للعلم فقط)")
+            factors.append(
+                "اتساق عالٍ في الإجابات" if not human_review_flags
+                else f"تعذّر تفسير بعض الإجابات بثقة كاملة (السؤال {flagged})" if flagged
+                else "تعذّر تفسير بعض الإجابات بثقة كاملة"
+            )
             if human_review_flags:
                 return "متوسطة", factors
             if completeness >= 90 and avg_stt >= 0.8:
@@ -3236,8 +3445,10 @@ class EvaluationReportService:
             factors.append("Audio quality requires review")
         if not human_review_flags:
             factors.append("High response consistency")
+        elif flagged:
+            factors.append(f"Some answers could not be interpreted with full confidence (Question {flagged})")
         else:
-            factors.append("Notes on some answers (information only)")
+            factors.append("Some answers could not be interpreted with full confidence")
         if human_review_flags:
             return "Medium", factors
         if completeness >= 90 and avg_stt >= 0.8:
@@ -4019,6 +4230,36 @@ class EvaluationReportService:
             "ZH": "Chinese",
         }
         return mapping.get((value or "").upper(), value or "English")
+
+    @classmethod
+    def _derive_assessment_duration_seconds(cls, session):
+        if session.started_at and session.ended_at:
+            return max(0, int((session.ended_at - session.started_at).total_seconds()))
+        return None
+
+    @classmethod
+    def _duration_display(cls, session, *, answered=0, language="en"):
+        """Management review, 12 Dec 2026: the measured time is shown to the
+        second with the time per answer, instead of whole minutes rounded
+        down (70 seconds used to read "1 minutes"). Facts only - duration
+        never changes the result (EXC-01)."""
+        seconds = cls._derive_assessment_duration_seconds(session)
+        ar = language == "ar"
+        if seconds is None:
+            minutes = cls._derive_assessment_duration_minutes(session)
+            return f"{minutes} دقيقة (المدة المجدولة)" if ar else f"{minutes} min (scheduled time)"
+        minutes, rest = divmod(seconds, 60)
+        if ar:
+            text = f"{minutes} دقيقة و{rest} ثانية" if minutes else f"{rest} ثانية"
+        else:
+            text = f"{minutes} min {rest} s" if minutes else f"{rest} s"
+        if answered:
+            per_answer = int(round(seconds / answered))
+            text += (
+                f" ({answered} إجابات، بمعدل {per_answer} ثانية لكل إجابة)" if ar
+                else f" ({answered} answers, about {per_answer} s per answer)"
+            )
+        return text
 
     @classmethod
     def _derive_assessment_duration_minutes(cls, session):

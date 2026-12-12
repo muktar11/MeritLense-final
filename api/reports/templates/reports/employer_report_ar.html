@@ -1025,6 +1025,11 @@
       unicode-bidi: embed;
     }
 
+    .plan-target {
+      border-right: 3px solid #c7d2fe;
+      padding: 2px 8px;
+      margin: 4px 0 6px;
+    }
     .plan-list {
       margin: 1px 0 2px;
       padding: 0 10px 0 0;
@@ -1280,6 +1285,7 @@
               <li>لم تُسجَّل نقاط قوة في ملخص الجاهزية الحالي.</li>
             {% endfor %}
           </ul>
+          {% if summary.strengths_note %}<div class="plan-copy" style="margin-top:6px;">{{ summary.strengths_note }}</div>{% endif %}
         </div>
         <div class="list-card card">
           <div class="list-card-title">أبرز المخاطر</div>
@@ -1370,7 +1376,7 @@
               </div>
               <div class="context-block">
                 <div class="context-label">المدة</div>
-                <div class="context-value">{{ assessment.assessment_duration_minutes }} دقيقة</div>
+                <div class="context-value">{% if assessment.assessment_duration_display %}{{ assessment.assessment_duration_display }}{% else %}{{ assessment.assessment_duration_minutes }} دقيقة{% endif %}</div>
               </div>
               <div class="context-block">
                 <div class="context-label">اكتمال الجلسة</div>
@@ -1716,7 +1722,7 @@
         <div class="subsection-head">
           <div class="list-card-title">خطة التحسين وتوصية صاحب العمل</div>
           <div class="tiny-copy subsection-note">
-            دورة الجاهزية: التقييم &larr; تحديد فجوات الكفاءات &larr; التوصية بتدريب موجّه &larr; إعادة التقييم &larr; قياس التحسّن. لكل فجوة كفاءة مؤكدة: نتيجة التقييم، ودليل التقييم، ومستوى المخاطر وأولوية التدريب، ومجال تدريب خاص بالوظيفة وسبب التوصية به.
+            دورة الجاهزية: التقييم &larr; تحديد فجوات الكفاءات &larr; التوصية بتدريب موجّه &larr; إعادة التقييم &larr; قياس التحسّن. لكل فجوة كفاءة مؤكدة: نتيجة التقييم، ودليل التقييم، ومستوى المخاطر وأولوية التدريب، وتدريب موجَّه إلى المهمة نفسها التي لم تُستوفَ (بإجرائها المعتمد) وسبب التوصية به.
           </div>
         </div>
 

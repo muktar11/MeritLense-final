@@ -26,8 +26,23 @@
   {% endif %}
   {% if item.risk_level_display %}<div class="plan-copy"><strong>مستوى المخاطر:</strong> {{ item.risk_level_display }}</div>{% endif %}
   <div class="plan-copy"><strong>أولوية التدريب:</strong> {% if item.priority_display %}{{ item.priority_display }}{% elif item.priority == "High" %}مرتفعة{% elif item.priority == "Medium" %}متوسطة{% else %}منخفضة{% endif %}</div>
-  <div class="plan-copy"><strong>مجال التدريب الموصى به:</strong> {% firstof item.training_area item.recommended_action %}</div>
-  {% if item.training_focus %}<div class="plan-copy"><strong>محور التدريب:</strong> {{ item.training_focus }}</div>{% endif %}
+  {% if item.targeted_training %}
+    <div class="plan-copy"><strong>التدريب الموصى به (موجَّه إلى الفجوة):</strong></div>
+    {% for t in item.targeted_training %}
+      <div class="plan-target">
+        <div class="plan-copy"><strong>السؤال {{ t.question_order }}{% if t.score_display %} (<span class="plan-ltr" dir="ltr">{{ t.score_display }}</span>){% endif %}{% if t.priority_display %} &middot; أولوية {{ t.priority_display }}{% endif %}:</strong> «{{ t.task }}»</div>
+        <div class="plan-copy">{{ t.outcome }}</div>
+        {% if t.covers %}
+          <div class="plan-copy"><strong>يجب أن يغطي التدريب الإجراء المعتمد:</strong></div>
+          <ul class="plan-list">{% for c in t.covers %}<li>{{ c.point }}{% if c.demonstrated is False %} <em>(لم يظهر في الإجابة)</em>{% endif %}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+    {% endfor %}
+    {% if item.related_training_area %}<div class="plan-copy"><strong>وحدة أشمل (اختيارية):</strong> {{ item.related_training_area }}</div>{% endif %}
+  {% else %}
+    <div class="plan-copy"><strong>مجال التدريب الموصى به:</strong> {% firstof item.training_area item.recommended_action %}</div>
+    {% if item.training_focus %}<div class="plan-copy"><strong>محور التدريب:</strong> {{ item.training_focus }}</div>{% endif %}
+  {% endif %}
   {% if item.rationale %}<div class="plan-copy"><strong>لماذا هذا التدريب؟</strong> {{ item.rationale }}</div>{% endif %}
   {% if item.reassessment %}<div class="plan-copy"><strong>إعادة التقييم المقترحة:</strong> {{ item.reassessment }}</div>{% endif %}
   {% if item.status_display %}<div class="plan-copy"><strong>حالة التوصية:</strong> {{ item.status_display }}</div>{% endif %}

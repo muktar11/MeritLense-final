@@ -1,4 +1,5 @@
 import copy
+import datetime
 import hashlib
 import re
 import shutil
@@ -353,7 +354,7 @@ class EvaluationReportApiTests(TestCase):
             response.data["report_payload"]["executive_summary"]["reliability_factors"],
         )
         self.assertIn(
-            "Notes on some answers (information only)",
+            "Some answers could not be interpreted with full confidence (Question 1)",
             response.data["report_payload"]["executive_summary"]["reliability_factors"],
         )
         self.assertEqual(response.data["report_payload"]["rule_engine_version"], "v1.0")
@@ -2090,7 +2091,7 @@ class ImprovementPlanTrainingRecommendationTests(TestCase):
         self.assertEqual(
             card["evidence"], ['Question 4: the answer included a critical failure point: "leaves child alone".'],
         )
-        self.assertIn('critical failure point ("leaves child alone")', card["rationale"])
+        self.assertIn("critical failure point: leaves child alone", card["rationale"])
 
     def test_critical_hits_are_read_from_the_scoring_explanation(self):
         self.assertEqual(
@@ -2433,3 +2434,174 @@ def training_limits_note(language):
     from api.reports import training_recommendations as training
 
     return training.evidence_limits_note(language)
+
+
+class GapSpecificTrainingTests(TestCase):
+    """Management review, 12 Dec 2026: every confirmed gap's training is
+    built from the exact question(s) that fell short - that question's
+    task and approved procedure (bank Must Include) - not from a generic
+    competency module (Driver refuelling, Housekeeper floor mopping)."""
+
+    REFUEL_EN = ["Stop engine", "No smoking/ignition", "Use correct fuel", "Follow station/site procedure",
+                 "Avoid overfill/spill", "Secure cap", "Report spill"]
+    REFUEL_AR = ["إيقاف المحرك", "عدم التدخين أو وجود مصدر اشتعال", "استخدام الوقود الصحيح",
+                 "اتباع إجراءات المحطة أو الموقع", "تجنب الملء الزائد أو الانسكاب", "إحكام غطاء الخزان",
+                 "الإبلاغ عن الانسكاب"]
+
+    def _template(self, *, code, role_code, language, text, steps):
+        return QuestionTemplate.objects.create(
+            role_name="Driver", role_code=role_code, question_code=code, question_version="1.0",
+            question_status=QuestionLifecycleStatus.ACTIVE, domain="Practical", skill_tag="task_execution",
+            skill="Practical Task Execution", sequence_number=1, difficulty=QuestionDifficulty.MEDIUM,
+            question_text=text, question_type="task", question_format="SCENARIO", language=language,
+            scoring_type="0/3/5", difficulty_score=2, estimated_time_seconds=60, expected_answer_type="multi_step",
+            evaluation_tier=InterviewEvaluationTier.SCREENING, rubric_version="v2.0",
+            question_set_version="GOV2.0-RC1", critical_question=True, expected_steps=steps,
+        )
+
+    def setUp(self):
+        self._template(code="DRV-TSK-014", role_code="driver", language="EN",
+                       text="Describe how you would refuel a vehicle safely and correctly.", steps=self.REFUEL_EN)
+        self._template(code="DRV-TSK-014", role_code="driver", language="AR",
+                       text="اشرح كيف يمكنك تزويد المركبة بالوقود بأمان وبشكل صحيح.", steps=self.REFUEL_AR)
+        self.session = SimpleNamespace(role_code="driver", question_set_version="GOV2.0-RC1")
+
+    def _row(self, *, order=1, score=0, missing=None, code="DRV-TSK-014", critical_failure=False):
+        return {
+            "question_order": order, "question_code": code, "competency_code": "task_execution",
+            "competency_name": "Practical Task Execution", "score": score, "max_score": 5,
+            "question_text": "Describe how you would refuel a vehicle safely and correctly.",
+            "missing_indicators": [p.lower() for p in self.REFUEL_EN] if missing is None else missing,
+            "matched_indicators": [], "critical_failure": critical_failure, "critical_indicators_detected": [],
+        }
+
+    def _targeted(self, rows, language="en", critical=True):
+        return EvaluationReportService._targeted_training(
+            risk_key="practical_tasks_risk", response_evidence_summary=rows, session=self.session,
+            card_priority="High", critical_competency=critical, language=language,
+        )
+
+    def test_zero_scored_refuelling_answer_gets_refuelling_training(self):
+        (item,) = self._targeted([self._row()])
+        self.assertEqual(item["question_code"], "DRV-TSK-014")
+        self.assertEqual(item["task"], "Describe how you would refuel a vehicle safely and correctly.")
+        self.assertEqual([c["point"] for c in item["covers"]], self.REFUEL_EN)
+        self.assertTrue(all(c["demonstrated"] is False for c in item["covers"]))
+        self.assertEqual(item["priority"], "High")
+        for point in self.REFUEL_EN:
+            self.assertIn(point, item["summary"])
+        self.assertEqual(item["outcome"], "The answer included none of the approved procedure steps.")
+
+    def test_answers_that_met_the_standard_get_no_training(self):
+        self.assertEqual(self._targeted([self._row(score=5, missing=[])]), [])
+
+    def test_partial_answer_marks_exactly_the_missed_points(self):
+        (item,) = self._targeted([self._row(score=3, missing=["secure cap"])], critical=False)
+        marked = [c["point"] for c in item["covers"] if c["demonstrated"] is False]
+        self.assertEqual(marked, ["Secure cap"])
+        self.assertEqual(item["priority"], "High")  # the card's priority (Critical competency gap)
+        self.assertEqual(item["outcome"], "Not demonstrated in the answer: Secure cap.")
+
+    def test_arabic_report_uses_the_arabic_bank_task_and_points(self):
+        (item,) = self._targeted([self._row(score=3, missing=["secure cap"])], language="ar")
+        self.assertEqual(item["task"], "اشرح كيف يمكنك تزويد المركبة بالوقود بأمان وبشكل صحيح.")
+        self.assertEqual([c["point"] for c in item["covers"] if c["demonstrated"] is False], ["إحكام غطاء الخزان"])
+        self.assertIn("السؤال 1", item["title"])
+
+    def test_arabic_points_are_not_guessed_when_lists_differ(self):
+        QuestionTemplate.objects.filter(language="AR").update(expected_steps=self.REFUEL_AR[:5])
+        (item,) = self._targeted([self._row(score=3, missing=["secure cap"])], language="ar")
+        self.assertTrue(all(c["demonstrated"] is None for c in item["covers"]))
+        self.assertIn("انظر دليل التقييم", item["outcome"])
+
+    def test_plan_card_names_the_task_and_keeps_generic_module_only_as_broader(self):
+        risks = {key: {"level": "Low", "evidence": [], "risk_score": 20} for key in (
+            "safety_risk", "hygiene_risk", "communication_risk", "practical_tasks_risk", "integrity_risk")}
+        risks["practical_tasks_risk"] = {"level": "High", "evidence": [], "risk_score": 67}
+        with patch.object(EvaluationReportService, "_plan_dimensions", return_value=None):
+            (card,) = EvaluationReportService._build_improvement_plan(
+                readiness_indicator={"code": "PARTIALLY_READY"},
+                competency_breakdown=[{"competency_code": "task_execution", "competency_name": "Practical Task Execution",
+                                       "status": "MEETS_THRESHOLD", "assessment_status": "MEETS_THRESHOLD",
+                                       "score_display": "10.0/15.0 (66.67%)"}],
+                risk_indicators=risks, critical_failures=[], language="en", role_code="driver",
+                response_evidence_summary=[self._row()], session=self.session,
+                zero_scored_critical=[{"competency_code": "task_execution", "question_order": 1}],
+            )
+        self.assertIn("refuel a vehicle safely and correctly", card["training_area"])
+        self.assertIn("Stop engine; No smoking/ignition; Use correct fuel", card["training_area"])
+        self.assertNotIn("route planning", card["training_area"])
+        self.assertIn("route planning", card["related_training_area"])
+        self.assertEqual(card["priority"], "High")
+        self.assertIn("Question 1", card["rationale"])
+        # Every missed point is in the evidence, not only the first four.
+        self.assertIn('"report spill"', card["evidence"][0])
+
+    def test_without_bank_record_the_scoring_points_are_the_procedure(self):
+        (item,) = EvaluationReportService._targeted_training(
+            risk_key="practical_tasks_risk", response_evidence_summary=[self._row(code="")], session=None,
+            card_priority="Medium", critical_competency=False, language="en",
+        )
+        self.assertEqual(len(item["covers"]), 7)
+
+    def test_top_risks_name_the_task_and_strengths_are_scoped(self):
+        card = {"competency": "Practical Task Execution", "priority": "High", "priority_display": "High",
+                "targeted_training": [{"question_order": 1,
+                                       "task": "Describe how you would refuel a vehicle safely and correctly."}]}
+        risks, note = EvaluationReportService._gap_specific_risks(
+            improvement_plan=[card], top_strengths=["Strong safety awareness"],
+            top_risks=["Readiness gap identified in practical task execution"],
+        )
+        self.assertEqual(risks, [
+            "Practical Task Execution – confirmed gap (High priority): Question 1: "
+            "“Describe how you would refuel a vehicle safely and correctly.”"
+        ])
+        self.assertIn("applies only to the competency it names", note)
+        self.assertIn("Practical Task Execution", note)
+
+    def test_arabic_report_never_quotes_an_english_question(self):
+        QuestionTemplate.objects.filter(language="AR").delete()
+        (item,) = EvaluationReportService._targeted_training(
+            risk_key="practical_tasks_risk", response_evidence_summary=[self._row()],
+            session=SimpleNamespace(role_code="driver", question_set_version="GOV2.0-RC1"),
+            card_priority="High", critical_competency=True, language="ar",
+        )
+        self.assertEqual(item["task"], "")
+        self.assertIsNone(re.search(r"[A-Za-z]", item["title"] + item["summary"] + item["outcome"]))
+
+
+class DurationAndReliabilityDisplayTests(TestCase):
+    """Management review, 12 Dec 2026, points 4 and 5."""
+
+    def _session(self, seconds):
+        start = timezone.now()
+        return SimpleNamespace(started_at=start, ended_at=start + datetime.timedelta(seconds=seconds),
+                               package_session_config=None, config=SimpleNamespace(duration_minutes=30))
+
+    def test_duration_is_shown_to_the_second_with_time_per_answer(self):
+        self.assertEqual(
+            EvaluationReportService._duration_display(self._session(70), answered=7),
+            "1 min 10 s (7 answers, about 10 s per answer)",
+        )
+        self.assertEqual(EvaluationReportService._duration_display(self._session(45), answered=0), "45 s")
+
+    def test_a_content_note_on_a_typed_answer_does_not_lower_reliability(self):
+        summary = SimpleNamespace(total_response_count=7, evaluated_response_count=7)
+        evidence = [{"candidate_response_id": "r1", "question_order": 1, "traceability": {}}]
+        flags = [{"flag_type": "transcript_issue", "candidate_response_id": "r1",
+                  "message": "Candidate did not articulate any steps for refueling safely."}]
+        level, factors = EvaluationReportService._derive_evaluation_reliability(
+            session=None, summary=summary, human_review_flags=flags, response_evidence_summary=evidence,
+        )
+        self.assertEqual(level, "High")
+        self.assertIn("Typed answers; no audio captured", factors)
+
+    def test_an_interpretation_concern_lowers_reliability_and_names_the_question(self):
+        summary = SimpleNamespace(total_response_count=7, evaluated_response_count=7)
+        evidence = [{"candidate_response_id": "r3", "question_order": 3, "traceability": {}}]
+        flags = [{"flag_type": "low_confidence_interpretation", "candidate_response_id": "r3"}]
+        level, factors = EvaluationReportService._derive_evaluation_reliability(
+            session=None, summary=summary, human_review_flags=flags, response_evidence_summary=evidence,
+        )
+        self.assertEqual(level, "Medium")
+        self.assertIn("Some answers could not be interpreted with full confidence (Question 3)", factors)

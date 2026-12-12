@@ -6,6 +6,7 @@ new subscription, so only the first invoice is reduced and every renewal is
 charged at the package's normal price (management decision, 11 Dec 2026).
 """
 import logging
+from decimal import Decimal
 
 import stripe
 from django.conf import settings
@@ -79,3 +80,79 @@ def retire_stripe_coupon(discount):
     except stripe.error.StripeError as exc:
         logger.warning("Could not delete Stripe coupon %s: %s", discount.stripe_coupon_id, exc)
     discount.stripe_coupon_id = ''
+
+
+# ── What an invoice was discounted by (one place, for every report) ────────
+
+def stripe_invoice_discount(invoice_data):
+    """From a Stripe invoice payload: the discount it carries, as the dict
+    stored in Invoice.metadata['discount'], or None. `subtotal` is the price
+    before the discount; total_discount_amounts holds what the coupon took
+    off. The label comes from the subscription's metadata (set by
+    create_subscription from the PackageDiscount)."""
+    try:
+        discounts = invoice_data.get('total_discount_amounts') or []
+        discount_cents = sum(int(d.get('amount') or 0) for d in discounts)
+        if discount_cents <= 0:
+            return None
+        subtotal = invoice_data.get('subtotal')
+        parent = invoice_data.get('parent') or {}
+        sub_meta = ((parent.get('subscription_details') or {}).get('metadata')
+                    or invoice_data.get('subscription_details', {}).get('metadata') or {})
+        return {
+            'original_amount': str(Decimal(int(subtotal)) / 100) if subtotal is not None else None,
+            'discount_amount': str(Decimal(discount_cents) / 100),
+            'package_discount': sub_meta.get('package_discount', ''),
+            'package_discount_id': sub_meta.get('package_discount_id', ''),
+        }
+    except (TypeError, ValueError, AttributeError):
+        logger.warning("Could not read the discount of Stripe invoice %s", invoice_data.get('id'))
+        return None
+
+
+def payment_discount(payment):
+    """The discount snapshot stored on a one-time Payment (discount_metadata),
+    as the dict stored in Invoice.metadata['discount'], or None."""
+    meta = (payment.metadata or {}) if payment is not None else {}
+    if not meta.get('original_amount') or not meta.get('discounted_amount'):
+        return None
+    original = Decimal(meta['original_amount'])
+    charged = Decimal(meta['discounted_amount'])
+    if original <= charged:
+        return None
+    return {
+        'original_amount': str(original),
+        'discount_amount': str(original - charged),
+        'package_discount': meta.get('package_discount', ''),
+        'package_discount_id': meta.get('package_discount_id', ''),
+    }
+
+
+def invoice_amounts(invoice):
+    """List price, discount and amount collected for one invoice, excluding
+    VAT (MeritLense OÜ charges none today). The influencer commission and the
+    finance reports both use this, so they always agree.
+
+    Returns {'list_amount', 'discount_amount', 'collected_amount' (Decimal),
+    'discount_label' (str)}."""
+    cent = Decimal('0.01')
+    collected = Decimal(invoice.amount_paid or 0).quantize(cent)
+    info = (invoice.metadata or {}).get('discount')
+    if not info and invoice.stripe_payment_intent_id:
+        info = payment_discount(invoice.stripe_payment_intent)
+    discount = Decimal('0.00')
+    label = ''
+    if info:
+        try:
+            discount = Decimal(str(info.get('discount_amount') or 0)).quantize(cent)
+        except ArithmeticError:
+            discount = Decimal('0.00')
+        label = info.get('package_discount') or ''
+    if discount < 0:
+        discount = Decimal('0.00')
+    return {
+        'list_amount': (collected + discount).quantize(cent),
+        'discount_amount': discount,
+        'collected_amount': collected,
+        'discount_label': label,
+    }

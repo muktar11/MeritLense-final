@@ -4,8 +4,10 @@ so nothing has to run at month end and a past month always reads the same
 
 Per influencer, for [start, end] (dates, inclusive):
 - referred registrations: referrals created in the period;
-- purchasing customers / total purchase value / commission earned: first
-  purchases made in the period (cancelled ones excluded);
+- purchasing customers / list value / discounts / total purchase value
+  (the amount collected, after any discount, excluding VAT - the commission
+  base) / commission earned: first purchases made in the period (cancelled
+  ones excluded);
 - commission paid: payouts dated in the period;
 - outstanding: everything earned up to `end` and not yet paid (pending or
   payable), whenever it was earned;
@@ -16,7 +18,8 @@ import io
 from datetime import datetime, time
 from decimal import Decimal
 
-from django.db.models import Sum
+from django.db.models import F, Sum
+from django.db.models.functions import Coalesce
 from django.template.loader import render_to_string
 from django.utils import timezone
 
@@ -48,11 +51,15 @@ def influencer_summary(influencer, start, end):
         "influencer_id": str(influencer.public_id),
         "influencer_name": influencer.name,
         "influencer_code": influencer.code,
-        "commission_rate": str(influencer.commission_rate),
+        "b2b_commission_rate": str(influencer.b2b_commission_rate) if influencer.b2b_commission_rate is not None else None,
+        "b2c_commission_rate": str(influencer.b2c_commission_rate) if influencer.b2c_commission_rate is not None else None,
+        "commission_rates": influencer.rates_display,
         "referred_registrations": Referral.objects.filter(
             influencer=influencer, created_at__gte=start_dt, created_at__lte=end_dt,
         ).count(),
         "purchasing_customers": earned.count(),
+        "list_value": str(earned.aggregate(total=Sum(Coalesce("list_amount", F("purchase_amount"))))["total"] or ZERO),
+        "discount_total": str(_sum(earned, "discount_amount")),
         "total_purchase_value": str(_sum(earned, "purchase_amount")),
         "commission_earned": str(_sum(earned, "amount")),
         "commission_paid": str(_sum(
@@ -90,7 +97,8 @@ def build_statement(influencer, start, end):
             if r["referred_registrations"] or r["purchasing_customers"] or Decimal(r["commission_paid"])
             or Decimal(r["outstanding"]) or Decimal(r["to_recover"])
         ]
-    keys = ["total_purchase_value", "commission_earned", "commission_paid", "outstanding", "to_recover"]
+    keys = ["list_value", "discount_total", "total_purchase_value", "commission_earned", "commission_paid",
+            "outstanding", "to_recover"]
     totals = {k: str(sum((Decimal(r[k]) for r in rows), ZERO)) for k in keys}
     totals["referred_registrations"] = sum(r["referred_registrations"] for r in rows)
     totals["purchasing_customers"] = sum(r["purchasing_customers"] for r in rows)
@@ -109,6 +117,10 @@ def build_statement(influencer, start, end):
                 "customer_name": c.referral.customer_name,
                 "invoice_number": c.invoice_number,
                 "purchased_at": c.purchased_at.date().isoformat(),
+                "customer_type": c.customer_type or c.referral.customer_type,
+                "list_amount": str(c.list_amount if c.list_amount is not None else c.purchase_amount),
+                "discount_amount": str(c.discount_amount),
+                "discount_label": c.discount_label,
                 "purchase_amount": str(c.purchase_amount),
                 "currency": c.currency.upper(),
                 "commission_rate": str(c.commission_rate),
@@ -138,23 +150,27 @@ def statement_csv(statement):
     w.writerow(["Influencer statement", statement["period_start"], statement["period_end"]])
     w.writerow([])
     w.writerow([
-        "Influencer", "Code", "Rate %", "Referred registrations", "Purchasing customers",
-        "Total purchase value (excl. VAT)", "Commission earned", "Commission paid", "Outstanding", "To recover",
+        "Influencer", "Code", "B2B rate %", "B2C rate %", "Referred registrations", "Purchasing customers",
+        "Package prices (excl. VAT)", "Customer discounts", "Amount collected (excl. VAT)",
+        "Commission earned", "Commission paid", "Outstanding", "To recover",
     ])
     for r in statement["influencers"]:
         w.writerow([
-            r["influencer_name"], r["influencer_code"], r["commission_rate"], r["referred_registrations"],
-            r["purchasing_customers"], r["total_purchase_value"], r["commission_earned"], r["commission_paid"],
-            r["outstanding"], r["to_recover"],
+            r["influencer_name"], r["influencer_code"], r["b2b_commission_rate"] or "not covered",
+            r["b2c_commission_rate"] or "not covered", r["referred_registrations"],
+            r["purchasing_customers"], r["list_value"], r["discount_total"], r["total_purchase_value"],
+            r["commission_earned"], r["commission_paid"], r["outstanding"], r["to_recover"],
         ])
     w.writerow([])
     w.writerow([
-        "Influencer", "Customer", "Invoice", "Purchase date", "Amount (excl. VAT)", "Currency", "Rate %",
+        "Influencer", "Customer", "Customer type", "Invoice", "Purchase date", "Package price (excl. VAT)",
+        "Discount", "Discount name", "Amount collected (excl. VAT)", "Currency", "Rate %",
         "Commission", "Status", "Paid on", "Payout reference",
     ])
     for line in statement["lines"]:
         w.writerow([
-            line["influencer_name"], line["customer_name"], line["invoice_number"], line["purchased_at"],
+            line["influencer_name"], line["customer_name"], line["customer_type"], line["invoice_number"],
+            line["purchased_at"], line["list_amount"], line["discount_amount"], line["discount_label"],
             line["purchase_amount"], line["currency"], line["commission_rate"], line["amount"],
             STATUS_LABELS.get(line["status"], line["status"]), line["paid_on"] or "", line["payout_reference"],
         ])

@@ -35,12 +35,12 @@ from api.audit.request_context import get_client_ip
 from api.audit.services import AuditLogService
 from api.core.constants import AuditLogAction, AuditLogCategory
 
-from .models import Influencer, InfluencerAgreement, InfluencerLink, InfluencerProfile
+from .models import Influencer, InfluencerAgreement, InfluencerLink, InfluencerProfile, format_rate, rates_display
 from .secure_files import encrypt_text, read_decrypted, save_encrypted, sha256_hex
 
 logger = logging.getLogger(__name__)
 
-AGREEMENT_VERSION = "v1.0"
+AGREEMENT_VERSION = "v1.1"
 IDENTITY, BANK = "identity", "bank"
 APPROVE, CHANGES, REJECT = "approve", "changes", "reject"
 
@@ -71,9 +71,28 @@ def _frontend(path):
     return f"{base}/en{path}"
 
 
-def format_rate(rate):
-    """10.00 -> "10", 12.50 -> "12.5"."""
-    return format(Decimal(rate).normalize(), "f")
+def commission_terms_text(b2b, b2c):
+    """One sentence for emails, e.g. "10% for company (B2B) customers and 5%
+    for individual (B2C) customers"."""
+    parts = []
+    if b2b is not None:
+        parts.append(f"{format_rate(b2b)}% for company (B2B) customers")
+    if b2c is not None:
+        parts.append(f"{format_rate(b2c)}% for individual (B2C) customers")
+    return " and ".join(parts) or "no customer type"
+
+
+def agreement_rates(agreement):
+    """The rates an agreement states: v1.1 per customer type, v1.0 one rate
+    for every customer."""
+    t = agreement.terms or {}
+    if "coverage" in t:
+        return t.get("commission_rates") or rates_display(agreement.b2b_commission_rate, agreement.b2c_commission_rate)
+    return f"{t.get('commission_rate')}% (all customers)"
+
+
+def _optional_rate(rate):
+    return format_rate(rate) if rate is not None else None
 
 
 def _long_date(value):
@@ -196,7 +215,11 @@ def build_terms(influencer, profile, reference, issued_at):
         "details_approved_at": _stamp(approved_at),
         "referral_code": influencer.code,
         "referral_link": influencer.referral_url,
-        "commission_rate": format_rate(influencer.commission_rate),
+        # v1.1: a rate per customer type; None = not covered.
+        "b2b_commission_rate": _optional_rate(influencer.b2b_commission_rate),
+        "b2c_commission_rate": _optional_rate(influencer.b2c_commission_rate),
+        "coverage": influencer.coverage,
+        "commission_rates": influencer.rates_display,
     }
 
 
@@ -281,7 +304,7 @@ class OnboardingService:
             token, link = LinkService.issue(influencer, InfluencerLink.REGISTER, actor=actor)
             _audit(
                 influencer, AuditLogAction.INFLUENCER_INVITED,
-                f"Registration link {'re-sent' if resend else 'sent'} to {influencer.email} ({influencer.code}, {influencer.commission_rate}%)",
+                f"Registration link {'re-sent' if resend else 'sent'} to {influencer.email} ({influencer.code}, {influencer.rates_display})",
                 actor=actor, request=request,
                 data={"email": influencer.email, "expires_at": link.expires_at.isoformat(), "resend": resend},
             )
@@ -292,7 +315,6 @@ class OnboardingService:
     def _email_registration_link(cls, influencer, token, link):
         url = _frontend(f"/influencer/register?token={token}")
         expires = _long_date(link.expires_at)
-        rate = format_rate(influencer.commission_rate)
         if influencer.onboarding_status == Influencer.CHANGES_REQUESTED:
             profile = influencer.profile
             notes = []
@@ -308,8 +330,9 @@ class OnboardingService:
         else:
             subject = "Your MeritLense Influencer / Referral Partner registration"
             intro = (
-                f"MeritLense has invited you to join its referral programme. You will earn a {rate}% commission on the "
-                f"first qualifying purchase of each customer you refer."
+                f"MeritLense has invited you to join its referral programme. You will earn a commission of "
+                f"{commission_terms_text(influencer.b2b_commission_rate, influencer.b2c_commission_rate)} on the "
+                f"first qualifying purchase of each customer you refer (the amount paid after any discount, excluding VAT)."
             )
             steps = [
                 "Complete the registration form: your identity details, a clear copy of your passport or identity document, and your bank details.",
@@ -483,7 +506,8 @@ class OnboardingService:
                 reference=reference,
                 version=AGREEMENT_VERSION,
                 terms=build_terms(influencer, profile, reference, now),
-                commission_rate=influencer.commission_rate,
+                b2b_commission_rate=influencer.b2b_commission_rate,
+                b2c_commission_rate=influencer.b2c_commission_rate,
             )
             pdf = render_agreement_pdf(agreement)
             agreement.draft_pdf_sha256 = sha256_hex(pdf)
@@ -495,10 +519,12 @@ class OnboardingService:
             token, link = LinkService.issue(influencer, InfluencerLink.SIGN, actor=actor, agreement=agreement)
             _audit(
                 influencer, AuditLogAction.INFLUENCER_AGREEMENT_ISSUED,
-                f"Agreement {reference} generated and sent for signature ({agreement.terms['commission_rate']}%)"
+                f"Agreement {reference} generated and sent for signature ({agreement_rates(agreement)})"
                 + (f" - {reason}" if reason else ""),
                 actor=actor, request=request,
-                data={"reference": reference, "version": AGREEMENT_VERSION, "commission_rate": str(agreement.commission_rate),
+                data={"reference": reference, "version": AGREEMENT_VERSION,
+                      "b2b_commission_rate": agreement.terms.get("b2b_commission_rate"),
+                      "b2c_commission_rate": agreement.terms.get("b2c_commission_rate"),
                       "sha256": agreement.draft_pdf_sha256, "reason": reason},
             )
         cls._email_signing_link(influencer, agreement, token, link, reason=reason)
@@ -514,7 +540,7 @@ class OnboardingService:
             "We have issued an updated Influencer Referral & Commission Agreement. It replaces the one sent earlier, "
             "which can no longer be signed. Please review and sign the new version."
         )
-        rows = [("Agreement reference", agreement.reference), ("Commission rate", f"{agreement.terms['commission_rate']}%")]
+        rows = [("Agreement reference", agreement.reference), ("Commission rates", agreement_rates(agreement))]
         if reason:
             rows.append(("What changed", reason))
         blocks = [("p", intro), ("details", rows), ("button", ("Review and sign", url)),
@@ -538,13 +564,30 @@ class OnboardingService:
         return link
 
     @classmethod
-    def rate_changed(cls, influencer, old_rate, *, actor, request=None):
-        """An agreement out for signature states the old rate: replace it."""
+    def rates_changed(cls, influencer, old_b2b, old_b2c, *, actor, request=None):
+        """A change of the B2B and/or B2C rate. An agreement out for
+        signature states the old rates: it is replaced. An influencer whose
+        link is already live is told the new rates; they apply to purchases
+        from now on - commission already earned keeps its rate."""
+        change = (f"Commission rates changed from {rates_display(old_b2b, old_b2c)} "
+                  f"to {influencer.rates_display}.")
         if influencer.onboarding_status in (Influencer.AWAITING_INFLUENCER_SIGNATURE, Influencer.AWAITING_COMPANY_SIGNATURE):
-            cls.issue_agreement(
-                influencer, actor=actor, request=request,
-                reason=f"Commission rate changed from {format_rate(old_rate)}% to {format_rate(influencer.commission_rate)}%.",
-            )
+            cls.issue_agreement(influencer, actor=actor, request=request, reason=change)
+        elif influencer.is_activated:
+            _audit(influencer, AuditLogAction.INFLUENCER_SAVED, change, actor=actor, request=request,
+                   data={"from": {"b2b": _optional_rate(old_b2b), "b2c": _optional_rate(old_b2c)},
+                         "to": {"b2b": _optional_rate(influencer.b2b_commission_rate),
+                                "b2c": _optional_rate(influencer.b2c_commission_rate)}})
+            effective = _long_date(timezone.now())
+            intro = ("Your commission rates under the MeritLense Influencer Referral & Commission Agreement have been "
+                     "updated.")
+            rows = [("Previous rates", rates_display(old_b2b, old_b2c)),
+                    ("New rates", influencer.rates_display),
+                    ("Applies to", f"first purchases made from {effective} onwards")]
+            blocks = [("p", intro), ("details", rows),
+                      ("p", "Commission already earned keeps the rate that applied when the purchase was made.")]
+            text = "\n".join([intro, "", *(f"{k}: {v}" for k, v in rows)])
+            _send_on_commit(influencer, "Your MeritLense commission rates have changed", blocks, text)
 
     # 5. Signatures ------------------------------------------------------------------
     @classmethod
@@ -577,7 +620,7 @@ class OnboardingService:
             )
         _notify_admins(
             f"Agreement to countersign: {influencer.name}",
-            f"{influencer.name} has signed agreement {agreement.reference} ({agreement.terms['commission_rate']}%).\n\n"
+            f"{influencer.name} has signed agreement {agreement.reference} ({agreement_rates(agreement)}).\n\n"
             f"Accept it for MeritLense OÜ in Admin Panel > Influencers. The referral link is activated as soon as "
             f"MeritLense has signed.",
         )
@@ -638,7 +681,7 @@ class OnboardingService:
         intro = ("Your Influencer Referral & Commission Agreement has been signed by both parties, and your referral "
                  "link is now active.")
         rows = [("Referral link", influencer.referral_url), ("Referral code", influencer.code),
-                ("Commission rate", f"{agreement.terms['commission_rate']}% of each referred customer's first purchase"),
+                ("Commission rates", f"{agreement_rates(agreement)} of each referred customer's first purchase"),
                 ("Agreement reference", agreement.reference)]
         blocks = [("p", intro), ("details", rows),
                   ("p", "Your QR code and the completed agreement (PDF) are attached. Please keep a copy of the agreement "

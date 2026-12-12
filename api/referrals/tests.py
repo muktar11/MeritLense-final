@@ -38,7 +38,8 @@ def make_superadmin():
 def make_influencer(**overrides):
     n = _next()
     data = dict(
-        name=f"Sara {n}", email=f"sara{n}@influencer.test", code=f"SARA{n}", commission_rate=Decimal("10.00"),
+        name=f"Sara {n}", email=f"sara{n}@influencer.test", code=f"SARA{n}",
+        b2b_commission_rate=Decimal("10.00"), b2c_commission_rate=Decimal("10.00"),
         onboarding_status=Influencer.ACTIVE,
     )
     data.update(overrides)
@@ -108,7 +109,7 @@ class RegistrationReferralTests(APITestCase):
 class CommissionRuleTests(TestCase):
     def setUp(self):
         self.superadmin = make_superadmin()
-        self.influencer = make_influencer(commission_rate=Decimal("12.50"))
+        self.influencer = make_influencer(b2b_commission_rate=Decimal("12.50"), b2c_commission_rate=Decimal("12.50"))
         self.customer = make_user()
         self.referral = Referral.objects.create(influencer=self.influencer, user=self.customer, customer_name="Cust")
 
@@ -126,7 +127,8 @@ class CommissionRuleTests(TestCase):
         self.assertTrue(any("First purchase" in m.subject for m in mail.outbox))
 
         # Later purchases and a later rate change earn nothing / change nothing.
-        self.influencer.commission_rate = Decimal("50.00")
+        self.influencer.b2b_commission_rate = Decimal("50.00")
+        self.influencer.b2c_commission_rate = Decimal("50.00")
         self.influencer.save()
         pay_invoice(self.customer, "500.00")
         self.assertEqual(Commission.objects.count(), 1)
@@ -256,7 +258,7 @@ class AdminApiTests(APITestCase):
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.post(
                 "/api/v1/referrals/admin/influencers",
-                {"name": "Omar Khalid", "email": "Omar@Influencer.test", "commission_rate": "15", "is_active": True},
+                {"name": "Omar Khalid", "email": "Omar@Influencer.test", "b2b_commission_rate": "15", "b2c_commission_rate": "15", "is_active": True},
                 format="json",
             )
         self.assertEqual(response.status_code, 201, response.data)
@@ -279,7 +281,7 @@ class AdminApiTests(APITestCase):
 
         duplicate = self.client.post(
             "/api/v1/referrals/admin/influencers",
-            {"name": "Other", "email": "other@influencer.test", "commission_rate": "5", "code": response.data["code"].lower()},
+            {"name": "Other", "email": "other@influencer.test", "b2c_commission_rate": "5", "code": response.data["code"].lower()},
             format="json",
         )
         self.assertEqual(duplicate.status_code, 400)
@@ -287,13 +289,13 @@ class AdminApiTests(APITestCase):
 
         bad_rate = self.client.post(
             "/api/v1/referrals/admin/influencers",
-            {"name": "Rate", "email": "rate@influencer.test", "commission_rate": "120"}, format="json",
+            {"name": "Rate", "email": "rate@influencer.test", "b2b_commission_rate": "120"}, format="json",
         )
         self.assertEqual(bad_rate.status_code, 400)
 
     @override_settings(REFERRAL_COMMISSION_HOLD_DAYS=0)
     def test_statement_and_payout_flow(self):
-        influencer = make_influencer(commission_rate=Decimal("10"))
+        influencer = make_influencer(b2b_commission_rate=Decimal("10"), b2c_commission_rate=Decimal("10"))
         buyer, browser = make_user(), make_user()
         Referral.objects.create(influencer=influencer, user=buyer, customer_name="Buyer Co")
         Referral.objects.create(influencer=influencer, user=browser, customer_name="Browser")

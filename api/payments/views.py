@@ -25,7 +25,7 @@ from api.core.public_ids import PublicIdLookupMixin, get_by_identifier
 from .models import Price, PackageDiscount, Promotion, Customer, PaymentMethod, Subscription, Payment, Invoice, ProcessedStripeEvent, DealRecord, PackageBalance, PackageRequest
 from .serializers import (
     PriceSerializer, PublicPriceSerializer, PriceAdminSerializer, PackageDiscountSerializer, PackageDiscountBulkSerializer, PromotionSerializer, PromotionWriteSerializer, CustomerSerializer, PaymentMethodSerializer,
-    SubscriptionSerializer, PaymentSerializer, InvoiceSerializer,
+    SubscriptionSerializer, PaymentSerializer, InvoiceSerializer, AdminInvoiceSerializer,
     CreatePaymentIntentSerializer, AttachPaymentMethodSerializer, CreateSubscriptionSerializer,
     RefundPaymentSerializer, DealRecordSerializer, PackageBalanceSerializer, AdjustBalanceSerializer,
     PackageRequestSerializer, PackageRequestCreateSerializer, PackageRequestApproveSerializer, PackageRequestDenySerializer,
@@ -2038,13 +2038,15 @@ class AdminInvoiceViewSet(InvoicePdfDownloadMixin, PublicIdLookupMixin, viewsets
     haven't been backfilled yet (see the generate_invoice_pdfs management
     command)."""
     permission_classes = [IsAuthenticated, IsAdminOrSuperAdmin]
-    serializer_class = InvoiceSerializer
+    serializer_class = AdminInvoiceSerializer
 
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Invoice.objects.none()
 
-        queryset = Invoice.objects.select_related('user').order_by('-created_at')
+        queryset = Invoice.objects.select_related(
+            'user', 'referral_commission__influencer',
+        ).order_by('-created_at')
 
         search = self.request.query_params.get('search', '').strip()
         if search:
@@ -2060,7 +2062,64 @@ class AdminInvoiceViewSet(InvoicePdfDownloadMixin, PublicIdLookupMixin, viewsets
         if status_filter:
             queryset = queryset.filter(status=status_filter)
 
+        # Paid-date period, used by the finance report (YYYY-MM-DD, inclusive).
+        from django.utils.dateparse import parse_date
+        paid_from = parse_date(self.request.query_params.get('paid_from', '') or '')
+        paid_to = parse_date(self.request.query_params.get('paid_to', '') or '')
+        if paid_from:
+            queryset = queryset.filter(paid_at__date__gte=paid_from)
+        if paid_to:
+            queryset = queryset.filter(paid_at__date__lte=paid_to)
+
         return queryset
+
+    @action(detail=False, methods=['get'], url_path='finance-report')
+    def finance_report(self, request):
+        """CSV of paid invoices: package price, customer discount, amount
+        collected (excl. VAT) and the referral commission on each - the same
+        figures as the influencer statements."""
+        import csv
+        import io
+        from decimal import Decimal
+        from .discount_services import invoice_amounts
+        from .serializers import invoice_referral_commission
+
+        invoices = self.get_queryset().filter(status=InvoiceStatus.PAID).order_by('paid_at')
+        out = io.StringIO()
+        writer = csv.writer(out)
+        writer.writerow([
+            'Invoice', 'Paid on', 'Customer', 'Email', 'Currency',
+            'Package price', 'Customer discount', 'Discount name', 'Amount collected (excl. VAT)', 'VAT',
+            'Referral partner', 'Customer type', 'Commission rate %', 'Commission', 'Commission status',
+        ])
+        totals = {'list': Decimal('0'), 'discount': Decimal('0'), 'collected': Decimal('0'), 'commission': Decimal('0')}
+        for invoice in invoices:
+            amounts = invoice_amounts(invoice)
+            commission = invoice_referral_commission(invoice) or {}
+            totals['list'] += amounts['list_amount']
+            totals['discount'] += amounts['discount_amount']
+            totals['collected'] += amounts['collected_amount']
+            totals['commission'] += Decimal(commission.get('amount') or '0')
+            writer.writerow([
+                invoice.number or invoice.stripe_invoice_id,
+                invoice.paid_at.date().isoformat() if invoice.paid_at else '',
+                invoice.user.get_full_name(), invoice.user.email, invoice.currency.upper(),
+                amounts['list_amount'], amounts['discount_amount'], amounts['discount_label'],
+                amounts['collected_amount'], '0.00',
+                commission.get('influencer_code', ''), commission.get('customer_type', ''),
+                commission.get('rate', ''), commission.get('amount', ''), commission.get('status', ''),
+            ])
+        writer.writerow([
+            'Total', '', '', '', '', totals['list'], totals['discount'], '', totals['collected'], '0.00',
+            '', '', '', totals['commission'], '',
+        ])
+        import re
+        period = '_'.join(
+            re.sub(r'[^0-9-]', '', request.query_params.get(key, ''))[:10] for key in ('paid_from', 'paid_to')
+        ).strip('_') or 'all'
+        response = HttpResponse(out.getvalue(), content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = f'attachment; filename="meritlense-finance-report-{period}.csv"'
+        return response
 
     @action(detail=True, methods=['post'])
     def send(self, request, id=None):

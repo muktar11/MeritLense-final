@@ -85,9 +85,12 @@ class InfluencerViewSet(PublicIdLookupMixin, viewsets.ModelViewSet):
             user=self.request.user,
             action=AuditLogAction.INFLUENCER_SAVED,
             category=AuditLogCategory.BILLING,
-            description=f"Influencer {verb}: {influencer.name} ({influencer.code}, {influencer.commission_rate}%)",
+            description=f"Influencer {verb}: {influencer.name} ({influencer.code}, {influencer.rates_display})",
             resource=influencer,
-            data={"code": influencer.code, "commission_rate": str(influencer.commission_rate), "is_active": influencer.is_active},
+            data={"code": influencer.code,
+                  "b2b_commission_rate": str(influencer.b2b_commission_rate) if influencer.b2b_commission_rate is not None else None,
+                  "b2c_commission_rate": str(influencer.b2c_commission_rate) if influencer.b2c_commission_rate is not None else None,
+                  "is_active": influencer.is_active},
             request=self.request,
         )
 
@@ -106,12 +109,14 @@ class InfluencerViewSet(PublicIdLookupMixin, viewsets.ModelViewSet):
         data = serializer.validated_data
         if "code" in data and not data["code"]:
             data.pop("code")
-        old_rate = serializer.instance.commission_rate
+        old_b2b = serializer.instance.b2b_commission_rate
+        old_b2c = serializer.instance.b2c_commission_rate
         with transaction.atomic():
             influencer = serializer.save()
             self._audit(influencer, "updated")
-            if influencer.commission_rate != old_rate:
-                OnboardingService.rate_changed(influencer, old_rate, actor=self.request.user, request=self.request)
+            if (influencer.b2b_commission_rate, influencer.b2c_commission_rate) != (old_b2b, old_b2c):
+                OnboardingService.rates_changed(influencer, old_b2b, old_b2c,
+                                                actor=self.request.user, request=self.request)
 
     @action(detail=True, methods=["get"])
     def qr(self, request, id=None):
@@ -332,7 +337,8 @@ class RegistrationContextView(_PublicOnboardingView):
             "name": influencer.name,
             "email": influencer.email,
             "phone": influencer.phone,
-            "commission_rate": format_rate(influencer.commission_rate),
+            "b2b_commission_rate": format_rate(influencer.b2b_commission_rate) if influencer.b2b_commission_rate is not None else None,
+            "b2c_commission_rate": format_rate(influencer.b2c_commission_rate) if influencer.b2c_commission_rate is not None else None,
             "status": influencer.onboarding_status,
             "expires_at": link.expires_at,
             "sections": {
@@ -405,6 +411,8 @@ class SigningContextView(_PublicOnboardingView):
             "version": agreement.version,
             "name": link.influencer.name,
             "full_legal_name": agreement.terms.get("full_legal_name", ""),
+            "b2b_commission_rate": agreement.terms.get("b2b_commission_rate"),
+            "b2c_commission_rate": agreement.terms.get("b2c_commission_rate"),
             "commission_rate": agreement.terms.get("commission_rate"),
             "expires_at": link.expires_at,
             "html": render_agreement_html(agreement),

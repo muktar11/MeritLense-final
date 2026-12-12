@@ -1,4 +1,4 @@
-from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.exceptions import ObjectDoesNotExist, ValidationError as DjangoValidationError
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import serializers
@@ -624,6 +624,60 @@ class InvoiceSerializer(PublicIdModelSerializer):
     def get_user_full_name(self, obj):
         return obj.user.get_full_name()
 
+
+def invoice_referral_commission(invoice):
+    """The influencer commission earned on this invoice, if any - the same
+    figures the influencer's statement shows."""
+    try:
+        commission = invoice.referral_commission
+    except ObjectDoesNotExist:
+        return None
+    return {
+        'influencer_code': commission.influencer.code,
+        'influencer_name': commission.influencer.name,
+        'customer_type': commission.customer_type,
+        'base_amount': str(commission.purchase_amount),
+        'rate': str(commission.commission_rate.normalize()),
+        'amount': str(commission.amount),
+        'status': commission.effective_status,
+    }
+
+
+class AdminInvoiceSerializer(InvoiceSerializer):
+    """Finance view of an invoice: package price, customer discount and the
+    amount actually collected (excl. VAT), plus any referral commission."""
+    list_amount = serializers.SerializerMethodField()
+    discount_amount = serializers.SerializerMethodField()
+    collected_amount = serializers.SerializerMethodField()
+    discount_label = serializers.SerializerMethodField()
+    referral_commission = serializers.SerializerMethodField()
+
+    class Meta(InvoiceSerializer.Meta):
+        fields = InvoiceSerializer.Meta.fields + [
+            'list_amount', 'discount_amount', 'collected_amount', 'discount_label', 'referral_commission',
+        ]
+
+    def _amounts(self, obj):
+        cache = self.context.setdefault('_invoice_amounts', {})
+        if obj.pk not in cache:
+            from .discount_services import invoice_amounts
+            cache[obj.pk] = invoice_amounts(obj)
+        return cache[obj.pk]
+
+    def get_list_amount(self, obj):
+        return str(self._amounts(obj)['list_amount'])
+
+    def get_discount_amount(self, obj):
+        return str(self._amounts(obj)['discount_amount'])
+
+    def get_collected_amount(self, obj):
+        return str(self._amounts(obj)['collected_amount'])
+
+    def get_discount_label(self, obj):
+        return self._amounts(obj)['discount_label']
+
+    def get_referral_commission(self, obj):
+        return invoice_referral_commission(obj)
 
 
 class CreatePaymentIntentSerializer(serializers.Serializer):

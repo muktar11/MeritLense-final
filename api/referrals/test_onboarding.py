@@ -52,7 +52,7 @@ class OnboardingFlowTests(APITestCase):
         mail.outbox.clear()
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.post(f"{ADMIN}/influencers", {
-                "name": "Layla Hassan", "email": "layla@creator.test", "commission_rate": rate,
+                "name": "Layla Hassan", "email": "layla@creator.test", "b2b_commission_rate": rate, "b2c_commission_rate": rate,
             }, format="json")
         self.assertEqual(response.status_code, 201, response.data)
         return Influencer.objects.get(public_id=response.data["id"]), _token_from_mail("register")
@@ -113,15 +113,15 @@ class OnboardingFlowTests(APITestCase):
         self.client.force_authenticate(None)
         context = self.client.post(f"{PUBLIC}/register/context", {"token": token}, format="json")
         self.assertEqual(context.status_code, 200, context.data)
-        self.assertEqual(context.data["commission_rate"], "12.5")
+        self.assertEqual((context.data["b2b_commission_rate"], context.data["b2c_commission_rate"]), ("12.5", "12.5"))
         self.assertTrue(context.data["sections"]["identity"]["editable"])
 
         # The influencer cannot set the rate: the field is simply ignored.
-        response = self._submit(token, commission_rate="90")
+        response = self._submit(token, b2b_commission_rate="90")
         self.assertEqual(response.status_code, 201, response.data)
         influencer.refresh_from_db()
         self.assertEqual(influencer.onboarding_status, Influencer.PENDING_REVIEW)
-        self.assertEqual(influencer.commission_rate, Decimal("12.50"))
+        self.assertEqual(influencer.b2b_commission_rate, Decimal("12.50"))
         self.assertTrue(any("details to review" in m.subject for m in mail.outbox))
 
         # Sensitive data is encrypted at rest.
@@ -158,7 +158,8 @@ class OnboardingFlowTests(APITestCase):
 
         agreement = InfluencerAgreement.objects.get(influencer=influencer)
         self.assertRegex(agreement.reference, r"^ML-INF-\d{4}-[0-9A-F]{6}$")
-        self.assertEqual(agreement.terms["commission_rate"], "12.5")
+        self.assertEqual((agreement.terms["b2b_commission_rate"], agreement.terms["b2c_commission_rate"]), ("12.5", "12.5"))
+        self.assertEqual(agreement.terms["coverage"], "BOTH")
         self.assertEqual(agreement.terms["full_legal_name"], "Layla Hassan Ali")
         self.assertEqual(agreement.terms["referral_code"], influencer.code)
         sign_token = _token_from_mail("sign")
@@ -266,11 +267,12 @@ class OnboardingFlowTests(APITestCase):
         self._review(influencer, "bank", "approve")
         old_token = _token_from_mail("sign")
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.patch(f"{ADMIN}/influencers/{influencer.public_id}", {"commission_rate": "15"}, format="json")
+            response = self.client.patch(f"{ADMIN}/influencers/{influencer.public_id}", {"b2b_commission_rate": "15"}, format="json")
         self.assertEqual(response.status_code, 200, response.data)
         agreements = list(InfluencerAgreement.objects.filter(influencer=influencer).order_by("created_at"))
         self.assertEqual([a.status for a in agreements], [InfluencerAgreement.SUPERSEDED, InfluencerAgreement.AWAITING_INFLUENCER])
-        self.assertEqual(agreements[1].terms["commission_rate"], "15")
+        self.assertEqual(agreements[1].terms["b2b_commission_rate"], "15")
+        self.assertEqual(agreements[1].terms["b2c_commission_rate"], "10")
         self.assertEqual(self._sign(old_token).status_code, 410)
         self.assertEqual(self._sign(_token_from_mail("sign")).status_code, 200)
 

@@ -271,6 +271,12 @@ def correct_evaluator_rating(evaluation, *, ratings, reason, actor):
         updated_at=timezone.now(),
     )
     rating.refresh_from_db()
+    # The caller's evaluation may carry the pre-correction rating already
+    # loaded (the API view selects it with the evaluation); the report and
+    # finalize steps below read evaluation.evaluator_rating, so point it at
+    # the corrected row. Without this the old values were re-applied and the
+    # correction never took effect (full-system review SCH-01, 14 Dec 2026).
+    evaluation.evaluator_rating = rating
     scheduled = bool(evaluation.session_id and evaluation.session.is_scheduled_interview)
     if scheduled:
         _complete_scheduled_assessment(evaluation, actor=actor)

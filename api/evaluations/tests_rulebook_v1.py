@@ -164,6 +164,46 @@ class RulebookScoringTests(TestCase):
         self.assertIn("failed brakes", report.critical_failures[0]["reason"])
         self.assertEqual(report.report_payload["risk_indicators"]["safety_risk"]["level"], "High")
 
+    def test_authorised_rating_correction_takes_effect_everywhere(self):
+        # Full-system review SCH-01 (14 Dec 2026): the correction endpoint
+        # loads the evaluation with its rating already selected, and the old
+        # values were re-applied - evaluation and report stayed at the
+        # original rating while the certificate showed the corrected one.
+        from rest_framework.test import APIClient
+
+        from api.evaluations.evaluator_rating_services import submit_evaluator_rating
+        from api.evaluations.models import EvaluatorRatingCorrection
+
+        evaluation, summary = self._assess(scheduled=True)
+        notes = {key: "Observed in the interview." for key in
+                 ("safety_awareness", "hygiene", "communication", "task_execution", "behavior_integrity")}
+        submit_evaluator_rating(evaluation, ratings={
+            "safety_awareness": 50, "hygiene": 50, "communication": 50, "task_execution": 50,
+            "behavior_integrity": 50, "competency_notes": notes}, actor=self.owner)
+        evaluation.refresh_from_db()
+        self.assertEqual(evaluation.readiness_status, "PARTIALLY_READY")
+
+        admin = User.objects.create_user(email=f"rb-admin-{self.seq}@example.com", password="x", first_name="A",
+                                         last_name="D", role=Roles.ADMIN, is_verified=True)
+        client = APIClient()
+        client.force_authenticate(admin)
+        response = client.post(
+            f"/api/v1/evaluations/evaluations/{evaluation.public_id}/evaluator-rating/correct",
+            {"safety_awareness": 80, "hygiene": 80, "communication": 80, "task_execution": 80,
+             "behavior_integrity": 80, "competency_notes": notes, "reason": "Scores entered on the wrong scale."},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+
+        evaluation.refresh_from_db()
+        self.assertEqual(evaluation.readiness_status, "READY")
+        self.assertEqual(evaluation.score, Decimal("80.00"))
+        report = evaluation.reports.get(report_status="ACTIVE")
+        self.assertEqual(report.readiness_status, "READY")
+        self.assertEqual(report.report_payload["improvement_plan"], [])
+        self.assertEqual(certificate_eligibility(evaluation, summary), (True, "READY"))
+        self.assertEqual(EvaluatorRatingCorrection.objects.filter(evaluation=evaluation).count(), 1)
+
     def test_no_safety_flag_keeps_the_existing_rating_outcome(self):
         # Absence of the mark changes nothing else: same bands, same checks.
         evaluation, summary = self._assess(scheduled=True)

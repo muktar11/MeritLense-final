@@ -189,7 +189,45 @@ def _payment_method_label(invoice):
     return None
 
 
-def _line_items_context(invoice):
+def _invoice_discount(invoice):
+    """The customer discount on this invoice, for the PDF: {'amount' (Decimal),
+    'name' (the promotion's customer-facing label, may be ''), 'percent'
+    (str like '20', or '' for a fixed-amount discount)}, or None.
+
+    Read from the same snapshot the finance report and commission use
+    (Invoice.metadata['discount'], else the one-time Payment's metadata),
+    so the PDF and the reports always show the same figure."""
+    from .discount_services import payment_discount
+    from .models import PackageDiscount
+
+    info = (invoice.metadata or {}).get("discount")
+    if not info and invoice.stripe_payment_intent_id:
+        info = payment_discount(invoice.stripe_payment_intent)
+    if not info:
+        return None
+    try:
+        amount = Decimal(str(info.get("discount_amount") or 0)).quantize(Decimal("0.01"))
+    except ArithmeticError:
+        return None
+    if amount <= 0:
+        return None
+    name = ""
+    percent = ""
+    discount_id = info.get("package_discount_id")
+    if discount_id:
+        discount = PackageDiscount.objects.filter(public_id=discount_id).first()
+        if discount is not None:
+            name = discount.label or ""
+            if discount.discount_type == PackageDiscount.PERCENT and discount.percent_off is not None:
+                percent = f"{discount.percent_off.normalize():f}"
+    if not percent:
+        match = re.match(r"^\s*([\d.]+)%", info.get("package_discount") or "")
+        if match:
+            percent = match.group(1)
+    return {"amount": amount, "name": name, "percent": percent}
+
+
+def _line_items_context(invoice, discount=None):
     """One synthetic line item per invoice - no LineItem model exists.
     VAT is always 0%/0.00, matching MeritLense not charging VAT today -
     the template decides whether to even display a VAT breakdown based on
@@ -243,7 +281,10 @@ def _line_items_context(invoice):
             period_end = balance.expires_at
             show_service_period = True
 
-    net_amount = invoice.amount_due
+    # The line shows the package's own price; a customer discount is shown
+    # as its own row under it (see _build_snapshot), so the customer sees
+    # price, discount and amount payable separately.
+    net_amount = invoice.amount_due + (discount["amount"] if discount else Decimal("0.00"))
     return [
         {
             "description": description,
@@ -266,8 +307,10 @@ def _money(value):
 def _build_snapshot(invoice):
     issue_date = invoice.paid_at or invoice.created_at
     due_date = invoice.due_date or issue_date
-    line_items = _line_items_context(invoice)
+    discount = _invoice_discount(invoice)
+    line_items = _line_items_context(invoice, discount)
     subtotal = sum((item["net_amount"] for item in line_items), Decimal("0.00"))
+    discount_amount = discount["amount"] if discount else Decimal("0.00")
     vat_total = sum((item["vat_amount"] for item in line_items), Decimal("0.00"))
     # The totals-section "VAT (X%)" label must read the rate that was
     # actually applied to these line items, not a literal string baked
@@ -337,9 +380,17 @@ def _build_snapshot(invoice):
             for item in line_items
         ],
         "subtotal": _money(subtotal),
+        # Customer discount (package promotion). has_discount=False on
+        # invoices without one, and on snapshots stored before this field
+        # existed, so those render exactly as before.
+        "has_discount": discount is not None,
+        "discount_amount": _money(discount_amount),
+        "discount_name": discount["name"] if discount else "",
+        "discount_percent": discount["percent"] if discount else "",
+        "net_after_discount": _money(subtotal - discount_amount),
         "vat_total": _money(vat_total),
         "vat_rate_label": vat_rate_label,
-        "total": _money(subtotal + vat_total),
+        "total": _money(subtotal - discount_amount + vat_total),
         "amount_paid": _money(invoice.amount_paid),
         "amount_due_display": _money(invoice.amount_remaining),
     }

@@ -799,6 +799,11 @@ def certificate_eligibility(evaluation, summary):
         return False, "EVALUATOR_RATING_PENDING"
     if not scheduled_evaluator_path and indicator["code"] == "NOT_READY":
         return False, "NOT_READY"
+    # CER-01 / OUT-05: Insufficient Evidence never receives a certificate
+    # (full-system review, 14 Dec 2026: a session ended with questions
+    # unanswered was certified "Partially Ready").
+    if summary.status == summary.STATUS_PARTIALLY_EVALUATED or indicator["code"] == "INCOMPLETE":
+        return False, "INCOMPLETE"
     return True, indicator["code"]
 
 

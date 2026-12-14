@@ -969,10 +969,16 @@
       color: #5a7198;
     }
 
+    /* One card per row. A two-column CSS grid split across a page makes
+       WeasyPrint 68 crash or never finish when the plan is long (a gap card
+       lists the training for every question that fell short), which hung
+       report generation (full-system review PDF-01, 14 Dec 2026). */
     .plan-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      display: block;
+    }
+
+    .plan-grid > .plan-card + .plan-card {
+      margin-top: 6px;
     }
 
     .plan-card {

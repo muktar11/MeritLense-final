@@ -554,7 +554,7 @@ class StripeService:
         """Create a brand-new Stripe Product + Price for an admin-authored package.
 
         Package fields that don't exist on Stripe's Price object (feature_limits,
-        evaluation_tier, task_observation_enabled, etc.) are mirrored into the
+        evaluation_tier, etc.) are mirrored into the
         Stripe Product's metadata for visibility in the Stripe dashboard, but the
         local `Price` row remains the single source of truth the app reads from.
         """
@@ -654,7 +654,6 @@ class StripeService:
             interval=merged['interval'],
             interval_count=merged['interval_count'],
             evaluation_tier=data.get('evaluation_tier', old_price.evaluation_tier),
-            task_observation_enabled=data.get('task_observation_enabled', old_price.task_observation_enabled),
             features=data.get('features', old_price.features),
             feature_limits=merged['feature_limits'],
             slot_grant=merged['slot_grant'],

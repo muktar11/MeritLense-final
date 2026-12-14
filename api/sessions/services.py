@@ -740,20 +740,22 @@ class InterviewSessionService:
             resolved_package_code = package_session_config.package_code
             resolved_package_name = package_session_config.package_name
             coverage_level = coverage.coverage_level
-            task_observation_enabled = package_context["task_observation_enabled"]
+            # Task observation is not part of any package (no task
+            # definitions or employer screens exist; removed from package
+            # settings 14 Dec 2026), so a package session never opens it.
+            task_observation_enabled = False
             readiness_indicator_enabled = package_context["readiness_indicator_enabled"]
             certificate_enabled = package_context["certificate_enabled"] and is_full
             expiry_duration = package_session_config.duration_minutes or config.duration_minutes
             # Any active package with slots may run a Full Assessment (17 Oct
             # 2026): a role covered only at Screening level no longer blocks
             # Full, and the session gets the Full treatment rather than the
-            # Screening gate on readiness/certificate/task observation.
+            # Screening gate on readiness/certificate.
             if is_full and package_coverage_tier != InterviewEvaluationTier.FULL:
                 coverage_level = "FULL"
                 is_b2c_package = package_session_config.audience == PackageAudience.B2C
                 readiness_indicator_enabled = is_b2c_package or package_session_config.readiness_indicator_enabled
                 certificate_enabled = is_b2c_package or package_session_config.certificate_enabled
-                task_observation_enabled = package_session_config.task_observation_enabled
 
         expiry_anchor = scheduled_start_at or timezone.now()
 

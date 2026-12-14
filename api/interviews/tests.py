@@ -364,14 +364,8 @@ class InterviewSessionApiTests(APITestCase):
                 "max_questions": 8,
                 "default_question_count": 8,
                 "duration_minutes": 15,
-                "task_observation_enabled": False,
                 "readiness_indicator_enabled": False,
                 "certificate_enabled": False,
-                "basic_report_enabled": True,
-                "analytics_enabled": False,
-                "api_access_enabled": False,
-                "video_introduction_enabled": False,
-                "behavioral_indicators_enabled": False,
                 "points_balance": 100,
                 "monthly_fee_display": "Pilot pricing",
                 "is_active": True,
@@ -393,8 +387,6 @@ class InterviewSessionApiTests(APITestCase):
                 "evaluation_tier": "SCREENING",
                 "readiness_indicator_enabled": False,
                 "certificate_enabled": False,
-                "video_introduction_enabled": False,
-                "behavioral_indicators_enabled": False,
                 "is_active": True,
             },
             format="json",
@@ -1983,10 +1975,8 @@ class InterviewSessionApiTests(APITestCase):
             max_questions=12,
             default_question_count=12,
             duration_minutes=30,
-            task_observation_enabled=True,
             readiness_indicator_enabled=True,
             certificate_enabled=True,
-            basic_report_enabled=True,
         )
         RolePackageCoverage.objects.create(
             role_name="Nanny",
@@ -2032,7 +2022,6 @@ class InterviewSessionApiTests(APITestCase):
             max_questions=2,
             default_question_count=2,
             duration_minutes=15,
-            basic_report_enabled=True,
         )
         RolePackageCoverage.objects.create(
             role_name="Nanny",
@@ -2087,7 +2076,6 @@ class InterviewSessionApiTests(APITestCase):
             duration_minutes=15,
             readiness_indicator_enabled=False,
             certificate_enabled=False,
-            basic_report_enabled=True,
         )
         RolePackageCoverage.objects.create(
             role_name="Nanny",
@@ -2201,7 +2189,6 @@ class InterviewSessionApiTests(APITestCase):
             duration_minutes=15,
             readiness_indicator_enabled=False,
             certificate_enabled=False,
-            basic_report_enabled=True,
         )
         RolePackageCoverage.objects.create(
             role_name="Nanny",
@@ -2240,10 +2227,8 @@ class InterviewSessionApiTests(APITestCase):
             max_questions=12,
             default_question_count=12,
             duration_minutes=30,
-            task_observation_enabled=True,
             readiness_indicator_enabled=True,
             certificate_enabled=True,
-            basic_report_enabled=True,
         )
         RolePackageCoverage.objects.create(
             role_name="Nanny",
@@ -2255,8 +2240,6 @@ class InterviewSessionApiTests(APITestCase):
             evaluation_tier=InterviewEvaluationTier.FULL,
             readiness_indicator_enabled=True,
             certificate_enabled=True,
-            video_introduction_enabled=False,
-            behavioral_indicators_enabled=False,
         )
 
         create_response = self.client.post(
@@ -2364,10 +2347,8 @@ class InterviewSessionApiTests(APITestCase):
             max_questions=2,
             default_question_count=2,
             duration_minutes=15,
-            task_observation_enabled=False,
             readiness_indicator_enabled=False,
             certificate_enabled=False,
-            basic_report_enabled=True,
         )
         RolePackageCoverage.objects.create(
             role_name="Nanny",
@@ -2379,8 +2360,6 @@ class InterviewSessionApiTests(APITestCase):
             evaluation_tier=InterviewEvaluationTier.SCREENING,
             readiness_indicator_enabled=False,
             certificate_enabled=False,
-            video_introduction_enabled=False,
-            behavioral_indicators_enabled=False,
         )
 
         create_response = self.client.post(

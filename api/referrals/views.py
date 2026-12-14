@@ -153,7 +153,14 @@ class InfluencerViewSet(PublicIdLookupMixin, viewsets.ModelViewSet):
             "influencer": InfluencerSerializer(influencer).data,
             "profile": InfluencerProfileAdminSerializer(profile).data if profile else None,
             "agreements": InfluencerAgreementSerializer(
-                influencer.agreements.select_related("company_signed_by"), many=True,
+                influencer.agreements.select_related("company_signed_by").prefetch_related(
+                    "amendments__changed_by", "amendments__agreement",
+                ), many=True,
+            ).data,
+            # Every rate amendment, including those of an influencer activated
+            # directly (no signed agreement to attach them to).
+            "rate_amendments": CommissionRateAmendmentSerializer(
+                influencer.rate_amendments.select_related("agreement", "changed_by"), many=True,
             ).data,
             "links": [
                 {

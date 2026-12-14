@@ -124,6 +124,9 @@ class RateAmendmentTests(APITestCase):
         self.assertIsNone(amendment.agreement)
         self.assertEqual(amendment.reference, "ML-INF-DIRECT1-AM01")
         self.assertIsNone(amendment.terms["agreement_reference"])
+        detail = self.client.get(f"{ADMIN}/influencers/{influencer.public_id}/onboarding")
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual([a["reference"] for a in detail.data["rate_amendments"]], ["ML-INF-DIRECT1-AM01"])
 
     def test_no_amendment_when_rates_do_not_change_or_before_activation(self):
         influencer = self._influencer()

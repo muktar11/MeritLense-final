@@ -102,6 +102,20 @@ class RulebookScoringTests(TestCase):
         self.assertEqual(summary.status, SessionEvaluationSummary.STATUS_PARTIALLY_EVALUATED)
         self.assertEqual(evaluation.readiness_status, "INCOMPLETE")
 
+    def test_session_ended_with_unanswered_questions_gets_no_certificate(self):
+        # Full-system review CER-01 (14 Dec 2026): the gate counted only the
+        # answers that exist (18/18 = 100%) and refused only Not Ready, so an
+        # Insufficient Evidence result was certified "Partially Ready".
+        evaluation, summary = self._assess(skip_orders=(19, 20, 21))
+        self.assertEqual(evaluation.readiness_status, "INCOMPLETE")
+        self.assertEqual(EvaluationReportService._derive_assessment_completeness(summary), 86)
+        self.assertEqual(certificate_eligibility(evaluation, summary), (False, "INCOMPLETE"))
+
+    def test_complete_assessment_still_certified(self):
+        evaluation, summary = self._assess()
+        self.assertEqual(EvaluationReportService._derive_assessment_completeness(summary), 100)
+        self.assertEqual(certificate_eligibility(evaluation, summary), (True, "READY"))
+
     def test_ai_scoring_never_writes_a_scheduled_assessments_outcome(self):
         # SCH-07 / GOV-02: the evaluator's outcome stands; the AI summary of
         # the transcript is reference only.

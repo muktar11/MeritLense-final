@@ -2024,6 +2024,15 @@ class CandidateScoreSummaryApiTests(TestCase):
         summary = SessionEvaluationSummary.objects.get(evaluation=self.evaluation)
         summary.competencies_summary = covered_competencies()
         summary.save(update_fields=["competencies_summary"])
+        # The one-question fixture was scored Insufficient Evidence, which is
+        # never certified (CER-01); record the result as Ready so the
+        # readiness of record matches the coverage patched in above.
+        from api.evaluations.readiness_record_services import EvaluationReadinessRecordService
+
+        EvaluationReadinessRecordService.apply_correction(
+            evaluation=self.evaluation, corrected_status=ReadinessStatus.READY, reason="Test fixture: full coverage",
+            actor=self.user,
+        )
         generate_certificate(self.evaluation, summary)
 
         self.client.force_authenticate(self.user)

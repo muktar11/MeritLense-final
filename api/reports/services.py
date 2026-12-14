@@ -4274,10 +4274,9 @@ class EvaluationReportService:
         """Scored answers as a share of the questions the session assigned.
         Counting only the answers that exist would read 100% for a session
         ended with questions never answered (full-system review CER-01)."""
-        assigned = max(
-            summary.total_response_count or 0,
-            int((summary.metadata or {}).get("assigned_question_count") or 0),
-        )
+        metadata = getattr(summary, "metadata", None)
+        assigned_questions = metadata.get("assigned_question_count") if isinstance(metadata, dict) else None
+        assigned = max(summary.total_response_count or 0, int(assigned_questions or 0))
         if not assigned:
             return 0
         return int(round((summary.evaluated_response_count / assigned) * 100))

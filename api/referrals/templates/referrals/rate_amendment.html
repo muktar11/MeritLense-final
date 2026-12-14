@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Commission Rate Amendment {{ t.reference }}</title>
+<style>
+  @page { size: A4; margin: 18mm 18mm 20mm 18mm;
+    @bottom-left { content: "{{ t.reference }}"; font-family: "Helvetica", "Arial", sans-serif; font-size: 7pt; color: #8a97ad; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: "Helvetica", "Arial", sans-serif; font-size: 7pt; color: #8a97ad; } }
+  body { margin: 0; font-family: "Helvetica", "Arial", sans-serif; color: #1f2937; font-size: 9.5pt; line-height: 1.4; }
+  .doc { max-width: 760px; margin: 0 auto; }
+  .header-bar { height: 4mm; background: linear-gradient(90deg, #7b56f5, #2f6fe8); margin-bottom: 6mm; }
+  .logo { height: 46px; margin-bottom: 4mm; }
+  h1 { font-size: 14pt; margin: 0 0 4mm; letter-spacing: 0.02em; }
+  h2 { font-size: 10.5pt; margin: 6mm 0 2mm; page-break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  table.rec { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 4mm; }
+  table.rec th { text-align: left; width: 38%; color: #475569; font-weight: 600; padding: 1.4mm 2mm; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  table.rec td { padding: 1.4mm 2mm; border-bottom: 1px solid #e2e8f0; }
+  table.rates { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 4mm; }
+  table.rates th, table.rates td { padding: 2mm; border: 1px solid #e2e8f0; text-align: left; }
+  table.rates thead th { background: #f1f5f9; color: #334155; }
+  .new { font-weight: 700; color: #1d4ed8; }
+  .muted { color: #64748b; font-size: 8.5pt; }
+</style>
+</head>
+<body>
+<div class="doc">
+{% if pdf %}<div class="header-bar"></div>{% if logo_data_uri %}<img class="logo" src="{{ logo_data_uri }}" alt="MeritLense">{% endif %}{% endif %}
+
+<h1>COMMISSION RATE AMENDMENT</h1>
+<table class="rec">
+  <tr><th>Amendment reference</th><td>{{ t.reference }}</td></tr>
+  <tr><th>Amends</th><td>{% if t.agreement_reference %}Influencer Referral &amp; Commission Agreement {{ t.agreement_reference }} ({{ t.agreement_version }}{% if t.agreement_signed_on %}, signed {{ t.agreement_signed_on }}{% endif %}){% else %}The referral terms recorded for this Influencer (no signed agreement on file){% endif %}</td></tr>
+  <tr><th>Company</th><td>MeritLense OÜ, registered in Estonia &middot; info@meritlense.com</td></tr>
+  <tr><th>Influencer / Referral Partner</th><td>{{ t.influencer_name }}</td></tr>
+  <tr><th>Referral code</th><td>{{ t.referral_code }}</td></tr>
+  <tr><th>Effective from</th><td>{{ t.effective_at }}</td></tr>
+  <tr><th>Amendment no.</th><td>{{ t.sequence }}</td></tr>
+</table>
+
+<h2>1. Rate change</h2>
+<table class="rates">
+  <thead><tr><th>Customer type</th><th>Previous rate</th><th>New rate</th></tr></thead>
+  <tbody>
+    <tr><td>Company (B2B) customers</td><td>{{ t.old_b2b|default:"Not covered" }}{% if t.old_b2b %}%{% endif %}</td><td class="new">{{ t.new_b2b|default:"Not covered" }}{% if t.new_b2b %}%{% endif %}</td></tr>
+    <tr><td>Individual (B2C) customers</td><td>{{ t.old_b2c|default:"Not covered" }}{% if t.old_b2c %}%{% endif %}</td><td class="new">{{ t.new_b2c|default:"Not covered" }}{% if t.new_b2c %}%{% endif %}</td></tr>
+  </tbody>
+</table>
+
+<h2>2. Terms of the change</h2>
+<p>2.1. This amendment is made under clauses 3.6 and 13 of the Agreement, which allow the Company to change the commission rate for future qualifying purchases, provided the change is communicated to the Influencer and recorded in the Company's system.</p>
+<p>2.2. The new rates apply to the first qualifying purchase of a referred customer made on or after the effective time stated above. Commission on purchases made before that time keeps the rate that applied when the purchase was made, and is not recalculated.</p>
+<p>2.3. As before, commission is calculated on the amount the customer actually paid after any discount, excluding VAT, and remains subject to the holding period, refund and verification conditions of the Agreement.</p>
+{% if t.type_removed %}<p>2.4. Where a customer type is shown as &ldquo;Not covered&rdquo; in the new rate column, purchases by that type of referred customer made on or after the effective time do not earn commission.</p>{% endif %}
+<p>{% if t.type_removed %}2.5{% else %}2.4{% endif %}. All other terms of the Agreement remain unchanged. This amendment forms part of the Agreement and is kept with it in the Company's agreement records.</p>
+<p>{% if t.type_removed %}2.6{% else %}2.5{% endif %}. If the Influencer does not accept the new rates, they may end the Agreement by written notice to info@meritlense.com under clause 12.3. Commission legitimately earned before termination is handled under clause 12.6.</p>
+
+<p class="muted" style="margin-top:4mm">Issued electronically by MeritLense OÜ on {{ t.issued_at }} and recorded in the Company's referral system. This document is valid without a signature.</p>
+</div>
+</body>
+</html>

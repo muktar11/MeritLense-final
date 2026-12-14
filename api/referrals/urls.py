@@ -2,6 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .views import (
+    CommissionRateAmendmentViewSet,
     CommissionViewSet, InfluencerAgreementViewSet, InfluencerViewSet, PayoutViewSet, ReferralViewSet,
     RegistrationContextView, RegistrationSubmitView, SigningContextView, SigningPdfView, SigningSubmitView,
     StatementView,
@@ -10,6 +11,7 @@ from .views import (
 router = DefaultRouter(trailing_slash=False)
 router.register(r'admin/influencers', InfluencerViewSet, basename='admin-influencer')
 router.register(r'admin/influencer-agreements', InfluencerAgreementViewSet, basename='admin-influencer-agreement')
+router.register(r'admin/influencer-rate-amendments', CommissionRateAmendmentViewSet, basename='admin-influencer-rate-amendment')
 router.register(r'admin/referrals', ReferralViewSet, basename='admin-referral')
 router.register(r'admin/commissions', CommissionViewSet, basename='admin-commission')
 router.register(r'admin/payouts', PayoutViewSet, basename='admin-payout')

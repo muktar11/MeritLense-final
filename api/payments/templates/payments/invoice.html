@@ -55,6 +55,7 @@
   .totals-row { display: table; width: 100%; font-size: 8.7pt; padding: 1.2mm 0; }
   .totals-row .t-label { display: table-cell; color: #6b7280; }
   .totals-row .t-value { display: table-cell; text-align: right; color: #1f2937; }
+  .totals-row.discount .t-label, .totals-row.discount .t-value { color: #047857; font-weight: 700; }
   .totals-row.total .t-label, .totals-row.total .t-value { font-weight: 800; font-size: 10pt; color: #111827; border-top: 1px solid #d7deec; padding-top: 2mm; }
   .amount-due-bar { margin-top: 3mm; border-radius: 8px; padding: 3.5mm 4mm; background: linear-gradient(90deg, #7b56f5, #2f6fe8); display: table; width: 100%; }
   .amount-due-bar .t-label { display: table-cell; vertical-align: middle; color: #ffffff; font-weight: 800; font-size: 11pt; }
@@ -125,6 +126,7 @@
           <td>
             <div class="item-desc-main">{{ item.description }}</div>
             {% if item.show_service_period %}<div class="item-desc-sub">Service period: {{ item.period_start }} &ndash; {{ item.period_end }}</div>{% endif %}
+            {% if invoice.has_discount and forloop.first %}<div class="item-desc-sub">Customer discount applied: &minus;&euro;{{ invoice.discount_amount }}{% if invoice.discount_name %} ({{ invoice.discount_name }}){% endif %} &mdash; see totals</div>{% endif %}
           </td>
           <td class="num">{{ item.qty }}</td>
           <td class="num">{{ item.unit_price }}</td>
@@ -176,7 +178,13 @@
         {% endif %}
       </div>
       <div class="lower-right">
+        {% if invoice.has_discount %}
+        <div class="totals-row"><span class="t-label">Package price</span><span class="t-value">&euro;{{ invoice.subtotal }}</span></div>
+        <div class="totals-row discount"><span class="t-label">Discount{% if invoice.discount_name or invoice.discount_percent %} ({% if invoice.discount_name %}{{ invoice.discount_name }}{% if invoice.discount_percent %}, {% endif %}{% endif %}{% if invoice.discount_percent %}{{ invoice.discount_percent }}%{% endif %}){% endif %}</span><span class="t-value">&minus;&euro;{{ invoice.discount_amount }}</span></div>
+        <div class="totals-row"><span class="t-label">Subtotal after discount (net)</span><span class="t-value">&euro;{{ invoice.net_after_discount }}</span></div>
+        {% else %}
         <div class="totals-row"><span class="t-label">Subtotal (net)</span><span class="t-value">&euro;{{ invoice.subtotal }}</span></div>
+        {% endif %}
         {% if invoice.vat_registered %}
         <div class="totals-row"><span class="t-label">VAT{% if invoice.vat_rate_label %} ({{ invoice.vat_rate_label }}%){% endif %}</span><span class="t-value">&euro;{{ invoice.vat_total }}</span></div>
         {% endif %}

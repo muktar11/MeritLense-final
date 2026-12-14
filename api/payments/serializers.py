@@ -58,7 +58,7 @@ class PriceSerializer(ActiveDiscountMixin, PublicIdModelSerializer):
             'unit_amount', 'currency', 'formatted_price',
             'discount', 'discounted_amount',
             'interval', 'interval_count', 'billing_type',
-            'evaluation_tier', 'task_observation_enabled',
+            'evaluation_tier',
             'features', 'feature_limits', 'slot_grant', 'points_grant',
             'is_active', 'metadata', 'created_at'
         ]
@@ -371,7 +371,7 @@ class PriceAdminSerializer(ActiveDiscountMixin, PublicIdModelSerializer):
             'unit_amount', 'currency', 'formatted_price',
             'discount', 'discounted_amount',
             'billing_type', 'interval', 'interval_count',
-            'evaluation_tier', 'task_observation_enabled',
+            'evaluation_tier',
             'features', 'feature_limits', 'slot_grant', 'points_grant',
             'is_active', 'metadata', 'created_at', 'updated_at'
         ]

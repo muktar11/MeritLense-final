@@ -64,8 +64,6 @@ def _sync_new_role_coverage(bank, *, active):
                     "coverage_level": row.coverage_level, "evaluation_tier": row.evaluation_tier,
                     "readiness_indicator_enabled": row.readiness_indicator_enabled,
                     "certificate_enabled": row.certificate_enabled,
-                    "video_introduction_enabled": row.video_introduction_enabled,
-                    "behavioral_indicators_enabled": row.behavioral_indicators_enabled,
                     "is_active": True,
                 },
             )

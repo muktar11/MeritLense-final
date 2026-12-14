@@ -52,7 +52,6 @@ class PackageArchitectureService:
             "evaluation_tier": cls.coverage_to_evaluation_tier(coverage.coverage_level),
             "readiness_indicator_enabled": is_b2c_package or (package.readiness_indicator_enabled and screening_gate),
             "certificate_enabled": is_b2c_package or (package.certificate_enabled and screening_gate),
-            "task_observation_enabled": package.task_observation_enabled and screening_gate,
         }
 
     @classmethod

@@ -51,14 +51,8 @@ class PackageSessionConfig(TimeStampedModel):
     max_questions = models.PositiveIntegerField(default=8)
     default_question_count = models.PositiveIntegerField(default=5)
     duration_minutes = models.PositiveIntegerField(default=15)
-    task_observation_enabled = models.BooleanField(default=False)
     readiness_indicator_enabled = models.BooleanField(default=False)
     certificate_enabled = models.BooleanField(default=False)
-    basic_report_enabled = models.BooleanField(default=True)
-    analytics_enabled = models.BooleanField(default=False)
-    api_access_enabled = models.BooleanField(default=False)
-    video_introduction_enabled = models.BooleanField(default=False)
-    behavioral_indicators_enabled = models.BooleanField(default=False)
     points_balance = models.PositiveIntegerField(null=True, blank=True)
     monthly_fee_display = models.CharField(max_length=100, blank=True)
     is_active = models.BooleanField(default=True)
@@ -94,8 +88,6 @@ class RolePackageCoverage(TimeStampedModel):
     )
     readiness_indicator_enabled = models.BooleanField(default=False)
     certificate_enabled = models.BooleanField(default=False)
-    video_introduction_enabled = models.BooleanField(default=False)
-    behavioral_indicators_enabled = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
 
     class Meta:

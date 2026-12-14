@@ -77,11 +77,6 @@ class Price(TimeStampedModel):
         help_text="Evaluation tier this package grants (Screening/Full/Both)"
     )
 
-    task_observation_enabled = models.BooleanField(
-        default=False,
-        help_text="Whether this package includes task observation sessions"
-    )
-
     features = models.JSONField(default=dict, blank=True)
     
     feature_limits = models.JSONField(

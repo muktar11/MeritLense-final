@@ -862,6 +862,27 @@ class Certificate(TimeStampedModel):
         return self.certificate_id or f"Certificate for {self.candidate.get_full_name()}"
 
 
+class RetiredCertificateVerification(TimeStampedModel):
+    """The QR verification id of an earlier version of a re-issued
+    certificate (full-system review CER-04, Dec 2026). Each re-issue gets a
+    new verification id; the old one is kept here so a copy of the earlier
+    PDF verifies as Superseded instead of Valid, with the hash of that
+    earlier PDF."""
+
+    certificate = models.ForeignKey(
+        Certificate, on_delete=models.CASCADE, related_name="retired_verifications"
+    )
+    verification_id = models.UUIDField(unique=True, editable=False)
+    pdf_hash = models.CharField(max_length=64, blank=True)
+    issued_at = models.DateTimeField(null=True, blank=True)
+    replaced_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "Retired Certificate Verification"
+        verbose_name_plural = "Retired Certificate Verifications"
+        ordering = ["-replaced_at"]
+
+
 class CertificateAccessGrant(TimeStampedModel):
     """Records a business "reusing" a DIFFERENT company/account's already-
     issued certificate for a candidate, instead of running a brand new

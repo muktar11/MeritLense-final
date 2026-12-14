@@ -1,11 +1,13 @@
 import base64
 import hashlib
 import io
+import uuid
 from decimal import Decimal
 from pathlib import Path
 
 from django.conf import settings
 from django.core.files.base import ContentFile
+from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
 
@@ -556,8 +558,8 @@ def _readiness_gauge_context(evaluation, language):
     from api.reports.services import EvaluationReportService
 
     if evaluation.session_id and evaluation.session.is_scheduled_interview and getattr(evaluation, 'evaluator_rating', None):
-        from .evaluator_rating_services import calculate_evaluator_outcome, _rating_values
-        _, status = calculate_evaluator_outcome(_rating_values(evaluation.evaluator_rating))
+        from .evaluator_rating_services import evaluator_outcome
+        _, status = evaluator_outcome(evaluation)
         indicator = {'code': status}
     else:
         readiness_record = EvaluationReadinessRecordService.get_existing(evaluation)
@@ -587,11 +589,12 @@ def _readiness_gaps(evaluation, summary, language):
     session = evaluation.session
     rating = getattr(evaluation, "evaluator_rating", None)
     if session and session.is_scheduled_interview and rating is not None:
-        from .evaluator_rating_services import SCORE_FIELDS
+        from .evaluator_rating_services import applicable_score_fields
         index = 1 if language == "ar" else 0
+        # SCH-02: a competency the role marks Not Applicable is never a gap.
         return [
             EVALUATOR_FIELD_LABELS[field][index]
-            for field in SCORE_FIELDS
+            for field in applicable_score_fields(session)
             if getattr(rating, field) is not None and getattr(rating, field) < 60
         ]
     gaps = []
@@ -635,17 +638,25 @@ def _evaluator_rating_context(evaluation, language="en"):
     rating = getattr(evaluation, "evaluator_rating", None)
     if rating is None:
         return None
-    from .evaluator_rating_services import behavioral_risk_level, calculate_response_consistency
+    from .evaluator_rating_services import (
+        behavioral_risk_level, calculate_response_consistency, not_applicable_score_fields,
+    )
 
     risk_level = behavioral_risk_level(rating.behavior_integrity)
     if language == "ar":
         risk_level = BEHAVIORAL_RISK_LEVEL_AR.get(risk_level, risk_level)
+    # SCH-02: a Not Applicable competency shows as N/A, even on an older
+    # rating that stored a value for it.
+    excluded = not_applicable_score_fields(evaluation.session if evaluation.session_id else None)
+
+    def shown(field):
+        return None if field in excluded else getattr(rating, field)
 
     return {
-        "safety_awareness": rating.safety_awareness,
-        "hygiene": rating.hygiene,
-        "communication": rating.communication,
-        "task_execution": rating.task_execution,
+        "safety_awareness": shown("safety_awareness"),
+        "hygiene": shown("hygiene"),
+        "communication": shown("communication"),
+        "task_execution": shown("task_execution"),
         "behavioral_risk_level": risk_level,
         "consistency": calculate_response_consistency(evaluation, fallback_rating=rating),
     }
@@ -714,13 +725,15 @@ def certificate_eligibility(evaluation, summary):
         consent = session.candidate_consent_agreement
         if not consent or consent.status != 'SIGNED':
             return False, 'CONSENT_REQUIRED'
-        from .evaluator_rating_services import _rating_values, calculate_evaluator_outcome, SCORE_FIELDS
+        from .evaluator_rating_services import _rating_values, applicable_score_fields, evaluator_outcome
         values = _rating_values(rating)
-        if any(values[field] is None for field in (*SCORE_FIELDS, 'behavior_integrity')):
+        # SCH-02: only the role's applicable competencies must be rated.
+        required_fields = (*applicable_score_fields(session), 'behavior_integrity')
+        if any(values[field] is None for field in required_fields):
             return False, 'INCOMPLETE'
-        if any(not 0 <= values[field] <= 100 for field in (*SCORE_FIELDS, 'behavior_integrity')):
+        if any(not 0 <= values[field] <= 100 for field in required_fields):
             return False, 'INCOMPLETE'
-        outcome = calculate_evaluator_outcome(values)[1]
+        outcome = evaluator_outcome(evaluation, rating)[1]
         # CER-02: Not Ready never receives a certificate that represents readiness.
         if outcome == 'NOT_READY':
             return False, 'NOT_READY'
@@ -807,7 +820,7 @@ def certificate_eligibility(evaluation, summary):
     return True, indicator["code"]
 
 
-def generate_certificate(evaluation, summary, test_document=False):
+def generate_certificate(evaluation, summary, test_document=False, keep_verification_id=False):
     """Builds (or regenerates) the Certificate + PDF for `evaluation`,
     given its just-computed SessionEvaluationSummary. This is a
     presentable completion certificate, not the internal evaluation
@@ -838,6 +851,20 @@ def generate_certificate(evaluation, summary, test_document=False):
     # A previously issued PDF is kept in storage (a new file name is used)
     # and its reference is preserved by any re-scoring snapshot.
     certificate.is_test_document = certificate.is_test_document or bool(test_document)
+    # CER-04: a re-issued certificate gets a new QR verification id. The
+    # earlier one is retired (recorded once the new PDF is saved), so a copy
+    # of the earlier PDF verifies as Superseded, with that PDF's own hash,
+    # instead of Valid.
+    # keep_verification_id: a template-only re-issue (regenerate_certificate
+    # command - same result, refreshed layout) keeps the QR code, so copies
+    # already given to the candidate still verify as Valid.
+    retired = None
+    if not created and certificate.pdf_file and not keep_verification_id:
+        retired = {
+            "verification_id": certificate.verification_id,
+            "pdf_hash": certificate.pdf_hash, "issued_at": certificate.issued_at,
+        }
+        certificate.verification_id = uuid.uuid4()
     _assign_unique_id(certificate, "certificate_id", "ML")
     _assign_unique_id(certificate, "assessment_id", "ASM")
 
@@ -887,7 +914,12 @@ def generate_certificate(evaluation, summary, test_document=False):
     filename = f"{certificate.certificate_id}.pdf"
     certificate.pdf_file.save(filename, ContentFile(pdf_bytes), save=False)
     certificate.pdf_hash = hashlib.sha256(pdf_bytes).hexdigest()
-    certificate.save()
+    with transaction.atomic():
+        certificate.save()
+        if retired is not None:
+            from api.evaluations.models import RetiredCertificateVerification
+
+            RetiredCertificateVerification.objects.create(certificate=certificate, **retired)
 
     evaluation.certificate_status = CertificateStatus.ISSUED
     evaluation.certificate_issued_at = certificate.issued_at

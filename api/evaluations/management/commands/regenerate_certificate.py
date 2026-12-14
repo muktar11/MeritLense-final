@@ -16,6 +16,11 @@ class Command(BaseCommand):
     (e.g. consent was revoked since), the certificate is revoked instead of
     silently left alone - that's the correct outcome, but is called out
     explicitly since it's a more consequential change than a PDF refresh.
+
+    The QR verification id is kept: this is a template-only re-issue of an
+    unchanged result, so copies already handed out still verify as Valid.
+    (Re-issues after a rating change, correction, human review or
+    re-scoring get a new QR code - full-system review CER-04.)
     """
 
     help = "Regenerate the stored PDF for one or more already-issued certificates by certificate_id."
@@ -57,7 +62,10 @@ class Command(BaseCommand):
                 continue
 
             summary = evaluation.session_summaries.select_related("rule_set").first()
-            if summary is None:
+            # An evaluator-led certificate rests on the evaluator's ratings and
+            # needs no AI scoring summary.
+            scheduled = bool(evaluation.session_id and evaluation.session.is_scheduled_interview)
+            if summary is None and not scheduled:
                 self.stderr.write(
                     self.style.ERROR(f"{certificate_id}: no SessionEvaluationSummary found for its evaluation - cannot regenerate.")
                 )
@@ -68,7 +76,7 @@ class Command(BaseCommand):
                 self.stdout.write(f"{certificate_id}: would regenerate (dry run, current pdf_hash={old_hash[:12]}...).")
                 continue
 
-            regenerated = generate_certificate(evaluation, summary)
+            regenerated = generate_certificate(evaluation, summary, keep_verification_id=True)
             evaluation.refresh_from_db()
 
             if regenerated is None:

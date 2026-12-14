@@ -102,6 +102,8 @@ class EvaluationSerializer(ReviewHoldMaskMixin, PublicIdModelSerializer):
     latest_report = serializers.SerializerMethodField()
     evaluator_rating = serializers.SerializerMethodField()
     assessment_mode = serializers.SerializerMethodField()
+    # SCH-02: scorecard competencies the role marks Not Applicable.
+    not_applicable_scorecard_fields = serializers.SerializerMethodField()
     # Short link to share instead of meeting_link (null when it can't be
     # shortened - a meeting on another site).
     meeting_short_link = serializers.SerializerMethodField()
@@ -125,7 +127,7 @@ class EvaluationSerializer(ReviewHoldMaskMixin, PublicIdModelSerializer):
             'readiness_legal_record',
             'latest_report',
             'evaluator_rating',
-            'assessment_mode',
+            'assessment_mode', 'not_applicable_scorecard_fields',
             'readiness_status', 'readiness_override_applied', 'readiness_override_reason',
             'meeting_link', 'meeting_short_link', 'meeting_id', 'meeting_password', 'session_id',
             'location',
@@ -206,6 +208,12 @@ class EvaluationSerializer(ReviewHoldMaskMixin, PublicIdModelSerializer):
     def get_assessment_mode(self, obj):
         session = getattr(obj, "session", None)
         return "SCHEDULED_INTERVIEW" if session and session.is_scheduled_interview else "AI_INTERVIEW"
+
+    def get_not_applicable_scorecard_fields(self, obj):
+        from .evaluator_rating_services import SCORE_FIELDS, not_applicable_score_fields
+
+        excluded = not_applicable_score_fields(obj.session if obj.session_id else None)
+        return [field for field in SCORE_FIELDS if field in excluded]
 
     def validate_scheduled_date(self, value):
         if value <= timezone.now():
@@ -364,6 +372,7 @@ class EvaluatorRatingSerializer(PublicIdModelSerializer):
     behavioral_risk_level = serializers.SerializerMethodField()
     overall_score = serializers.SerializerMethodField()
     readiness_status = serializers.SerializerMethodField()
+    not_applicable_fields = serializers.SerializerMethodField()
 
     class Meta:
         model = EvaluatorRating
@@ -377,7 +386,7 @@ class EvaluatorRatingSerializer(PublicIdModelSerializer):
             'task_execution', 'consistency',
             'critical_safety_failure', 'critical_safety_failure_note',
             'competency_notes', 'competency_evidence',
-            'comments', 'overall_score', 'readiness_status',
+            'comments', 'overall_score', 'readiness_status', 'not_applicable_fields',
             'rated_by', 'rated_by_name', 'rated_at',
             'created_at', 'updated_at',
         ]
@@ -391,11 +400,29 @@ class EvaluatorRatingSerializer(PublicIdModelSerializer):
 
         return calculate_response_consistency(obj.evaluation, fallback_rating=obj)
 
+    def _not_applicable(self, obj):
+        from .evaluator_rating_services import not_applicable_score_fields
+
+        evaluation = obj.evaluation
+        return not_applicable_score_fields(evaluation.session if evaluation.session_id else None)
+
+    def get_not_applicable_fields(self, obj):
+        from .evaluator_rating_services import SCORE_FIELDS
+
+        excluded = self._not_applicable(obj)
+        return [field for field in SCORE_FIELDS if field in excluded]
+
+    def to_representation(self, instance):
+        # SCH-02: a Not Applicable competency reads as empty, even on an
+        # older rating that stored a value for it.
+        data = super().to_representation(instance)
+        for field in self._not_applicable(instance):
+            data[field] = None
+        return data
+
     def get_overall_score(self, obj):
-        from .evaluator_rating_services import calculate_evaluator_outcome
-        values = {"safety_awareness": obj.safety_awareness, "hygiene": obj.hygiene or 0,
-                  "communication": obj.communication or 0, "task_execution": obj.task_execution}
-        return float(calculate_evaluator_outcome(values)[0])
+        from .evaluator_rating_services import evaluator_outcome
+        return float(evaluator_outcome(obj.evaluation, obj)[0])
 
     def get_readiness_status(self, obj):
         return obj.evaluation.readiness_status
@@ -407,11 +434,14 @@ class EvaluatorRatingSerializer(PublicIdModelSerializer):
 
 
 class EvaluatorRatingWriteSerializer(serializers.Serializer):
-    safety_awareness = serializers.IntegerField(min_value=0, max_value=100)
-    hygiene = serializers.IntegerField(min_value=0, max_value=100)
-    communication = serializers.IntegerField(min_value=0, max_value=100)
+    """Pass context={"not_applicable": <fields>} (not_applicable_score_fields
+    of the session): those fields are not rated (SCH-02) and every other
+    averaged field is required."""
+    safety_awareness = serializers.IntegerField(min_value=0, max_value=100, required=False, allow_null=True)
+    hygiene = serializers.IntegerField(min_value=0, max_value=100, required=False, allow_null=True)
+    communication = serializers.IntegerField(min_value=0, max_value=100, required=False, allow_null=True)
     behavior_integrity = serializers.IntegerField(min_value=0, max_value=100)
-    task_execution = serializers.IntegerField(min_value=0, max_value=100)
+    task_execution = serializers.IntegerField(min_value=0, max_value=100, required=False, allow_null=True)
     comments = serializers.CharField(required=False, allow_blank=True, max_length=10000)
     critical_safety_failure = serializers.BooleanField(required=False, default=False)
     critical_safety_failure_note = serializers.CharField(required=False, allow_blank=True, max_length=5000)
@@ -445,6 +475,17 @@ class EvaluatorRatingWriteSerializer(serializers.Serializer):
             )
         if not attrs.get("critical_safety_failure"):
             attrs["critical_safety_failure_note"] = ""
+        from .evaluator_rating_services import SCORE_FIELDS
+
+        excluded = frozenset(self.context.get("not_applicable") or ())
+        missing = {
+            field: "This field is required." for field in SCORE_FIELDS
+            if field not in excluded and attrs.get(field) is None
+        }
+        if missing:
+            raise serializers.ValidationError(missing)
+        for field in excluded:
+            attrs[field] = None
         return attrs
 
 

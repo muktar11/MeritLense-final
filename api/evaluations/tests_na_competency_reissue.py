@@ -189,6 +189,21 @@ class ScheduledNotApplicableAndReissueTests(TestCase):
         self.assertEqual(new.data["status"], "VALID")
         self.assertEqual(new.data["pdf_hash"], reissued.pdf_hash)
 
+    def test_template_only_reissue_keeps_the_qr(self):
+        # regenerate_certificate (layout refresh of an unchanged result).
+        evaluation = self._scheduled("domestic_worker")
+        submit_evaluator_rating(evaluation, ratings={
+            "safety_awareness": 80, "hygiene": 80, "communication": 80, "task_execution": 80,
+            "behavior_integrity": 80, "competency_notes": ALL_NOTES}, actor=self.owner)
+        evaluation.refresh_from_db()
+        old_id = evaluation.certificate.verification_id
+        call_command("regenerate_certificate", evaluation.certificate.certificate_id, verbosity=0)
+        evaluation.certificate.refresh_from_db()
+        self.assertEqual(evaluation.certificate.verification_id, old_id)
+        self.assertFalse(RetiredCertificateVerification.objects.filter(verification_id=old_id).exists())
+        response = APIClient().get(f"/api/v1/evaluations/certificates/verify/{old_id}")
+        self.assertEqual(response.data["status"], "VALID")
+
     def test_first_issue_retires_nothing(self):
         evaluation = self._scheduled("domestic_worker")
         submit_evaluator_rating(evaluation, ratings={

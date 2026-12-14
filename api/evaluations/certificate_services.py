@@ -820,7 +820,7 @@ def certificate_eligibility(evaluation, summary):
     return True, indicator["code"]
 
 
-def generate_certificate(evaluation, summary, test_document=False):
+def generate_certificate(evaluation, summary, test_document=False, keep_verification_id=False):
     """Builds (or regenerates) the Certificate + PDF for `evaluation`,
     given its just-computed SessionEvaluationSummary. This is a
     presentable completion certificate, not the internal evaluation
@@ -855,8 +855,11 @@ def generate_certificate(evaluation, summary, test_document=False):
     # earlier one is retired (recorded once the new PDF is saved), so a copy
     # of the earlier PDF verifies as Superseded, with that PDF's own hash,
     # instead of Valid.
+    # keep_verification_id: a template-only re-issue (regenerate_certificate
+    # command - same result, refreshed layout) keeps the QR code, so copies
+    # already given to the candidate still verify as Valid.
     retired = None
-    if not created and certificate.pdf_file:
+    if not created and certificate.pdf_file and not keep_verification_id:
         retired = {
             "verification_id": certificate.verification_id,
             "pdf_hash": certificate.pdf_hash, "issued_at": certificate.issued_at,

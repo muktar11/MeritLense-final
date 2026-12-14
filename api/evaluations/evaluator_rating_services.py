@@ -29,13 +29,42 @@ def scorecard_field_for(*values):
     return _DIMENSION_FIELDS.get(_canonical_dimension(*values))
 
 
-def calculate_evaluator_outcome(ratings):
-    """Apply the evaluator-approved four-field average and readiness bands.
+def not_applicable_score_fields(session):
+    """The averaged scorecard fields the session's role profile marks Not
+    Applicable (e.g. Hygiene for a Driver). The evaluator does not rate
+    them and they never count towards the outcome, the report or the
+    certificate gaps (full-system review SCH-02, Dec 2026). Sessions
+    without a role profile (pre-GOV2.0 banks) rate every field."""
+    if session is None:
+        return frozenset()
+    from .certificate_services import role_dimension_criticality
+
+    marking = role_dimension_criticality(
+        getattr(session, "role_code", "") or "", getattr(session, "question_set_version", "") or "",
+    )
+    if not marking:
+        return frozenset()
+    return frozenset(
+        field for dimension, field in _DIMENSION_FIELDS.items()
+        if field in SCORE_FIELDS and marking.get(dimension) == "NOT_APPLICABLE"
+    )
+
+
+def applicable_score_fields(session):
+    """SCORE_FIELDS without the role's Not Applicable ones, in order."""
+    excluded = not_applicable_score_fields(session)
+    return tuple(field for field in SCORE_FIELDS if field not in excluded)
+
+
+def calculate_evaluator_outcome(ratings, not_applicable=frozenset()):
+    """Apply the evaluator-approved equal average and readiness bands over
+    the role's applicable fields (SCH-02: a Not Applicable competency is
+    left out of the average, not counted as a rating).
 
     Boundaries per rulebook OUT-01. A confirmed critical safety failure
     (OUT-04, management decision B of 20 Oct 2026) is Not Ready whatever the
     average. Open: behavior_integrity is excluded from the average (SCH-06)."""
-    values = [Decimal(str(ratings[field])) for field in SCORE_FIELDS]
+    values = [Decimal(str(ratings[field])) for field in SCORE_FIELDS if field not in not_applicable]
     score = (sum(values, Decimal("0")) / Decimal(len(values))).quantize(
         Decimal("0.01"), rounding=ROUND_HALF_UP
     )
@@ -65,8 +94,37 @@ def _rating_values(rating):
     }
 
 
+def evaluator_outcome(evaluation, rating=None):
+    """(score, readiness) of a scheduled evaluation's rating, averaging only
+    the role's applicable fields. A missing rating on an applicable field
+    (only possible on ratings saved before Hygiene/Communication existed)
+    counts as 0, as the report has always shown it."""
+    rating = rating if rating is not None else evaluation.evaluator_rating
+    excluded = not_applicable_score_fields(getattr(evaluation, "session", None))
+    values = _rating_values(rating)
+    for field in SCORE_FIELDS:
+        if field not in excluded and values[field] is None:
+            values[field] = 0
+    return calculate_evaluator_outcome(values, not_applicable=excluded)
+
+
+def clean_not_applicable_ratings(session, ratings):
+    """Drop what an evaluator may not rate for this role: a Not Applicable
+    field is stored empty, with no note or evidence."""
+    excluded = not_applicable_score_fields(session)
+    if not excluded:
+        return ratings
+    cleaned = dict(ratings)
+    for field in excluded:
+        cleaned[field] = None
+        for key in ("competency_notes", "competency_evidence"):
+            if isinstance(cleaned.get(key), dict):
+                cleaned[key] = {name: value for name, value in cleaned[key].items() if name != field}
+    return cleaned
+
+
 def _apply_evaluator_outcome(evaluation, rating):
-    score, readiness = calculate_evaluator_outcome(_rating_values(rating))
+    score, readiness = evaluator_outcome(evaluation, rating)
     evaluation.score = score
     evaluation.readiness_status = readiness
     evaluation.readiness_override_applied = bool(rating.critical_safety_failure)
@@ -116,12 +174,13 @@ def calculate_response_consistency(evaluation, *, fallback_rating=None):
         # hygiene/communication are None on any rating submitted before
         # those dimensions were added (see EvaluatorRating's docstring) -
         # skip rather than crash on Decimal(str(None)).
+        # A Not Applicable field (SCH-02) is not part of the candidate's
+        # performance, even on older ratings that stored a value for it.
+        excluded = not_applicable_score_fields(getattr(evaluation, "session", None))
         fallback_values = [
-            fallback_rating.safety_awareness,
-            fallback_rating.hygiene,
-            fallback_rating.communication,
-            fallback_rating.behavior_integrity,
-            fallback_rating.task_execution,
+            getattr(fallback_rating, field)
+            for field in ("safety_awareness", "hygiene", "communication", "behavior_integrity", "task_execution")
+            if field not in excluded
         ]
         fallback_percentages = [Decimal(str(value)) for value in fallback_values if value is not None]
         if len(fallback_percentages) >= 2:
@@ -180,7 +239,8 @@ def finalize_scheduled_assessment(evaluation, *, actor, regenerate=False):
     rating = getattr(evaluation, 'evaluator_rating', None)
     if rating is None:
         raise ValueError('Final evaluator ratings are required.')
-    if any(value is None for key, value in _rating_values(rating).items() if key != 'comments'):
+    excluded = not_applicable_score_fields(evaluation.session)
+    if any(value is None for key, value in _rating_values(rating).items() if key != 'comments' and key not in excluded):
         raise ValueError('Complete evaluator ratings are required before finalizing the assessment.')
     _complete_scheduled_assessment(evaluation, actor=actor)
     _apply_evaluator_outcome(evaluation, rating)
@@ -227,6 +287,7 @@ def submit_evaluator_rating(evaluation, *, ratings, actor):
     yet: a check that the call took place."""
     if EvaluatorRating.objects.filter(evaluation=evaluation).exists():
         raise ValueError("The evaluator rating is final. An authorized correction is required to change it.")
+    ratings = clean_not_applicable_ratings(evaluation.session if evaluation.session_id else None, ratings)
     _check_evidence_belongs(evaluation, ratings.get("competency_evidence") or {})
     EvaluatorRatingDraft.objects.filter(evaluation=evaluation).delete()
     rating = EvaluatorRating.objects.create(
@@ -253,6 +314,7 @@ def submit_evaluator_rating(evaluation, *, ratings, actor):
 def correct_evaluator_rating(evaluation, *, ratings, reason, actor):
     """Authorized correction with immutable before/after audit data."""
     rating = EvaluatorRating.objects.get(evaluation=evaluation)
+    ratings = clean_not_applicable_ratings(evaluation.session if evaluation.session_id else None, ratings)
     _check_evidence_belongs(evaluation, ratings.get("competency_evidence") or {})
     previous_values = _rating_values(rating)
     corrected_values = {**previous_values, **ratings}

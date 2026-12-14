@@ -1542,7 +1542,9 @@
                   </td>
                   <td><span class="score-strong">{{ item.score_display }}</span></td>
                   <td>
-                    {% if item.gap_confirmed %}
+                    {% if item.not_applicable %}
+                      <span class="status-text" style="color: #6b7a99;"><span class="dot" style="background: #c3cbdc;"></span>غير منطبق على هذا الدور</span>
+                    {% elif item.gap_confirmed %}
                       <span class="status-text status-danger"><span class="dot"></span>فجوة مؤكدة{% if item.gap_priority_display %} &middot; {{ item.gap_priority_display }}{% endif %}</span>
                     {% elif item.has_critical_failure and item.assessment_status != "NOT_ASSESSED" and item.assessment_status != "INSUFFICIENT_EVIDENCE" %}
                       <span class="status-text status-danger"><span class="dot"></span>فشل حرج</span>

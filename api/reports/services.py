@@ -374,18 +374,21 @@ class EvaluationReportService:
         """The evaluator-rated report's content in one language. Saves
         nothing; returns (payload, score, readiness)."""
         from api.evaluations.evaluator_rating_services import (
-            behavioral_risk_level, calculate_evaluator_outcome, calculate_response_consistency,
+            behavioral_risk_level, calculate_response_consistency, evaluator_outcome,
+            not_applicable_score_fields,
         )
 
         ar = language == "ar"
         rating = evaluation.evaluator_rating
-        score, readiness = calculate_evaluator_outcome({
-            "safety_awareness": rating.safety_awareness,
-            "hygiene": rating.hygiene if rating.hygiene is not None else 0,
-            "communication": rating.communication if rating.communication is not None else 0,
-            "task_execution": rating.task_execution,
-            "critical_safety_failure": rating.critical_safety_failure,
-        })
+        # SCH-02: the role's Not Applicable competencies are left out of the
+        # average and shown empty (N/A), even on an older rating that
+        # stored a value for them.
+        excluded = not_applicable_score_fields(evaluation.session)
+
+        def shown(field):
+            return None if field in excluded else getattr(rating, field)
+
+        score, readiness = evaluator_outcome(evaluation, rating)
         summary = evaluation.session_summaries.select_related("rule_set").first()
         secondary_score = None
         if summary is not None:
@@ -408,8 +411,8 @@ class EvaluationReportService:
             "overall_score": float(score), "readiness_status": readiness,
             "readiness_label": readiness_label,
             "ratings": {
-                "safety_awareness": rating.safety_awareness, "hygiene": rating.hygiene,
-                "communication": rating.communication, "task_execution": rating.task_execution,
+                "safety_awareness": shown("safety_awareness"), "hygiene": shown("hygiene"),
+                "communication": shown("communication"), "task_execution": shown("task_execution"),
                 "behavioral_indicators": behavioral_risk_level(rating.behavior_integrity),
                 "consistency": calculate_response_consistency(evaluation, fallback_rating=rating),
             },
@@ -434,10 +437,10 @@ class EvaluationReportService:
                 "secondary_score": secondary_score,
             },
             "evaluator_rating": {
-                "safety_awareness": rating.safety_awareness,
-                "hygiene": rating.hygiene,
-                "communication": rating.communication,
-                "task_execution": rating.task_execution,
+                "safety_awareness": shown("safety_awareness"),
+                "hygiene": shown("hygiene"),
+                "communication": shown("communication"),
+                "task_execution": shown("task_execution"),
                 "behavioral_risk_level": behavioral_risk_level(rating.behavior_integrity),
                 "consistency": calculate_response_consistency(evaluation, fallback_rating=rating),
                 "comments": rating.comments,
@@ -457,9 +460,11 @@ class EvaluationReportService:
         No question-bank results or dialogue are synthesized from ratings.
         The existing evaluator outcome remains authoritative.
         """
+        from api.evaluations.evaluator_rating_services import not_applicable_score_fields
+
         session = evaluation.session
         rating = evaluation.evaluator_rating
-        dimensions = (
+        all_dimensions = (
             ('SAFETY', 'Safety Awareness', rating.safety_awareness),
             ('HYGIENE', 'Hygiene & Standards', rating.hygiene),
             ('COMMUNICATION', 'Communication Ability', rating.communication),
@@ -467,11 +472,28 @@ class EvaluationReportService:
             ('BEHAVIORAL', 'Behavioral Indicators', rating.behavior_integrity),
         )
         if language == 'ar':
-            dimensions = tuple(
+            all_dimensions = tuple(
                 (code, cls.CANONICAL_COMPETENCY_DIMENSIONS_AR[index], value)
-                for index, (code, _, value) in enumerate(dimensions)
+                for index, (code, _, value) in enumerate(all_dimensions)
             )
+        # SCH-02: a competency the role profile marks Not Applicable (e.g.
+        # Hygiene for a Driver) is listed as N/A only: no score, risk, gap,
+        # strength or plan item, and not counted as required coverage.
+        field_codes = {
+            'safety_awareness': 'SAFETY', 'hygiene': 'HYGIENE',
+            'communication': 'COMMUNICATION', 'task_execution': 'PRACTICAL_TASKS',
+        }
+        na_codes = {field_codes[field] for field in not_applicable_score_fields(session)}
+        dimensions = tuple(item for item in all_dimensions if item[0] not in na_codes)
+        na_label = 'غير منطبق' if language == 'ar' else 'N/A'
+        na_summary = 'غير مطلوب لهذا الدور.' if language == 'ar' else 'Not required for this role.'
         breakdown = [{
+            'competency_code': code, 'competency_name': name,
+            'score': None, 'max_score': 0, 'percentage': None,
+            'score_display': na_label, 'assessment_status': na_label,
+            'source': 'EVALUATOR_ASSESSMENT', 'status': 'NOT_APPLICABLE', 'not_applicable': True,
+            'explanation': na_summary,
+        } if code in na_codes else {
             'competency_code': code, 'competency_name': name,
             'score': value, 'max_score': 100, 'percentage': value,
             'score_display': f'{value}/100' if value is not None else 'N/A',
@@ -479,7 +501,7 @@ class EvaluationReportService:
             'source': 'EVALUATOR_ASSESSMENT',
             'status': 'EVALUATOR_RATED' if value is not None else 'NOT_ASSESSED',
             'explanation': cls._evaluator_rating_explanation(code, value, language),
-        } for code, name, value in dimensions]
+        } for code, name, value in all_dimensions]
         role_code = getattr(session, "role_code", "") or ""
         note_text = cls._evaluator_note_renderer(language)
         notes = {
@@ -562,6 +584,14 @@ class EvaluationReportService:
             readiness_indicator=readiness, override_triggered=False, language=language,
         )
         critical_status = cls._evaluator_competency_status(dimensions, risk_indicators, language=language)
+        for position, (code, name, _) in enumerate(all_dimensions):
+            if code in na_codes:
+                critical_status.insert(position, {
+                    'label': name, 'status_label': na_label, 'tone': 'neutral', 'not_applicable': True,
+                    'risk_level': 'Low', 'risk_score': 0, 'score_display': na_label,
+                    'percentage': 0, 'score': 0, 'max_score': 0, 'pass_threshold': 0,
+                    'summary': na_summary,
+                })
         top_strengths, top_risks = cls._evaluator_top_strengths_and_risks(
             dimensions, critical_failures=critical_failures, language=language,
         )
@@ -627,7 +657,10 @@ class EvaluationReportService:
             'target_role': cls._localized_target_role(session, evaluation, language),
             'assessment_language': cls._display_language(session.candidate_language, language=language),
             'assessment_duration_minutes': cls._derive_assessment_duration_minutes(session),
-            'assessment_coverage': [{'label': name, 'covered': value is not None} for _, name, value in dimensions],
+            'assessment_coverage': [
+                {'label': name, 'covered': code not in na_codes and value is not None, 'not_applicable': code in na_codes}
+                for code, name, value in all_dimensions
+            ],
             'competencies_assessed_count': rated_count,
             'competencies_required_count': len(dimensions),
             'assessment_type': 'تقييم ما قبل التوظيف' if language == 'ar' else 'Pre-Employment Readiness',

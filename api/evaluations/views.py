@@ -43,8 +43,8 @@ from api.core.public_ids import PublicIdLookupMixin, filter_by_identifier, get_b
 from .models import Certificate, EvaluationReadinessDecisionRecord, ScoringRuleSet, SessionEvaluationSummary
 from .scoring_services import Week6ScoringError, Week6ScoringService
 from .evaluator_rating_services import (
-    SCORE_FIELDS, correct_evaluator_rating, finalize_scheduled_assessment, save_scorecard_draft,
-    submit_evaluator_rating,
+    SCORE_FIELDS, correct_evaluator_rating, finalize_scheduled_assessment, not_applicable_score_fields,
+    save_scorecard_draft, submit_evaluator_rating,
 )
 from .certificate_services import generate_certificate
 from api.reports.models import EvaluationReport
@@ -230,10 +230,12 @@ class CandidateScoreSummaryView(APIView):
         rows = []
         for evaluation in evaluations:
             rating = evaluation.evaluator_rating
+            # SCH-02: a competency the role marks Not Applicable is not listed.
+            excluded = not_applicable_score_fields(evaluation.session)
             competencies = [
                 {"code": code, "name": name, "percentage": float(getattr(rating, field))}
                 for field, code, name in self.EVALUATOR_DIMENSIONS
-                if getattr(rating, field) is not None
+                if getattr(rating, field) is not None and field not in excluded
             ]
             if not competencies:
                 continue
@@ -242,7 +244,10 @@ class CandidateScoreSummaryView(APIView):
             # score; derive the same evaluator outcome instead of failing.
             overall = evaluation.score
             if overall is None:
-                rated = [getattr(rating, field) for field in SCORE_FIELDS if getattr(rating, field) is not None]
+                rated = [
+                    getattr(rating, field) for field in SCORE_FIELDS
+                    if getattr(rating, field) is not None and field not in excluded
+                ]
                 overall = sum(rated) / len(rated) if rated else 0
             rows.append(
                 {
@@ -846,7 +851,9 @@ class EvaluationViewSet(SubscriptionUsageMixin, PublicIdLookupMixin, viewsets.Mo
                 )
             return Response(EvaluatorRatingSerializer(rating).data)
 
-        serializer = EvaluatorRatingWriteSerializer(data=request.data)
+        serializer = EvaluatorRatingWriteSerializer(data=request.data, context={
+            "not_applicable": not_applicable_score_fields(evaluation.session if evaluation.session_id else None),
+        })
         serializer.is_valid(raise_exception=True)
         try:
             rating, created = submit_evaluator_rating(
@@ -893,7 +900,9 @@ class EvaluationViewSet(SubscriptionUsageMixin, PublicIdLookupMixin, viewsets.Mo
         if request.user.role not in [Roles.ADMIN, Roles.SUPERADMIN]:
             raise PermissionDenied("Only administrators may authorize evaluator rating corrections.")
         evaluation = self.get_object()
-        serializer = EvaluatorRatingWriteSerializer(data=request.data)
+        serializer = EvaluatorRatingWriteSerializer(data=request.data, context={
+            "not_applicable": not_applicable_score_fields(evaluation.session if evaluation.session_id else None),
+        })
         serializer.is_valid(raise_exception=True)
         reason = request.data.get("reason", "")
         if not isinstance(reason, str) or not reason.strip():
@@ -1175,6 +1184,24 @@ class CertificateVerifyView(APIView):
         except ValueError:
             return Response({"detail": "No certificate found for this ID."}, status=status.HTTP_404_NOT_FOUND)
         certificate = Certificate.objects.filter(verification_id=verification_id).select_related("evaluation").first()
+        if certificate is None:
+            # CER-04: the QR code of an earlier version of a re-issued
+            # certificate. It reads Superseded, with that earlier PDF's hash.
+            from .models import RetiredCertificateVerification
+
+            retired = RetiredCertificateVerification.objects.filter(
+                verification_id=verification_id,
+            ).select_related("certificate__candidate").first()
+            if retired is not None:
+                return Response({
+                    "certificate_id": retired.certificate.certificate_id,
+                    "candidate_name": retired.certificate.candidate.get_full_name(),
+                    "issued_at": retired.issued_at,
+                    "expires_at": None,
+                    "status": "TEST_DOCUMENT" if retired.certificate.is_test_document else "SUPERSEDED",
+                    "pdf_hash": retired.pdf_hash,
+                    "replaced_at": retired.replaced_at,
+                })
         if certificate is None or not certificate.pdf_file:
             return Response({"detail": "No certificate found for this ID."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -1197,6 +1224,7 @@ class CertificateVerifyView(APIView):
             "expires_at": certificate.expires_at,
             "status": display_status,
             "pdf_hash": certificate.pdf_hash,
+            "replaced_at": None,
         })
 
 

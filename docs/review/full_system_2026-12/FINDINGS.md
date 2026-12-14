@@ -1,0 +1,42 @@
+# Full-system assessment review — working findings log
+
+Started 14 Dec 2026. Final report due 23 Dec 2026.
+
+Status values: OPEN (to fix), DECISION (needs manager), OK (verified, no change), NOTE (cleanup / informational).
+
+## Phase 1 — static bank audit (`scripts/review/full_system/bank_audit.py`)
+
+| ID | Area | Finding | Status |
+|----|------|---------|--------|
+| BA-01 | Profiles | 22 roles, 103 applicable role×competency pairs (70 Critical); Hygiene is N/A for 7 roles by design | OK |
+| BA-02 | Selection | 17,600 real `select_questions` runs (22 roles × Full/Screening × EN/AR × 200): 0 failures | OK |
+| BA-03 | Scoring rules | Every selectable question has a complete scoring rule (74 band specs + 2,126 template rules) | OK |
+| BA-04 | Selectability | Only ECG-TSK-001 is unselectable (inactive by decision, Escalation 6) | OK |
+| BA-05 | Prod vs bank | 88 active configs at 21/7; 4,400 active GOV2.0/COOK templates identical to the bank; 176 package coverages | OK |
+| BA-06 | Cleanup | 882 GOV1.2-FINAL templates still `is_active` on prod (not selectable: selection filters by bank version) | NOTE |
+| BA-07 | Content | 477 EN/AR Must Include point-count mismatches (known) | NOTE |
+| BA-08 | Metadata | 203 `en_points` values disagree with the Must Include count; the field is not read by code | NOTE |
+
+## Phase 2 — chain review (code + `api/evaluations/review_full_system_chain.py`)
+
+| ID | Area | Finding | Status |
+|----|------|---------|--------|
+| HR-01 | Human Review | The report shows "Human Review Required" only when the result is held or the engine set Requires Human Review (A1 pt 5). The Candidate Comparison (`comparison_services._human_review_status`) marks an AI assessment "Required" from report flags such as `critical_failure` and `missing_required_indicator`, which are ordinary scoring outcomes (the candidate missed a point / failed a critical question). The same candidate can read "Human Review Required: No" in the report and "Required" in the comparison. This conflicts with the 14 Dec rule (not triggered by ordinary competency risk). Note: the 2 Dec rule listed "a required point not found" as a trigger, so the 14 Dec wording supersedes it; confirm with the manager in the interim findings. Proposed: comparison follows the report (held / engine status / transcript, translation or uncaptured-answer problems only). | DECISION |
+| HR-02 | Human Review | The status shown answers "is review required", not "did a human actually review". Scheduled path already says who rated and when; AI path has no "reviewed by / on" line and no "automatic result, not reviewed by a person" wording. | OPEN |
+| BA-C01 | Before & After | Same candidate, current version, same tier (enforced at `comparison_services.py:1033`); values restated from stored results; evaluator vs AI method difference disclosed; training never credited; remaining gaps listed; readiness compared by order only | OK |
+| GC-01 | Gap card | `critical` on a card means a critical failure was recorded (not "Critical competency"); Critical-competency gaps still get High priority via `critical_dims` | OK |
+| CER-01 | Certificate | **HIGH.** A Full assessment ended with questions unanswered (candidate presses End / `POST .../complete`, or a live call ends) is scored PARTIALLY_EVALUATED → readiness Insufficient Evidence, yet `certificate_eligibility` returns `(True, "INCOMPLETE")` and a certificate is issued. Causes: (1) completeness = evaluated ÷ *existing responses* (18/18 = 100%), not ÷ assigned questions (18/21); (2) the final gate refuses only NOT_READY, so an INCOMPLETE indicator passes. The certificate then shows "Partially Ready" with no gaps (the gauge maps Insufficient Evidence to medium). Reproduced on every role (chain harness, MISSING scenario). Contradicts the function's own docstring and CER-01/OUT-05. **Prod impact: none.** All 11 prod certificates were re-checked against the corrected gate (read-only, 14 Dec), and all still qualify. Correction: the 4 "Anna Demo" certificates ML-2026-000006…009 (13 Nov, 2 of 21 questions answered) were first listed here as affected. They are scheduled (evaluator-led) assessments, where complete evaluator ratings decide eligibility, so they were issued correctly | FIXED — DEPLOYED 14 Dec (#278) |
+| PDF-01 | Report PDF | **HIGH.** When a candidate misses most answers (e.g. "I'm not sure" to every question), the Improvement Plan's gap cards are long and its two-column CSS grid falls across a page break. WeasyPrint 68.1 (same version on prod) then either raises inside grid pagination (domestic_worker: falls back to Playwright/Chrome/plain text) or never finishes (child_caregiver, commercial_cleaner, event_security: >20 min CPU). Prod renders reports inside the gunicorn worker (3 workers, 120 s timeout), so the request is killed and no report is produced. Each report section renders alone in 4–9 s; the hang appears only once the plan follows the earlier pages. Fix: plan cards one per row (block layout); both captured reports then render in ~40 s, 9 pages | FIXED — DEPLOYED 14 Dec (#278) |
+| RD-01 | Readiness display | When readiness is switched off for the session (B2B Starter/Growth packages, B2B Screening without a package), the evaluation stays PENDING but the report shows **"Partially Ready"**: `_resolve_readiness_indicator` maps PENDING to the medium indicator. A readiness level is shown that was never decided. Reproduced on every role (SCREENING scenario). Prod today: 0 active reports with readiness disabled (no live exposure yet) | OPEN |
+| GC-02 | Gap card | A card can read "Risk level High" next to a risk score like "17/100": level is raised by a critical-failure flag while the score is 100 − competency %. Confusing presentation | OPEN (low) |
+
+## Phase 3 — scheduled (evaluator-led) path (`api/evaluations/review_scheduled_chain.py`)
+
+| ID | Area | Finding | Status |
+|----|------|---------|--------|
+| SCH-00 | Readiness rule | Readiness = average of Safety, Hygiene, Communication, Tasks (Behavioral excluded, SCH-06), bands 40/60 (OUT-01); a confirmed critical safety failure is Not Ready (decision B, 20 Oct). Per-competency Critical thresholds are not applied on this path — by management decision (20 Oct: "40/60 Safety cut-offs not adopted"). Ready / Partially Ready / Not Ready / critical-failure outcomes verified; Human Review reads "Completed by the evaluator (name, date)" in the comparison and "No" in the report | OK (by decision) |
+| SCH-01 | Rating correction | **HIGH.** An authorised correction (`POST evaluations/{id}/evaluator-rating/correct`) does not take effect. The view loads the evaluation with `select_related("evaluator_rating")`; `correct_evaluator_rating` saves the new values, but `generate_evaluator_report` and `finalize_scheduled_assessment` read the cached old rating and re-apply it. Result (50 → 80): evaluation and report stay Partially Ready 50 with the old gap cards; the regenerated certificate says Ready. Prod: 9 ratings, 0 corrections so far — no live impact. Reproduced on all 22 roles × EN/AR (44 runs); re-run after the fix: readiness, report and certificate agree | FIXED — DEPLOYED 14 Dec (#279) |
+| SCH-02 | N/A competency | **MEDIUM.** The scorecard always requires a 0–100 Hygiene rating and note, including the 7 roles where Hygiene is N/A (driver, security_guard, event_security, front_desk_agent, warehouse_staff, general_labor, skilled_trades). It counts as ¼ of the readiness average: a Driver rated 70 elsewhere with Hygiene 0 becomes Partially Ready (52.5) instead of Ready (70). The report breakdown lists "Hygiene 0/100" and the certificate lists "Hygiene & Standards" as a gap. (The Improvement Plan correctly skips it.) Reproduced on exactly the 7 N/A roles × EN/AR (14 runs). Prod: 4 Driver ratings, each with Hygiene entered as 75 | OPEN (21–22 Dec) |
+| CER-04 | Certificate re-issue | **LOW.** When a certificate is regenerated after a correction, the new PDF keeps the same QR verification id; a copy of the earlier PDF (different readiness) still verifies VALID. The verify response does return the current PDF hash | OPEN (low) |
+
+Scheduled matrix 14 Dec: 264 runs (22 roles × EN/AR × 6 scenarios) — results in `scheduled_results.json` (run before #279). All other outcomes pass: Ready / Partially Ready (certificate lists gaps) / Not Ready / confirmed critical safety failure, one active report, QR VALID and matching, Human Review "Completed by the evaluator".

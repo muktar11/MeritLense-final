@@ -1,0 +1,7794 @@
+{
+ "summary": {
+  "roles": [
+   "basic_patient_support",
+   "child_caregiver",
+   "commercial_cleaner",
+   "domestic_worker",
+   "domestic_worker_cooking",
+   "driver",
+   "elderly_caregiver",
+   "elderly_medical_support",
+   "event_security",
+   "farm_worker",
+   "front_desk_agent",
+   "general_labor",
+   "home_care_assistant",
+   "hotel_housekeeper",
+   "industrial_cleaner",
+   "livestock_support",
+   "nursing_assistant",
+   "restaurant_staff",
+   "security_guard",
+   "skilled_trades",
+   "special_needs_caregiver",
+   "warehouse_staff"
+  ],
+  "pairs": 103,
+  "critical_pairs": [
+   [
+    "basic_patient_support",
+    "communication_ability"
+   ],
+   [
+    "basic_patient_support",
+    "hygiene_standards"
+   ],
+   [
+    "basic_patient_support",
+    "safety_awareness"
+   ],
+   [
+    "basic_patient_support",
+    "task_execution"
+   ],
+   [
+    "child_caregiver",
+    "communication_ability"
+   ],
+   [
+    "child_caregiver",
+    "hygiene_standards"
+   ],
+   [
+    "child_caregiver",
+    "safety_awareness"
+   ],
+   [
+    "child_caregiver",
+    "task_execution"
+   ],
+   [
+    "commercial_cleaner",
+    "hygiene_standards"
+   ],
+   [
+    "commercial_cleaner",
+    "safety_awareness"
+   ],
+   [
+    "commercial_cleaner",
+    "task_execution"
+   ],
+   [
+    "domestic_worker",
+    "hygiene_standards"
+   ],
+   [
+    "domestic_worker",
+    "safety_awareness"
+   ],
+   [
+    "domestic_worker",
+    "task_execution"
+   ],
+   [
+    "domestic_worker_cooking",
+    "hygiene_standards"
+   ],
+   [
+    "domestic_worker_cooking",
+    "safety_awareness"
+   ],
+   [
+    "domestic_worker_cooking",
+    "task_execution"
+   ],
+   [
+    "driver",
+    "safety_awareness"
+   ],
+   [
+    "driver",
+    "task_execution"
+   ],
+   [
+    "elderly_caregiver",
+    "communication_ability"
+   ],
+   [
+    "elderly_caregiver",
+    "hygiene_standards"
+   ],
+   [
+    "elderly_caregiver",
+    "safety_awareness"
+   ],
+   [
+    "elderly_caregiver",
+    "task_execution"
+   ],
+   [
+    "elderly_medical_support",
+    "communication_ability"
+   ],
+   [
+    "elderly_medical_support",
+    "hygiene_standards"
+   ],
+   [
+    "elderly_medical_support",
+    "safety_awareness"
+   ],
+   [
+    "elderly_medical_support",
+    "task_execution"
+   ],
+   [
+    "event_security",
+    "communication_ability"
+   ],
+   [
+    "event_security",
+    "safety_awareness"
+   ],
+   [
+    "event_security",
+    "task_execution"
+   ],
+   [
+    "farm_worker",
+    "hygiene_standards"
+   ],
+   [
+    "farm_worker",
+    "safety_awareness"
+   ],
+   [
+    "farm_worker",
+    "task_execution"
+   ],
+   [
+    "front_desk_agent",
+    "communication_ability"
+   ],
+   [
+    "front_desk_agent",
+    "safety_awareness"
+   ],
+   [
+    "front_desk_agent",
+    "task_execution"
+   ],
+   [
+    "general_labor",
+    "safety_awareness"
+   ],
+   [
+    "general_labor",
+    "task_execution"
+   ],
+   [
+    "home_care_assistant",
+    "communication_ability"
+   ],
+   [
+    "home_care_assistant",
+    "hygiene_standards"
+   ],
+   [
+    "home_care_assistant",
+    "safety_awareness"
+   ],
+   [
+    "home_care_assistant",
+    "task_execution"
+   ],
+   [
+    "hotel_housekeeper",
+    "hygiene_standards"
+   ],
+   [
+    "hotel_housekeeper",
+    "safety_awareness"
+   ],
+   [
+    "hotel_housekeeper",
+    "task_execution"
+   ],
+   [
+    "industrial_cleaner",
+    "hygiene_standards"
+   ],
+   [
+    "industrial_cleaner",
+    "safety_awareness"
+   ],
+   [
+    "industrial_cleaner",
+    "task_execution"
+   ],
+   [
+    "livestock_support",
+    "hygiene_standards"
+   ],
+   [
+    "livestock_support",
+    "safety_awareness"
+   ],
+   [
+    "livestock_support",
+    "task_execution"
+   ],
+   [
+    "nursing_assistant",
+    "communication_ability"
+   ],
+   [
+    "nursing_assistant",
+    "hygiene_standards"
+   ],
+   [
+    "nursing_assistant",
+    "safety_awareness"
+   ],
+   [
+    "nursing_assistant",
+    "task_execution"
+   ],
+   [
+    "restaurant_staff",
+    "communication_ability"
+   ],
+   [
+    "restaurant_staff",
+    "hygiene_standards"
+   ],
+   [
+    "restaurant_staff",
+    "safety_awareness"
+   ],
+   [
+    "restaurant_staff",
+    "task_execution"
+   ],
+   [
+    "security_guard",
+    "communication_ability"
+   ],
+   [
+    "security_guard",
+    "safety_awareness"
+   ],
+   [
+    "security_guard",
+    "task_execution"
+   ],
+   [
+    "skilled_trades",
+    "safety_awareness"
+   ],
+   [
+    "skilled_trades",
+    "task_execution"
+   ],
+   [
+    "special_needs_caregiver",
+    "communication_ability"
+   ],
+   [
+    "special_needs_caregiver",
+    "hygiene_standards"
+   ],
+   [
+    "special_needs_caregiver",
+    "safety_awareness"
+   ],
+   [
+    "special_needs_caregiver",
+    "task_execution"
+   ],
+   [
+    "warehouse_staff",
+    "safety_awareness"
+   ],
+   [
+    "warehouse_staff",
+    "task_execution"
+   ]
+  ],
+  "questions": 2200,
+  "selection_runs": 17600,
+  "rule_kind": {
+   "legacy band spec": 74,
+   "TPL-INTEGRITY": 315,
+   "TPL-SAFEGUARD": 511,
+   "TPL-PROCEDURE": 559,
+   "TPL-COMMUNICATION": 429,
+   "TPL-HYGIENE": 312
+  },
+  "not_selectable": [
+   "ECG-TSK-001"
+  ],
+  "en_ar_point_mismatch": [
+   "HK-PRO-006",
+   "HCA-COM-014",
+   "HCA-HYG-005",
+   "EMS-COM-002",
+   "EMS-COM-021",
+   "ECG-PRO-005",
+   "ECG-SAF-006",
+   "ECG-TSK-002",
+   "ECG-HYG-002",
+   "FDA-BAD-001",
+   "FDA-BEH-001",
+   "FDA-COM-001",
+   "FDA-COM-005",
+   "FDA-COM-006",
+   "FDA-COM-007",
+   "FDA-COM-008",
+   "FDA-COM-010",
+   "FDA-COM-013",
+   "FDA-SAF-005",
+   "FDA-SAF-006",
+   "FDA-SAF-007",
+   "FDA-SAF-012",
+   "FDA-SAF-021",
+   "FDA-TSK-021",
+   "FDA-TSK-025",
+   "FDA-TSK-026",
+   "FDA-TSK-027",
+   "RS-BEH-009",
+   "RS-COM-003",
+   "RS-COM-006",
+   "RS-COM-007",
+   "RS-COM-014",
+   "RS-COM-015",
+   "RS-COM-018",
+   "RS-SAF-002",
+   "RS-SAF-003",
+   "RS-SAF-007",
+   "RS-TSK-006",
+   "RS-TSK-010",
+   "RS-TSK-021",
+   "CC-CES-006",
+   "CC-BEH-008",
+   "CC-COM-002",
+   "CC-HYG-003",
+   "CC-HYG-004",
+   "CC-HYG-005",
+   "CC-HYG-009",
+   "CC-HYG-010",
+   "CC-HYG-018",
+   "IC-CES-001",
+   "IC-BEH-006",
+   "IC-BEH-009",
+   "IC-COM-012",
+   "IC-HYG-002",
+   "IC-HYG-004",
+   "IC-HYG-007",
+   "IC-HYG-012",
+   "IC-HYG-013",
+   "IC-HYG-014",
+   "IC-SAF-011",
+   "IC-SAF-013",
+   "IC-TSK-022",
+   "SG-ID-003",
+   "SG-SJ-001",
+   "SG-BEH-003",
+   "SG-BEH-005",
+   "SG-COM-006",
+   "SG-COM-007",
+   "SG-COM-008",
+   "SG-COM-012",
+   "SG-COM-013",
+   "SG-COM-018",
+   "SG-COM-019",
+   "SG-COM-021",
+   "SG-COM-023",
+   "SG-SAF-001",
+   "SG-SAF-002",
+   "SG-SAF-006",
+   "SG-SAF-007",
+   "SG-SAF-008",
+   "SG-SAF-009",
+   "SG-SAF-011",
+   "SG-SAF-013",
+   "SG-SAF-014",
+   "SG-SAF-016",
+   "SG-SAF-017",
+   "SG-SAF-018",
+   "SG-SAF-019",
+   "SG-SAF-020",
+   "SG-SAF-022",
+   "SG-TSK-005",
+   "SG-TSK-008",
+   "SG-TSK-009",
+   "SG-TSK-011",
+   "SG-TSK-014",
+   "SG-TSK-015",
+   "SG-TSK-016",
+   "SG-TSK-017",
+   "SG-TSK-019",
+   "SG-TSK-021",
+   "SG-TSK-022",
+   "SG-TSK-023",
+   "SG-TSK-024",
+   "SG-TSK-025",
+   "ES-ID-003",
+   "ES-BEH-007",
+   "ES-BEH-010",
+   "ES-BEH-013",
+   "ES-COM-002",
+   "ES-COM-007",
+   "ES-COM-011",
+   "ES-COM-013",
+   "ES-COM-015",
+   "ES-COM-016",
+   "ES-COM-018",
+   "ES-COM-019",
+   "ES-COM-020",
+   "ES-COM-022",
+   "ES-SAF-004",
+   "ES-SAF-005",
+   "ES-SAF-007",
+   "ES-SAF-008",
+   "ES-SAF-009",
+   "ES-SAF-011",
+   "ES-SAF-013",
+   "ES-SAF-014",
+   "ES-SAF-015",
+   "ES-SAF-016",
+   "ES-SAF-017",
+   "ES-SAF-018",
+   "ES-SAF-019",
+   "ES-SAF-020",
+   "ES-SAF-021",
+   "DRV-IR-001",
+   "DRV-RLS-001",
+   "DRV-TK-004",
+   "DRV-BEH-001",
+   "DRV-BEH-002",
+   "DRV-BEH-003",
+   "DRV-BEH-004",
+   "DRV-BEH-005",
+   "DRV-BEH-006",
+   "DRV-BEH-007",
+   "DRV-BEH-008",
+   "DRV-BEH-009",
+   "DRV-BEH-010",
+   "DRV-BEH-011",
+   "DRV-BEH-014",
+   "DRV-BEH-015",
+   "DRV-BEH-016",
+   "DRV-BEH-017",
+   "DRV-BEH-018",
+   "DRV-COM-001",
+   "DRV-COM-002",
+   "DRV-COM-004",
+   "DRV-COM-005",
+   "DRV-COM-006",
+   "DRV-COM-007",
+   "DRV-COM-009",
+   "DRV-COM-010",
+   "DRV-COM-012",
+   "DRV-COM-013",
+   "DRV-COM-014",
+   "DRV-COM-015",
+   "DRV-SAF-007",
+   "DRV-SAF-009",
+   "DRV-SAF-011",
+   "DRV-SAF-012",
+   "DRV-SAF-013",
+   "DRV-SAF-014",
+   "DRV-SAF-015",
+   "DRV-SAF-016",
+   "DRV-SAF-017",
+   "DRV-SAF-018",
+   "DRV-SAF-019",
+   "DRV-SAF-020",
+   "DRV-SAF-021",
+   "DRV-SAF-022",
+   "DRV-SAF-023",
+   "DRV-TSK-005",
+   "DRV-TSK-006",
+   "DRV-TSK-014",
+   "DRV-TSK-017",
+   "DRV-TSK-019",
+   "DRV-TSK-022",
+   "DRV-TSK-024",
+   "WS-IR-002",
+   "WS-BEH-002",
+   "WS-BEH-008",
+   "WS-BEH-009",
+   "WS-BEH-014",
+   "WS-BEH-016",
+   "WS-COM-001",
+   "WS-COM-003",
+   "WS-COM-004",
+   "WS-COM-005",
+   "WS-COM-006",
+   "WS-COM-008",
+   "WS-COM-009",
+   "WS-COM-010",
+   "WS-COM-011",
+   "WS-COM-012",
+   "WS-COM-016",
+   "WS-SAF-002",
+   "WS-SAF-007",
+   "WS-SAF-008",
+   "WS-SAF-009",
+   "WS-SAF-010",
+   "WS-SAF-012",
+   "WS-SAF-013",
+   "WS-SAF-015",
+   "WS-SAF-016",
+   "WS-SAF-018",
+   "WS-SAF-019",
+   "WS-SAF-020",
+   "WS-SAF-021",
+   "WS-SAF-022",
+   "WS-SAF-023",
+   "WS-TSK-005",
+   "WS-TSK-009",
+   "WS-TSK-010",
+   "WS-TSK-011",
+   "WS-TSK-012",
+   "WS-TSK-013",
+   "WS-TSK-014",
+   "WS-TSK-015",
+   "WS-TSK-016",
+   "WS-TSK-017",
+   "WS-TSK-018",
+   "WS-TSK-019",
+   "WS-TSK-021",
+   "WS-TSK-023",
+   "WS-TSK-024",
+   "WS-TSK-025",
+   "WS-TSK-026",
+   "GL-BI-003",
+   "GL-BI-005",
+   "GL-SS-002",
+   "GL-SS-005",
+   "GL-SS-006",
+   "GL-BEH-001",
+   "GL-BEH-002",
+   "GL-BEH-003",
+   "GL-BEH-004",
+   "GL-BEH-005",
+   "GL-BEH-007",
+   "GL-BEH-009",
+   "GL-BEH-010",
+   "GL-BEH-013",
+   "GL-COM-001",
+   "GL-COM-002",
+   "GL-COM-003",
+   "GL-COM-004",
+   "GL-COM-006",
+   "GL-COM-007",
+   "GL-COM-008",
+   "GL-COM-009",
+   "GL-COM-010",
+   "GL-COM-011",
+   "GL-COM-012",
+   "GL-COM-013",
+   "GL-COM-015",
+   "GL-COM-018",
+   "GL-COM-020",
+   "GL-SAF-002",
+   "GL-SAF-007",
+   "GL-SAF-009",
+   "GL-SAF-011",
+   "GL-SAF-012",
+   "GL-SAF-013",
+   "GL-SAF-014",
+   "GL-SAF-015",
+   "GL-SAF-016",
+   "GL-SAF-018",
+   "GL-SAF-019",
+   "GL-SAF-020",
+   "GL-SAF-021",
+   "GL-SAF-022",
+   "GL-SAF-023",
+   "GL-TSK-006",
+   "GL-TSK-007",
+   "GL-TSK-008",
+   "GL-TSK-009",
+   "GL-TSK-010",
+   "GL-TSK-011",
+   "GL-TSK-012",
+   "GL-TSK-013",
+   "GL-TSK-014",
+   "GL-TSK-015",
+   "GL-TSK-017",
+   "GL-TSK-018",
+   "GL-TSK-019",
+   "GL-TSK-020",
+   "GL-TSK-021",
+   "GL-TSK-022",
+   "ST-BI-005",
+   "ST-SS-002",
+   "ST-SS-004",
+   "ST-TK-002",
+   "ST-BEH-001",
+   "ST-BEH-002",
+   "ST-BEH-005",
+   "ST-BEH-006",
+   "ST-BEH-007",
+   "ST-BEH-008",
+   "ST-BEH-009",
+   "ST-BEH-013",
+   "ST-BEH-014",
+   "ST-BEH-015",
+   "ST-COM-001",
+   "ST-COM-005",
+   "ST-COM-007",
+   "ST-COM-008",
+   "ST-COM-009",
+   "ST-COM-013",
+   "ST-COM-015",
+   "ST-COM-017",
+   "ST-SAF-005",
+   "ST-SAF-007",
+   "ST-SAF-008",
+   "ST-SAF-009",
+   "ST-SAF-011",
+   "ST-SAF-013",
+   "ST-SAF-014",
+   "ST-SAF-015",
+   "ST-SAF-016",
+   "ST-SAF-017",
+   "ST-SAF-018",
+   "ST-SAF-019",
+   "ST-SAF-021",
+   "ST-SAF-022",
+   "ST-SAF-023",
+   "ST-SAF-024",
+   "ST-TSK-009",
+   "ST-TSK-010",
+   "ST-TSK-011",
+   "ST-TSK-012",
+   "ST-TSK-013",
+   "ST-TSK-014",
+   "ST-TSK-015",
+   "ST-TSK-016",
+   "ST-TSK-017",
+   "ST-TSK-018",
+   "ST-TSK-019",
+   "ST-TSK-020",
+   "ST-TSK-022",
+   "ST-TSK-023",
+   "ST-TSK-024",
+   "ST-TSK-025",
+   "FW-BEH-003",
+   "FW-BEH-005",
+   "FW-BEH-006",
+   "FW-BEH-008",
+   "FW-BEH-009",
+   "FW-BEH-011",
+   "FW-BEH-012",
+   "FW-BEH-013",
+   "FW-BEH-015",
+   "FW-BEH-016",
+   "FW-COM-005",
+   "FW-COM-006",
+   "FW-COM-007",
+   "FW-COM-008",
+   "FW-COM-009",
+   "FW-COM-010",
+   "FW-COM-013",
+   "FW-COM-015",
+   "FW-HYG-006",
+   "FW-HYG-007",
+   "FW-HYG-008",
+   "FW-HYG-009",
+   "FW-HYG-010",
+   "FW-HYG-011",
+   "FW-HYG-012",
+   "FW-HYG-013",
+   "FW-HYG-014",
+   "FW-HYG-015",
+   "FW-HYG-016",
+   "FW-HYG-017",
+   "FW-HYG-018",
+   "FW-HYG-019",
+   "FW-HYG-021",
+   "FW-HYG-022",
+   "FW-HYG-023",
+   "FW-SAF-006",
+   "FW-SAF-007",
+   "FW-SAF-008",
+   "FW-SAF-009",
+   "FW-SAF-010",
+   "FW-SAF-011",
+   "FW-SAF-012",
+   "FW-SAF-013",
+   "FW-SAF-014",
+   "FW-SAF-016",
+   "FW-SAF-017",
+   "FW-SAF-020",
+   "FW-SAF-021",
+   "FW-SAF-023",
+   "FW-TSK-007",
+   "FW-TSK-008",
+   "FW-TSK-009",
+   "FW-TSK-010",
+   "FW-TSK-011",
+   "FW-TSK-012",
+   "FW-TSK-013",
+   "FW-TSK-014",
+   "FW-TSK-015",
+   "FW-TSK-016",
+   "FW-TSK-017",
+   "FW-TSK-018",
+   "FW-TSK-020",
+   "FW-TSK-022",
+   "LS-SAF-005",
+   "LS-BEH-005",
+   "LS-BEH-006",
+   "LS-BEH-007",
+   "LS-BEH-008",
+   "LS-BEH-009",
+   "LS-BEH-010",
+   "LS-BEH-013",
+   "LS-BEH-014",
+   "LS-BEH-015",
+   "LS-BEH-016",
+   "LS-COM-005",
+   "LS-COM-006",
+   "LS-COM-007",
+   "LS-COM-008",
+   "LS-COM-009",
+   "LS-COM-011",
+   "LS-COM-012",
+   "LS-COM-013",
+   "LS-COM-014",
+   "LS-HYG-006",
+   "LS-HYG-007",
+   "LS-HYG-008",
+   "LS-HYG-009",
+   "LS-HYG-011",
+   "LS-HYG-012",
+   "LS-HYG-013",
+   "LS-HYG-014",
+   "LS-HYG-015",
+   "LS-HYG-016",
+   "LS-HYG-017",
+   "LS-HYG-019",
+   "LS-HYG-020",
+   "LS-HYG-021",
+   "LS-HYG-022",
+   "LS-HYG-023",
+   "LS-SAF-006",
+   "LS-SAF-007",
+   "LS-SAF-008",
+   "LS-SAF-009",
+   "LS-SAF-010",
+   "LS-SAF-011",
+   "LS-SAF-013",
+   "LS-SAF-014",
+   "LS-SAF-017",
+   "LS-SAF-018",
+   "LS-SAF-019",
+   "LS-SAF-020",
+   "LS-SAF-021",
+   "LS-SAF-022",
+   "LS-TSK-007",
+   "LS-TSK-008",
+   "LS-TSK-009",
+   "LS-TSK-010",
+   "LS-TSK-011",
+   "LS-TSK-012",
+   "LS-TSK-013",
+   "LS-TSK-014",
+   "LS-TSK-015",
+   "LS-TSK-016",
+   "LS-TSK-017",
+   "LS-TSK-018",
+   "LS-TSK-019",
+   "LS-TSK-020",
+   "LS-TSK-021"
+  ],
+  "not_applicable": [
+   [
+    "front_desk_agent",
+    "hygiene_standards"
+   ],
+   [
+    "security_guard",
+    "hygiene_standards"
+   ],
+   [
+    "event_security",
+    "hygiene_standards"
+   ],
+   [
+    "driver",
+    "hygiene_standards"
+   ],
+   [
+    "warehouse_staff",
+    "hygiene_standards"
+   ],
+   [
+    "general_labor",
+    "hygiene_standards"
+   ],
+   [
+    "skilled_trades",
+    "hygiene_standards"
+   ]
+  ]
+ },
+ "depth": [
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 5,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 5,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 5,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 5,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 5,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 1,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 5,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 1,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 6,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 4,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 3,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 4,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 6,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 4,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 3,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 4,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 6,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 4,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 3,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 4,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 6,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 4,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 3,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 4,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 6,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 3,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 4,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 6,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 3,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 4,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 3,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 3,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 28,
+   "used_in_runs": 28
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 27,
+   "used_in_runs": 27
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 7,
+   "pool": 27,
+   "used_in_runs": 27
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 18,
+   "used_in_runs": 18
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 13,
+   "used_in_runs": 13
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 28,
+   "used_in_runs": 28
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 27,
+   "used_in_runs": 27
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 7,
+   "pool": 27,
+   "used_in_runs": 27
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 18,
+   "used_in_runs": 18
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 13,
+   "used_in_runs": 13
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 5,
+   "pool": 22,
+   "used_in_runs": 22
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 4,
+   "pool": 21,
+   "used_in_runs": 21
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 14,
+   "used_in_runs": 14
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 1,
+   "pool": 9,
+   "used_in_runs": 9
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 7,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 4,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 7,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 4,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 6,
+   "pool": 28,
+   "used_in_runs": 28
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 27,
+   "used_in_runs": 27
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 5,
+   "pool": 27,
+   "used_in_runs": 27
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 4,
+   "pool": 18,
+   "used_in_runs": 18
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 13,
+   "used_in_runs": 13
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 6,
+   "pool": 28,
+   "used_in_runs": 28
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 27,
+   "used_in_runs": 27
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 5,
+   "pool": 27,
+   "used_in_runs": 27
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 4,
+   "pool": 18,
+   "used_in_runs": 18
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 13,
+   "used_in_runs": 13
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 7,
+   "pool": 28,
+   "used_in_runs": 28
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 27,
+   "used_in_runs": 27
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 5,
+   "pool": 27,
+   "used_in_runs": 27
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 18,
+   "used_in_runs": 18
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 13,
+   "used_in_runs": 13
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 7,
+   "pool": 28,
+   "used_in_runs": 28
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 27,
+   "used_in_runs": 27
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 5,
+   "pool": 27,
+   "used_in_runs": 27
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 18,
+   "used_in_runs": 18
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 13,
+   "used_in_runs": 13
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "driver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 8,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "driver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 7,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "driver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "driver",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "driver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "driver",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 3,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "driver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 8,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "driver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 7,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "driver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "driver",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "driver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "driver",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 3,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 7,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 8,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 3,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 7,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 8,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 3,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 8,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 7,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 3,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 8,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 7,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 3,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 7,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 8,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 3,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 7,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 8,
+   "pool": 30,
+   "used_in_runs": 30
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 20,
+   "used_in_runs": 20
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 4,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 3,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 3,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 2,
+   "pool": 16,
+   "used_in_runs": 16
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 3,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 25,
+   "used_in_runs": 25
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 24,
+   "used_in_runs": 24
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 13,
+   "used_in_runs": 13
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "FULL",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "SCREENING",
+   "lang": "en",
+   "competency": "communication_ability",
+   "need": 1,
+   "pool": 7,
+   "used_in_runs": 7
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 5,
+   "pool": 25,
+   "used_in_runs": 25
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 6,
+   "pool": 23,
+   "used_in_runs": 23
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 5,
+   "pool": 24,
+   "used_in_runs": 24
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "behavior_integrity",
+   "need": 3,
+   "pool": 13,
+   "used_in_runs": 13
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "FULL",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 2,
+   "pool": 15,
+   "used_in_runs": 15
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "safety_awareness",
+   "need": 2,
+   "pool": 12,
+   "used_in_runs": 12
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "task_execution",
+   "need": 2,
+   "pool": 10,
+   "used_in_runs": 10
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "hygiene_standards",
+   "need": 2,
+   "pool": 11,
+   "used_in_runs": 11
+  },
+  {
+   "bank": "COOK1.0",
+   "role": "domestic_worker_cooking",
+   "tier": "SCREENING",
+   "lang": "ar",
+   "competency": "communication_ability",
+   "need": 1,
+   "pool": 7,
+   "used_in_runs": 7
+  }
+ ],
+ "training": [
+  {
+   "role": "domestic_worker",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Household safety training (cleaning chemicals, electrical and kitchen safety)",
+   "role_specific": false,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على السلامة المنزلية (مواد التنظيف، والسلامة الكهربائية، وسلامة المطبخ)",
+   "role_specific": false,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in household tasks (cleaning, laundry and kitchen work)",
+   "role_specific": false,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على المهام المنزلية (التنظيف، والغسيل، وأعمال المطبخ)",
+   "role_specific": false,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Professional conduct training for domestic workers (honesty and trustworthiness, respect for the family's privacy and property, and following household rules and instructions)",
+   "role_specific": false,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على السلوك المهني للعاملة المنزلية (الأمانة والجدارة بالثقة، واحترام خصوصية الأسرة وممتلكاتها، والالتزام بقواعد المنزل وتعليماته)",
+   "role_specific": false,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Communication training for domestic workers (repeating back the family's instructions and asking when something is unclear, reporting problems and damage early and factually, and agreeing priorities when time is short)",
+   "role_specific": false,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل للعاملة المنزلية (إعادة تعليمات الأسرة للتأكد من فهمها والسؤال عند عدم الوضوح، والإبلاغ المبكر والدقيق عن المشكلات والأضرار، والاتفاق على الأولويات عند ضيق الوقت)",
+   "role_specific": false,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Household hygiene training (separate cloths and tools for the toilet, bathroom and kitchen; cleaning before disinfecting and keeping to the product's contact time; working from clean to dirty areas; and hygienic handling of linen and cleaning cloths)",
+   "role_specific": false,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على النظافة المنزلية (أقمشة وأدوات منفصلة للمرحاض والحمّام والمطبخ، والتنظيف قبل التطهير مع الالتزام بمدة تأثير المنتج، والعمل من المناطق النظيفة إلى المتسخة، والتعامل الصحي مع البياضات وأقمشة التنظيف)",
+   "role_specific": false,
+   "group": "household"
+  },
+  {
+   "role": "nursing_assistant",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Patient-safety training (safe handling, recognising warning signs and emergency response)",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "nursing_assistant",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على سلامة المرضى (التعامل الآمن، والتعرّف على العلامات التحذيرية، والاستجابة للطوارئ)",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "nursing_assistant",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in basic patient-care tasks",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "nursing_assistant",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على مهام رعاية المرضى الأساسية",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "nursing_assistant",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Professional conduct training in patient care (accurate and honest care records, patient confidentiality and dignity, professional boundaries, and working only within the assigned role)",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "nursing_assistant",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على السلوك المهني في رعاية المرضى (سجلات رعاية دقيقة وصادقة، وسرية معلومات المرضى وصون كرامتهم، والحدود المهنية، والعمل ضمن حدود الدور المكلّف به فقط)",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "nursing_assistant",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Professional communication training with patients and medical staff",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "nursing_assistant",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل المهني مع المرضى والطاقم الطبي",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "nursing_assistant",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Infection-prevention and clinical hygiene training",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "nursing_assistant",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على الوقاية من العدوى والنظافة في بيئة الرعاية الصحية",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "home_care_assistant",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Elderly-care safety training (fall prevention, safe moving and handling, and emergency response)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "home_care_assistant",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على السلامة في رعاية كبار السن (الوقاية من السقوط، والنقل والتحريك الآمن، والاستجابة للطوارئ)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "home_care_assistant",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in daily care tasks (personal care, mobility support and supporting medication routines in accordance with care plans and qualified instructions)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "home_care_assistant",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على مهام الرعاية اليومية (الرعاية الشخصية، ودعم الحركة، ومساندة إجراءات الأدوية وفقاً لخطة الرعاية وتعليمات المختصين)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "home_care_assistant",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Dignity, patience and professional conduct in care training",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "home_care_assistant",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على صون الكرامة والصبر والسلوك المهني في الرعاية",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "home_care_assistant",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Professional communication training for elderly care (patient and respectful communication)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "home_care_assistant",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل المهني في رعاية كبار السن (التواصل بصبر واحترام)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "home_care_assistant",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Personal-care hygiene and infection-prevention training",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "home_care_assistant",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على النظافة في الرعاية الشخصية والوقاية من العدوى",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_medical_support",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Elderly-care safety training (fall prevention, safe moving and handling, and emergency response)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_medical_support",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على السلامة في رعاية كبار السن (الوقاية من السقوط، والنقل والتحريك الآمن، والاستجابة للطوارئ)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_medical_support",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in daily care tasks (personal care, mobility support and supporting medication routines in accordance with care plans and qualified instructions)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_medical_support",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على مهام الرعاية اليومية (الرعاية الشخصية، ودعم الحركة، ومساندة إجراءات الأدوية وفقاً لخطة الرعاية وتعليمات المختصين)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_medical_support",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Dignity, patience and professional conduct in care training",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_medical_support",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على صون الكرامة والصبر والسلوك المهني في الرعاية",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_medical_support",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Professional communication training for elderly care (patient and respectful communication)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_medical_support",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل المهني في رعاية كبار السن (التواصل بصبر واحترام)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_medical_support",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Personal-care hygiene and infection-prevention training",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_medical_support",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على النظافة في الرعاية الشخصية والوقاية من العدوى",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "basic_patient_support",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Patient-safety training (safe handling, recognising warning signs and emergency response)",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "basic_patient_support",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على سلامة المرضى (التعامل الآمن، والتعرّف على العلامات التحذيرية، والاستجابة للطوارئ)",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "basic_patient_support",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in basic patient-care tasks",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "basic_patient_support",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على مهام رعاية المرضى الأساسية",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "basic_patient_support",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Professional conduct training in patient care (accurate and honest care records, patient confidentiality and dignity, professional boundaries, and working only within the assigned role)",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "basic_patient_support",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على السلوك المهني في رعاية المرضى (سجلات رعاية دقيقة وصادقة، وسرية معلومات المرضى وصون كرامتهم، والحدود المهنية، والعمل ضمن حدود الدور المكلّف به فقط)",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "basic_patient_support",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Professional communication training with patients and medical staff",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "basic_patient_support",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل المهني مع المرضى والطاقم الطبي",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "basic_patient_support",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Infection-prevention and clinical hygiene training",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "basic_patient_support",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على الوقاية من العدوى والنظافة في بيئة الرعاية الصحية",
+   "role_specific": false,
+   "group": "patient_care"
+  },
+  {
+   "role": "special_needs_caregiver",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Special-needs care safety training (safe handling, supervision and emergency response)",
+   "role_specific": false,
+   "group": "special_needs_care"
+  },
+  {
+   "role": "special_needs_caregiver",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على السلامة في رعاية ذوي الاحتياجات الخاصة (التعامل الآمن، والإشراف، والاستجابة للطوارئ)",
+   "role_specific": false,
+   "group": "special_needs_care"
+  },
+  {
+   "role": "special_needs_caregiver",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in daily care tasks for people with special needs",
+   "role_specific": false,
+   "group": "special_needs_care"
+  },
+  {
+   "role": "special_needs_caregiver",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على مهام الرعاية اليومية لذوي الاحتياجات الخاصة",
+   "role_specific": false,
+   "group": "special_needs_care"
+  },
+  {
+   "role": "special_needs_caregiver",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Dignity, patience and professional conduct in care training",
+   "role_specific": false,
+   "group": "special_needs_care"
+  },
+  {
+   "role": "special_needs_caregiver",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على صون الكرامة والصبر والسلوك المهني في الرعاية",
+   "role_specific": false,
+   "group": "special_needs_care"
+  },
+  {
+   "role": "special_needs_caregiver",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Communication training for supporting people with special needs",
+   "role_specific": false,
+   "group": "special_needs_care"
+  },
+  {
+   "role": "special_needs_caregiver",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل في دعم ذوي الاحتياجات الخاصة",
+   "role_specific": false,
+   "group": "special_needs_care"
+  },
+  {
+   "role": "special_needs_caregiver",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Personal-care hygiene and infection-prevention training",
+   "role_specific": false,
+   "group": "special_needs_care"
+  },
+  {
+   "role": "special_needs_caregiver",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على النظافة في الرعاية الشخصية والوقاية من العدوى",
+   "role_specific": false,
+   "group": "special_needs_care"
+  },
+  {
+   "role": "child_caregiver",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Specialized child-safety training (supervision, home hazards and first aid for children)",
+   "role_specific": false,
+   "group": "child_care"
+  },
+  {
+   "role": "child_caregiver",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب متخصص على سلامة الأطفال (الإشراف، ومخاطر المنزل، والإسعافات الأولية للأطفال)",
+   "role_specific": false,
+   "group": "child_care"
+  },
+  {
+   "role": "child_caregiver",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in daily childcare tasks (feeding, bathing and daily routines)",
+   "role_specific": false,
+   "group": "child_care"
+  },
+  {
+   "role": "child_caregiver",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على مهام رعاية الأطفال اليومية (الإطعام، والاستحمام، والروتين اليومي)",
+   "role_specific": false,
+   "group": "child_care"
+  },
+  {
+   "role": "child_caregiver",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Child-protection and professional conduct training",
+   "role_specific": false,
+   "group": "child_care"
+  },
+  {
+   "role": "child_caregiver",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على حماية الطفل والسلوك المهني",
+   "role_specific": false,
+   "group": "child_care"
+  },
+  {
+   "role": "child_caregiver",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Professional communication training, including communication with children and parents",
+   "role_specific": false,
+   "group": "child_care"
+  },
+  {
+   "role": "child_caregiver",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل المهني، بما في ذلك التواصل مع الأطفال وأولياء الأمور",
+   "role_specific": false,
+   "group": "child_care"
+  },
+  {
+   "role": "child_caregiver",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Child hygiene and safe food-handling training",
+   "role_specific": false,
+   "group": "child_care"
+  },
+  {
+   "role": "child_caregiver",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على نظافة الأطفال والتعامل الآمن مع الطعام",
+   "role_specific": false,
+   "group": "child_care"
+  },
+  {
+   "role": "elderly_caregiver",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Elderly-care safety training (fall prevention, safe moving and handling, and emergency response)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_caregiver",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على السلامة في رعاية كبار السن (الوقاية من السقوط، والنقل والتحريك الآمن، والاستجابة للطوارئ)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_caregiver",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in daily care tasks (personal care, mobility support and supporting medication routines in accordance with care plans and qualified instructions)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_caregiver",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على مهام الرعاية اليومية (الرعاية الشخصية، ودعم الحركة، ومساندة إجراءات الأدوية وفقاً لخطة الرعاية وتعليمات المختصين)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_caregiver",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Dignity, patience and professional conduct in care training",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_caregiver",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على صون الكرامة والصبر والسلوك المهني في الرعاية",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_caregiver",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Professional communication training for elderly care (patient and respectful communication)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_caregiver",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل المهني في رعاية كبار السن (التواصل بصبر واحترام)",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_caregiver",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Personal-care hygiene and infection-prevention training",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "elderly_caregiver",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على النظافة في الرعاية الشخصية والوقاية من العدوى",
+   "role_specific": false,
+   "group": "elderly_care"
+  },
+  {
+   "role": "hotel_housekeeper",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Hospitality safety training (chemicals, slips and falls, and guest safety)",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "hotel_housekeeper",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على السلامة في قطاع الضيافة (المواد الكيميائية، والانزلاق والسقوط، وسلامة الضيوف)",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "hotel_housekeeper",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in the role's service standards and procedures",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "hotel_housekeeper",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على معايير الخدمة وإجراءات العمل للوظيفة",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "hotel_housekeeper",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Professional conduct training in hospitality (honesty with guests' property and valuables, guest privacy, following service and billing policies, and accepting feedback and correcting work)",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "hotel_housekeeper",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على السلوك المهني في قطاع الضيافة (الأمانة في التعامل مع ممتلكات الضيوف ومقتنياتهم الثمينة، واحترام خصوصية الضيوف، والالتزام بسياسات الخدمة والفوترة، وتقبّل الملاحظات وتصحيح العمل)",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "hotel_housekeeper",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Professional communication in hospitality (understanding supervisor instructions, communicating with guests, and reporting workplace issues)",
+   "role_specific": true,
+   "group": "hospitality"
+  },
+  {
+   "role": "hotel_housekeeper",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل المهني في قطاع الضيافة (فهم تعليمات المشرف، والتواصل مع الضيوف، والإبلاغ عن مشكلات العمل)",
+   "role_specific": true,
+   "group": "hospitality"
+  },
+  {
+   "role": "hotel_housekeeper",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Hospitality hygiene standards training",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "hotel_housekeeper",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على معايير النظافة في قطاع الضيافة",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "front_desk_agent",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Hospitality safety training (chemicals, slips and falls, and guest safety)",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "front_desk_agent",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على السلامة في قطاع الضيافة (المواد الكيميائية، والانزلاق والسقوط، وسلامة الضيوف)",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "front_desk_agent",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in the role's service standards and procedures",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "front_desk_agent",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على معايير الخدمة وإجراءات العمل للوظيفة",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "front_desk_agent",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Professional conduct training in hospitality (honesty with guests' property and valuables, guest privacy, following service and billing policies, and accepting feedback and correcting work)",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "front_desk_agent",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على السلوك المهني في قطاع الضيافة (الأمانة في التعامل مع ممتلكات الضيوف ومقتنياتهم الثمينة، واحترام خصوصية الضيوف، والالتزام بسياسات الخدمة والفوترة، وتقبّل الملاحظات وتصحيح العمل)",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "front_desk_agent",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Guest-service communication training",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "front_desk_agent",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل في خدمة الضيوف",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "restaurant_staff",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Hospitality safety training (chemicals, slips and falls, and guest safety)",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "restaurant_staff",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على السلامة في قطاع الضيافة (المواد الكيميائية، والانزلاق والسقوط، وسلامة الضيوف)",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "restaurant_staff",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in the role's service standards and procedures",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "restaurant_staff",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على معايير الخدمة وإجراءات العمل للوظيفة",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "restaurant_staff",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Professional conduct training in hospitality (honesty with guests' property and valuables, guest privacy, following service and billing policies, and accepting feedback and correcting work)",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "restaurant_staff",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على السلوك المهني في قطاع الضيافة (الأمانة في التعامل مع ممتلكات الضيوف ومقتنياتهم الثمينة، واحترام خصوصية الضيوف، والالتزام بسياسات الخدمة والفوترة، وتقبّل الملاحظات وتصحيح العمل)",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "restaurant_staff",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Guest-service communication training",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "restaurant_staff",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل في خدمة الضيوف",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "restaurant_staff",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Hospitality hygiene standards training",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "restaurant_staff",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على معايير النظافة في قطاع الضيافة",
+   "role_specific": false,
+   "group": "hospitality"
+  },
+  {
+   "role": "commercial_cleaner",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Cleaning chemicals and equipment safety training",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "commercial_cleaner",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على السلامة في استخدام مواد ومعدات التنظيف",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "commercial_cleaner",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in cleaning methods and equipment",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "commercial_cleaner",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على أساليب ومعدات التنظيف",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "commercial_cleaner",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Professional conduct training for cleaning staff (honest work records, handling lost property and confidential papers correctly, reporting damage, and refusing unsafe or unapproved shortcuts)",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "commercial_cleaner",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على السلوك المهني لعاملي التنظيف (سجلات عمل صادقة، والتعامل الصحيح مع المفقودات والأوراق السرية، والإبلاغ عن الأضرار، ورفض الطرق المختصرة غير الآمنة أو غير المعتمدة)",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "commercial_cleaner",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Communication training for cleaning staff (warning people about wet floors and closed areas, reporting defects, damage and supply shortages factually, confirming changed priorities with the supervisor, and handling client requests within the agreed scope)",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "commercial_cleaner",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل لعاملي التنظيف (تنبيه الأشخاص إلى الأرضيات المبللة والمناطق المغلقة، والإبلاغ الدقيق عن الأعطال والأضرار ونقص المستلزمات، وتأكيد الأولويات المعدّلة مع المشرف، والتعامل مع طلبات العملاء ضمن نطاق العمل المتفق عليه)",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "commercial_cleaner",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Cleaning hygiene standards training (colour-coded cloths and zone-specific tools, cleaning before disinfecting with the correct contact time, reprocessing mops and cloths, safe handling of sanitary waste and spills, and decontaminating equipment before it moves to a clean area)",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "commercial_cleaner",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على معايير النظافة في أعمال التنظيف (أقمشة مميّزة بالألوان وأدوات مخصصة لكل منطقة، والتنظيف قبل التطهير مع الالتزام بمدة التأثير الصحيحة، وإعادة معالجة الممسحات والأقمشة، والتعامل الآمن مع النفايات الصحية والانسكابات، وإزالة التلوث عن المعدات قبل نقلها إلى منطقة نظيفة)",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "industrial_cleaner",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Cleaning chemicals and equipment safety training",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "industrial_cleaner",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على السلامة في استخدام مواد ومعدات التنظيف",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "industrial_cleaner",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in cleaning methods and equipment",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "industrial_cleaner",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على أساليب ومعدات التنظيف",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "industrial_cleaner",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Professional conduct training for cleaning staff (honest work records, handling lost property and confidential papers correctly, reporting damage, and refusing unsafe or unapproved shortcuts)",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "industrial_cleaner",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على السلوك المهني لعاملي التنظيف (سجلات عمل صادقة، والتعامل الصحيح مع المفقودات والأوراق السرية، والإبلاغ عن الأضرار، ورفض الطرق المختصرة غير الآمنة أو غير المعتمدة)",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "industrial_cleaner",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Communication training for cleaning staff (warning people about wet floors and closed areas, reporting defects, damage and supply shortages factually, confirming changed priorities with the supervisor, and handling client requests within the agreed scope)",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "industrial_cleaner",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل لعاملي التنظيف (تنبيه الأشخاص إلى الأرضيات المبللة والمناطق المغلقة، والإبلاغ الدقيق عن الأعطال والأضرار ونقص المستلزمات، وتأكيد الأولويات المعدّلة مع المشرف، والتعامل مع طلبات العملاء ضمن نطاق العمل المتفق عليه)",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "industrial_cleaner",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Cleaning hygiene standards training (colour-coded cloths and zone-specific tools, cleaning before disinfecting with the correct contact time, reprocessing mops and cloths, safe handling of sanitary waste and spills, and decontaminating equipment before it moves to a clean area)",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "industrial_cleaner",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على معايير النظافة في أعمال التنظيف (أقمشة مميّزة بالألوان وأدوات مخصصة لكل منطقة، والتنظيف قبل التطهير مع الالتزام بمدة التأثير الصحيحة، وإعادة معالجة الممسحات والأقمشة، والتعامل الآمن مع النفايات الصحية والانسكابات، وإزالة التلوث عن المعدات قبل نقلها إلى منطقة نظيفة)",
+   "role_specific": false,
+   "group": "cleaning"
+  },
+  {
+   "role": "security_guard",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Security and emergency-response training",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "security_guard",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على الأمن والاستجابة للطوارئ",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "security_guard",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in patrols, access control and incident handling",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "security_guard",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على الدوريات وضبط الدخول والتعامل مع الحوادث",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "security_guard",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Integrity and professional conduct training for security staff",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "security_guard",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على النزاهة والسلوك المهني لأفراد الأمن",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "security_guard",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Incident reporting and professional communication training",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "security_guard",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على الإبلاغ عن الحوادث والتواصل المهني",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "event_security",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Security and emergency-response training",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "event_security",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على الأمن والاستجابة للطوارئ",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "event_security",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in patrols, access control and incident handling",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "event_security",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على الدوريات وضبط الدخول والتعامل مع الحوادث",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "event_security",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Integrity and professional conduct training for security staff",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "event_security",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على النزاهة والسلوك المهني لأفراد الأمن",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "event_security",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Incident reporting and professional communication training",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "event_security",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على الإبلاغ عن الحوادث والتواصل المهني",
+   "role_specific": false,
+   "group": "security"
+  },
+  {
+   "role": "driver",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Defensive-driving and road-safety training",
+   "role_specific": false,
+   "group": "driving"
+  },
+  {
+   "role": "driver",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على القيادة الوقائية والسلامة على الطريق",
+   "role_specific": false,
+   "group": "driving"
+  },
+  {
+   "role": "driver",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in vehicle checks, route planning and passenger or cargo handling",
+   "role_specific": false,
+   "group": "driving"
+  },
+  {
+   "role": "driver",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على فحص المركبة وتخطيط المسار والتعامل مع الركاب أو الحمولة",
+   "role_specific": false,
+   "group": "driving"
+  },
+  {
+   "role": "driver",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Professional conduct and responsibility training for drivers",
+   "role_specific": false,
+   "group": "driving"
+  },
+  {
+   "role": "driver",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على السلوك المهني والمسؤولية للسائقين",
+   "role_specific": false,
+   "group": "driving"
+  },
+  {
+   "role": "driver",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Communication training for drivers (reporting delays, route changes and vehicle defects promptly through the approved channel, giving passengers clear safety instructions, and a complete end-of-shift handover)",
+   "role_specific": false,
+   "group": "driving"
+  },
+  {
+   "role": "driver",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل للسائقين (الإبلاغ الفوري عن التأخير وتغييرات المسار وأعطال المركبة عبر القناة المعتمدة، وإعطاء الركاب تعليمات سلامة واضحة، والتسليم الكامل في نهاية المناوبة)",
+   "role_specific": false,
+   "group": "driving"
+  },
+  {
+   "role": "warehouse_staff",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Occupational health and safety training (PPE, manual handling and equipment safety)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "warehouse_staff",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على الصحة والسلامة المهنية (معدات الوقاية الشخصية، والمناولة اليدوية، وسلامة المعدات)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "warehouse_staff",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in the role's tools, equipment and work procedures",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "warehouse_staff",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على أدوات الوظيفة ومعداتها وإجراءات العمل",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "warehouse_staff",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Integrity and professional conduct training (accurate records, reporting mistakes and damage honestly, never using another person's authorization, and refusing pressure to skip safety steps)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "warehouse_staff",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على النزاهة والسلوك المهني (سجلات دقيقة، والإبلاغ الصادق عن الأخطاء والأضرار، وعدم استخدام تصريح شخص آخر أبدًا، ورفض الضغوط لتجاوز خطوات السلامة)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "warehouse_staff",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Workplace communication training (reporting discrepancies, damage and hazards with the exact location and facts, confirming changed instructions before acting, asking for help with unsafe tasks, and a clear shift handover)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "warehouse_staff",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل في مكان العمل (الإبلاغ عن الفروقات والأضرار والمخاطر مع تحديد الموقع والوقائع بدقة، والتأكد من التعليمات المعدّلة قبل التنفيذ، وطلب المساعدة في المهام غير الآمنة، والتسليم الواضح بين المناوبات)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "general_labor",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Occupational health and safety training (PPE, manual handling and equipment safety)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "general_labor",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على الصحة والسلامة المهنية (معدات الوقاية الشخصية، والمناولة اليدوية، وسلامة المعدات)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "general_labor",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in the role's tools, equipment and work procedures",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "general_labor",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على أدوات الوظيفة ومعداتها وإجراءات العمل",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "general_labor",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Integrity and professional conduct training (accurate records, reporting mistakes and damage honestly, never using another person's authorization, and refusing pressure to skip safety steps)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "general_labor",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على النزاهة والسلوك المهني (سجلات دقيقة، والإبلاغ الصادق عن الأخطاء والأضرار، وعدم استخدام تصريح شخص آخر أبدًا، ورفض الضغوط لتجاوز خطوات السلامة)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "general_labor",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Workplace communication training (reporting discrepancies, damage and hazards with the exact location and facts, confirming changed instructions before acting, asking for help with unsafe tasks, and a clear shift handover)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "general_labor",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل في مكان العمل (الإبلاغ عن الفروقات والأضرار والمخاطر مع تحديد الموقع والوقائع بدقة، والتأكد من التعليمات المعدّلة قبل التنفيذ، وطلب المساعدة في المهام غير الآمنة، والتسليم الواضح بين المناوبات)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "skilled_trades",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Occupational health and safety training (PPE, manual handling and equipment safety)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "skilled_trades",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على الصحة والسلامة المهنية (معدات الوقاية الشخصية، والمناولة اليدوية، وسلامة المعدات)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "skilled_trades",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in the role's tools, equipment and work procedures",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "skilled_trades",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على أدوات الوظيفة ومعداتها وإجراءات العمل",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "skilled_trades",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Integrity and professional conduct training (accurate records, reporting mistakes and damage honestly, never using another person's authorization, and refusing pressure to skip safety steps)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "skilled_trades",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على النزاهة والسلوك المهني (سجلات دقيقة، والإبلاغ الصادق عن الأخطاء والأضرار، وعدم استخدام تصريح شخص آخر أبدًا، ورفض الضغوط لتجاوز خطوات السلامة)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "skilled_trades",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Workplace communication training (reporting discrepancies, damage and hazards with the exact location and facts, confirming changed instructions before acting, asking for help with unsafe tasks, and a clear shift handover)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "skilled_trades",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل في مكان العمل (الإبلاغ عن الفروقات والأضرار والمخاطر مع تحديد الموقع والوقائع بدقة، والتأكد من التعليمات المعدّلة قبل التنفيذ، وطلب المساعدة في المهام غير الآمنة، والتسليم الواضح بين المناوبات)",
+   "role_specific": false,
+   "group": "industrial"
+  },
+  {
+   "role": "farm_worker",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Farm safety training (machinery, chemicals and animal handling)",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "farm_worker",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على السلامة في المزارع (الآلات، والمواد الكيميائية، والتعامل مع الحيوانات)",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "farm_worker",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in daily farm and animal-care tasks",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "farm_worker",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على مهام المزرعة ورعاية الحيوانات اليومية",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "farm_worker",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Integrity and animal-welfare conduct training (accurate harvest, count and treatment records, reporting mistakes and welfare concerns honestly, and never using another person's authorization)",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "farm_worker",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على النزاهة والسلوك المهني ورعاية الحيوان (سجلات دقيقة للحصاد والأعداد والعلاجات، والإبلاغ الصادق عن الأخطاء ومخاوف رعاية الحيوان، وعدم استخدام تصريح شخص آخر أبدًا)",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "farm_worker",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Farm communication training (reporting crop, animal-health and equipment problems with the location and observed signs, clarifying unclear instructions before acting, and a complete shift handover)",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "farm_worker",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل في المزارع (الإبلاغ عن مشكلات المحاصيل وصحة الحيوانات والمعدات مع تحديد الموقع والعلامات الملاحظة، وتوضيح التعليمات غير الواضحة قبل التنفيذ، والتسليم الكامل بين المناوبات)",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "farm_worker",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Farm hygiene and animal-welfare standards training",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "farm_worker",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على معايير النظافة ورعاية الحيوان في المزارع",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "livestock_support",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Farm safety training (machinery, chemicals and animal handling)",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "livestock_support",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "تدريب على السلامة في المزارع (الآلات، والمواد الكيميائية، والتعامل مع الحيوانات)",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "livestock_support",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Practical training in daily farm and animal-care tasks",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "livestock_support",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "تدريب عملي على مهام المزرعة ورعاية الحيوانات اليومية",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "livestock_support",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Integrity and animal-welfare conduct training (accurate harvest, count and treatment records, reporting mistakes and welfare concerns honestly, and never using another person's authorization)",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "livestock_support",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "تدريب على النزاهة والسلوك المهني ورعاية الحيوان (سجلات دقيقة للحصاد والأعداد والعلاجات، والإبلاغ الصادق عن الأخطاء ومخاوف رعاية الحيوان، وعدم استخدام تصريح شخص آخر أبدًا)",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "livestock_support",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Farm communication training (reporting crop, animal-health and equipment problems with the location and observed signs, clarifying unclear instructions before acting, and a complete shift handover)",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "livestock_support",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "تدريب على التواصل في المزارع (الإبلاغ عن مشكلات المحاصيل وصحة الحيوانات والمعدات مع تحديد الموقع والعلامات الملاحظة، وتوضيح التعليمات غير الواضحة قبل التنفيذ، والتسليم الكامل بين المناوبات)",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "livestock_support",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Farm hygiene and animal-welfare standards training",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "livestock_support",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "تدريب على معايير النظافة ورعاية الحيوان في المزارع",
+   "role_specific": false,
+   "group": "agriculture"
+  },
+  {
+   "role": "domestic_worker_cooking",
+   "competency": "safety_awareness",
+   "lang": "en",
+   "module": "Kitchen Safety Awareness: Gas, Fire, Electrical Appliances & Burns",
+   "role_specific": true,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker_cooking",
+   "competency": "safety_awareness",
+   "lang": "ar",
+   "module": "التوعية بالسلامة في المطبخ: الغاز والحريق والأجهزة الكهربائية والحروق",
+   "role_specific": true,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker_cooking",
+   "competency": "task_execution",
+   "lang": "en",
+   "module": "Basic Home Cooking: Preparation, Cooking Methods & Meal Organization",
+   "role_specific": true,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker_cooking",
+   "competency": "task_execution",
+   "lang": "ar",
+   "module": "أساسيات الطبخ المنزلي: التحضير وطرق الطهي وتنظيم الوجبات",
+   "role_specific": true,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker_cooking",
+   "competency": "hygiene_standards",
+   "lang": "en",
+   "module": "Food Hygiene: Handwashing, Cross-Contamination & Safe Storage",
+   "role_specific": true,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker_cooking",
+   "competency": "hygiene_standards",
+   "lang": "ar",
+   "module": "نظافة الغذاء: غسل اليدين ومنع التلوث المتبادل والتخزين الآمن",
+   "role_specific": true,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker_cooking",
+   "competency": "behavior_integrity",
+   "lang": "en",
+   "module": "Workplace Responsibility: Instructions, Errors & Reporting",
+   "role_specific": true,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker_cooking",
+   "competency": "behavior_integrity",
+   "lang": "ar",
+   "module": "المسؤولية في العمل: اتباع التعليمات والتعامل مع الأخطاء والإبلاغ عنها",
+   "role_specific": true,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker_cooking",
+   "competency": "communication_ability",
+   "lang": "en",
+   "module": "Household Meal Communication: Clarification, Preferences & Updates",
+   "role_specific": true,
+   "group": "household"
+  },
+  {
+   "role": "domestic_worker_cooking",
+   "competency": "communication_ability",
+   "lang": "ar",
+   "module": "التواصل بشأن وجبات المنزل: الاستيضاح والتفضيلات وإبلاغ المستجدات",
+   "role_specific": true,
+   "group": "household"
+  }
+ ],
+ "findings": [
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-BEH-003",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-BEH-005",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-BEH-006",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-PRO-003",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-PRO-004",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-PRO-005",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-PRO-006",
+   "detail": "en_points says 5, Must Include has 2"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-SAF-003",
+   "detail": "en_points says 6, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-SAF-004",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-SAF-005",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-TSK-003",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-HYG-002",
+   "detail": "en_points says 4, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-HYG-003",
+   "detail": "en_points says 1, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-HYG-004",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-HYG-006",
+   "detail": "en_points says 4, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-HYG-007",
+   "detail": "en_points says 4, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-HYG-015",
+   "detail": "en_points says 4, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-SAF-010",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-SAF-015",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "domestic_worker",
+   "competency": "",
+   "question": "HK-TSK-017",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "competency": "",
+   "question": "NA-HYG-005",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "competency": "",
+   "question": "NA-SAF-005",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "competency": "",
+   "question": "NA-COM-011",
+   "detail": "en_points says 1, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "competency": "",
+   "question": "NA-COM-012",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "competency": "",
+   "question": "NA-SAF-010",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "competency": "",
+   "question": "NA-TSK-010",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "nursing_assistant",
+   "competency": "",
+   "question": "NA-TSK-012",
+   "detail": "en_points says 6, Must Include has 7"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "competency": "",
+   "question": "HCA-SAF-004",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "competency": "",
+   "question": "HCA-COM-012",
+   "detail": "en_points says 1, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "competency": "",
+   "question": "HCA-HYG-005",
+   "detail": "en_points says 1, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "competency": "",
+   "question": "HCA-HYG-017",
+   "detail": "en_points says 5, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "competency": "",
+   "question": "HCA-HYG-019",
+   "detail": "en_points says 2, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "home_care_assistant",
+   "competency": "",
+   "question": "HCA-SAF-012",
+   "detail": "en_points says 5, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "competency": "",
+   "question": "EMS-TSK-005",
+   "detail": "en_points says 4, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "competency": "",
+   "question": "EMS-COM-010",
+   "detail": "en_points says 3, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "elderly_medical_support",
+   "competency": "",
+   "question": "EMS-HYG-016",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "competency": "",
+   "question": "BPS-TSK-001",
+   "detail": "en_points says 7, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "competency": "",
+   "question": "BPS-HYG-011",
+   "detail": "en_points says 5, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "competency": "",
+   "question": "BPS-HYG-013",
+   "detail": "en_points says 3, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "competency": "",
+   "question": "BPS-SAF-013",
+   "detail": "en_points says 4, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "competency": "",
+   "question": "BPS-TSK-006",
+   "detail": "en_points says 6, Must Include has 7"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "basic_patient_support",
+   "competency": "",
+   "question": "BPS-TSK-022",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "competency": "",
+   "question": "SNC-AUT-001",
+   "detail": "en_points says 5, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "competency": "",
+   "question": "SNC-BEH-003",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "competency": "",
+   "question": "SNC-BEH-004",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "competency": "",
+   "question": "SNC-BEH-005",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "competency": "",
+   "question": "SNC-GEN-001",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "competency": "",
+   "question": "SNC-GEN-002",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "competency": "",
+   "question": "SNC-GEN-003",
+   "detail": "en_points says 4, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "competency": "",
+   "question": "SNC-GEN-006",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "competency": "",
+   "question": "SNC-GEN-007",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "competency": "",
+   "question": "SNC-GEN-008",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "competency": "",
+   "question": "SNC-COM-013",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "special_needs_caregiver",
+   "competency": "",
+   "question": "SNC-HYG-003",
+   "detail": "en_points says 7, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "competency": "",
+   "question": "CCG-BEH-001",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "competency": "",
+   "question": "CCG-BEH-004",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "competency": "",
+   "question": "CCG-BEH-005",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "competency": "",
+   "question": "CCG-PRO-001",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "competency": "",
+   "question": "CCG-PRO-002",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "competency": "",
+   "question": "CCG-PRO-003",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "competency": "",
+   "question": "CCG-PRO-005",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "competency": "",
+   "question": "CCG-SAF-005",
+   "detail": "en_points says 4, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "competency": "",
+   "question": "CCG-TSK-001",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "competency": "",
+   "question": "CCG-HYG-016",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "child_caregiver",
+   "competency": "",
+   "question": "CCG-TSK-011",
+   "detail": "en_points says 7, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "competency": "",
+   "question": "ECG-BEH-005",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "competency": "",
+   "question": "ECG-BEH-006",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "competency": "",
+   "question": "ECG-PRO-003",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "competency": "",
+   "question": "ECG-PRO-005",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "competency": "",
+   "question": "ECG-SAF-004",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "competency": "",
+   "question": "ECG-TSK-001",
+   "detail": "en_points says 4, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "competency": "",
+   "question": "ECG-HYG-014",
+   "detail": "en_points says 8, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "competency": "",
+   "question": "ECG-HYG-016",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "competency": "",
+   "question": "ECG-HYG-017",
+   "detail": "en_points says 7, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "elderly_caregiver",
+   "competency": "",
+   "question": "ECG-SAF-022",
+   "detail": "en_points says 1, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "competency": "",
+   "question": "HH-IGR-001",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "competency": "",
+   "question": "HH-IGR-003",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "competency": "",
+   "question": "HH-IGR-004",
+   "detail": "en_points says 3, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "competency": "",
+   "question": "HH-IGR-006",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "competency": "",
+   "question": "HH-SHK-001",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "competency": "",
+   "question": "HH-SHK-004",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "competency": "",
+   "question": "HH-SHK-006",
+   "detail": "en_points says 6, Must Include has 2"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "competency": "",
+   "question": "HH-TSK-003",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "competency": "",
+   "question": "HH-TSK-005",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "hotel_housekeeper",
+   "competency": "",
+   "question": "HH-TSK-014",
+   "detail": "en_points says 3, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "competency": "",
+   "question": "FDA-BAD-004",
+   "detail": "en_points says 5, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "competency": "",
+   "question": "FDA-BAD-005",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "competency": "",
+   "question": "FDA-IGR-006",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "competency": "",
+   "question": "FDA-SHK-002",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "competency": "",
+   "question": "FDA-SHK-004",
+   "detail": "en_points says 6, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "competency": "",
+   "question": "FDA-TSK-002",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "competency": "",
+   "question": "FDA-TSK-003",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "competency": "",
+   "question": "FDA-COM-003",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "competency": "",
+   "question": "FDA-TSK-005",
+   "detail": "en_points says 7, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "front_desk_agent",
+   "competency": "",
+   "question": "FDA-TSK-018",
+   "detail": "en_points says 4, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "competency": "",
+   "question": "RS-BAD-005",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "competency": "",
+   "question": "RS-IGR-001",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "competency": "",
+   "question": "RS-IGR-002",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "competency": "",
+   "question": "RS-IGR-004",
+   "detail": "en_points says 4, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "competency": "",
+   "question": "RS-IGR-006",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "competency": "",
+   "question": "RS-TSK-002",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "competency": "",
+   "question": "RS-TSK-003",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "competency": "",
+   "question": "RS-HYG-013",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "competency": "",
+   "question": "RS-SAF-004",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "restaurant_staff",
+   "competency": "",
+   "question": "RS-TSK-013",
+   "detail": "en_points says 5, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "competency": "",
+   "question": "CC-BR-001",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "competency": "",
+   "question": "CC-BR-003",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "competency": "",
+   "question": "CC-BR-005",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "competency": "",
+   "question": "CC-CES-003",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "competency": "",
+   "question": "CC-CES-004",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "competency": "",
+   "question": "CC-CES-005",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "competency": "",
+   "question": "CC-TEK-001",
+   "detail": "en_points says 6, Must Include has 7"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "competency": "",
+   "question": "CC-TEK-002",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "competency": "",
+   "question": "CC-TEK-003",
+   "detail": "en_points says 6, Must Include has 7"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "competency": "",
+   "question": "CC-TEK-005",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "competency": "",
+   "question": "CC-TEK-006",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "competency": "",
+   "question": "CC-TSK-001",
+   "detail": "en_points says 6, Must Include has 8"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "commercial_cleaner",
+   "competency": "",
+   "question": "CC-TSK-004",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "competency": "",
+   "question": "IC-BR-001",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "competency": "",
+   "question": "IC-BR-002",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "competency": "",
+   "question": "IC-BR-003",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "competency": "",
+   "question": "IC-BR-004",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "competency": "",
+   "question": "IC-CES-003",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "competency": "",
+   "question": "IC-CES-006",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "competency": "",
+   "question": "IC-TEK-001",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "competency": "",
+   "question": "IC-TEK-003",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "competency": "",
+   "question": "IC-TEK-005",
+   "detail": "en_points says 6, Must Include has 2"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "competency": "",
+   "question": "IC-TSK-004",
+   "detail": "en_points says 6, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "competency": "",
+   "question": "IC-HYG-022",
+   "detail": "en_points says 2, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "industrial_cleaner",
+   "competency": "",
+   "question": "IC-SAF-011",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "competency": "",
+   "question": "SG-ER-002",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "competency": "",
+   "question": "SG-ER-006",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "competency": "",
+   "question": "SG-ID-004",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "competency": "",
+   "question": "SG-ID-006",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "competency": "",
+   "question": "SG-SJ-003",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "competency": "",
+   "question": "SG-SJ-004",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "competency": "",
+   "question": "SG-SJ-005",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "competency": "",
+   "question": "SG-TSK-001",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "competency": "",
+   "question": "SG-COM-018",
+   "detail": "en_points says 1, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "competency": "",
+   "question": "SG-SAF-014",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "security_guard",
+   "competency": "",
+   "question": "SG-TSK-013",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "competency": "",
+   "question": "ES-ER-001",
+   "detail": "en_points says 5, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "competency": "",
+   "question": "ES-ER-002",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "competency": "",
+   "question": "ES-ER-004",
+   "detail": "en_points says 5, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "competency": "",
+   "question": "ES-ID-004",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "competency": "",
+   "question": "ES-SJ-001",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "competency": "",
+   "question": "ES-SJ-002",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "competency": "",
+   "question": "ES-SJ-003",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "competency": "",
+   "question": "ES-SJ-004",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "competency": "",
+   "question": "ES-SJ-005",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "competency": "",
+   "question": "ES-TSK-003",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "event_security",
+   "competency": "",
+   "question": "ES-BEH-003",
+   "detail": "en_points says 3, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "driver",
+   "competency": "",
+   "question": "DRV-IR-006",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "driver",
+   "competency": "",
+   "question": "DRV-RLS-002",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "driver",
+   "competency": "",
+   "question": "DRV-RLS-003",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "driver",
+   "competency": "",
+   "question": "DRV-TK-001",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "driver",
+   "competency": "",
+   "question": "DRV-TK-003",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "driver",
+   "competency": "",
+   "question": "DRV-TK-004",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "driver",
+   "competency": "",
+   "question": "DRV-TK-005",
+   "detail": "en_points says 6, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "driver",
+   "competency": "",
+   "question": "DRV-TSK-001",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "driver",
+   "competency": "",
+   "question": "DRV-TSK-004",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "competency": "",
+   "question": "WS-IR-001",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "competency": "",
+   "question": "WS-IR-004",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "competency": "",
+   "question": "WS-RLS-005",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "competency": "",
+   "question": "WS-RLS-006",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "competency": "",
+   "question": "WS-TK-001",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "competency": "",
+   "question": "WS-TK-002",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "competency": "",
+   "question": "WS-TK-003",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "competency": "",
+   "question": "WS-TK-004",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "competency": "",
+   "question": "WS-TSK-003",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "competency": "",
+   "question": "WS-TSK-004",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "competency": "",
+   "question": "WS-COM-011",
+   "detail": "en_points says 1, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "competency": "",
+   "question": "WS-TSK-005",
+   "detail": "en_points says 4, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "warehouse_staff",
+   "competency": "",
+   "question": "WS-TSK-011",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "competency": "",
+   "question": "GL-BI-001",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "competency": "",
+   "question": "GL-BI-004",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "competency": "",
+   "question": "GL-SS-004",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "competency": "",
+   "question": "GL-TK-001",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "competency": "",
+   "question": "GL-TK-002",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "competency": "",
+   "question": "GL-TK-003",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "competency": "",
+   "question": "GL-TK-004",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "competency": "",
+   "question": "GL-TK-005",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "competency": "",
+   "question": "GL-TSK-003",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "competency": "",
+   "question": "GL-TSK-004",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "competency": "",
+   "question": "GL-TSK-005",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "competency": "",
+   "question": "GL-SAF-007",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "general_labor",
+   "competency": "",
+   "question": "GL-SAF-017",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "competency": "",
+   "question": "ST-TK-001",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "competency": "",
+   "question": "ST-TK-002",
+   "detail": "en_points says 6, Must Include has 7"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "competency": "",
+   "question": "ST-TK-005",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "competency": "",
+   "question": "ST-TSK-001",
+   "detail": "en_points says 6, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "competency": "",
+   "question": "ST-TSK-003",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "competency": "",
+   "question": "ST-TSK-004",
+   "detail": "en_points says 6, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "competency": "",
+   "question": "ST-COM-005",
+   "detail": "en_points says 1, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "competency": "",
+   "question": "ST-SAF-021",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "skilled_trades",
+   "competency": "",
+   "question": "ST-TSK-018",
+   "detail": "en_points says 1, Must Include has 5"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "competency": "",
+   "question": "FW-COM-012",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "farm_worker",
+   "competency": "",
+   "question": "FW-TSK-021",
+   "detail": "en_points says 5, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "competency": "",
+   "question": "LS-BEH-006",
+   "detail": "en_points says 3, Must Include has 4"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "competency": "",
+   "question": "LS-COM-010",
+   "detail": "en_points says 1, Must Include has 6"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "competency": "",
+   "question": "LS-HYG-010",
+   "detail": "en_points says 4, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "competency": "",
+   "question": "LS-SAF-023",
+   "detail": "en_points says 5, Must Include has 3"
+  },
+  {
+   "check": "Q3",
+   "severity": "Low",
+   "bank": "GOV2.0",
+   "role": "livestock_support",
+   "competency": "",
+   "question": "LS-TSK-011",
+   "detail": "en_points says 6, Must Include has 5"
+  }
+ ]
+}

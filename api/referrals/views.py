@@ -23,14 +23,14 @@ from api.core.constants import AuditLogAction, AuditLogCategory
 from api.core.permisssions import IsSuperAdmin
 from api.core.public_ids import PublicIdLookupMixin, filter_by_identifier, get_by_identifier
 
-from .models import Commission, Influencer, InfluencerAgreement, InfluencerLink, InfluencerProfile, Payout, Referral
+from .models import Commission, CommissionRateAmendment, Influencer, InfluencerAgreement, InfluencerLink, InfluencerProfile, Payout, Referral
 from .onboarding import (
     LinkError, LinkService, OnboardingError, OnboardingService, agreement_pdf_bytes, format_rate,
     referral_qr_png, render_agreement_html,
 )
 from .secure_files import mask_iban, read_decrypted
 from .serializers import (
-    CommissionNoteSerializer, CommissionSerializer, CountersignSerializer, InfluencerAgreementSerializer,
+    CommissionNoteSerializer, CommissionRateAmendmentSerializer, CommissionSerializer, CountersignSerializer, InfluencerAgreementSerializer,
     InfluencerProfileAdminSerializer, InfluencerSerializer, ManualReferralSerializer, PayoutCreateSerializer,
     PayoutSerializer, ReassignReferralSerializer, ReferralSerializer, ReviewSerializer, SignSerializer,
     RegistrationSubmitSerializer,
@@ -238,7 +238,9 @@ class InfluencerAgreementViewSet(PublicIdLookupMixin, mixins.ListModelMixin, mix
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return InfluencerAgreement.objects.none()
-        qs = InfluencerAgreement.objects.select_related("influencer", "company_signed_by")
+        qs = InfluencerAgreement.objects.select_related("influencer", "company_signed_by").prefetch_related(
+            "amendments__changed_by", "amendments__agreement",
+        )
         return filter_by_identifier(qs, "influencer", self.request.query_params.get("influencer"))
 
     @action(detail=True, methods=["get"])
@@ -264,6 +266,28 @@ class InfluencerAgreementViewSet(PublicIdLookupMixin, mixins.ListModelMixin, mix
             raise ValidationError({"detail": str(exc)})
         agreement.refresh_from_db()
         return Response(InfluencerAgreementSerializer(agreement).data)
+
+
+class CommissionRateAmendmentViewSet(PublicIdLookupMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
+                                     viewsets.GenericViewSet):
+    """Every commission rate change made while the influencer's link was
+    live, with the amendment PDF sent to them (agreement §3.6 / §13)."""
+    permission_classes = PERMISSIONS
+    serializer_class = CommissionRateAmendmentSerializer
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return CommissionRateAmendment.objects.none()
+        qs = CommissionRateAmendment.objects.select_related("influencer", "agreement", "changed_by")
+        return filter_by_identifier(qs, "influencer", self.request.query_params.get("influencer"))
+
+    @action(detail=True, methods=["get"])
+    def pdf(self, request, id=None):
+        amendment = self.get_object()
+        response = HttpResponse(read_decrypted(amendment.pdf), content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="{amendment.reference}.pdf"'
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 # --- Public onboarding endpoints (the influencer has no account) -------------

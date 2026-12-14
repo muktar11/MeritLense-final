@@ -464,3 +464,39 @@ class InfluencerAgreement(TimeStampedModel):
 
     def __str__(self):
         return f"{self.reference} ({self.get_status_display()})"
+
+
+class CommissionRateAmendment(TimeStampedModel):
+    """A written record of a commission rate change for an influencer whose
+    referral link is already live (agreement §3.6 and §13: a rate change is
+    communicated to the influencer, recorded in the Company's system, and
+    applies only to purchases from the effective time; commission already
+    earned keeps its rate). Linked to the signed agreement it amends, so the
+    agreement history shows every rate that applied and when. `terms` is the
+    exact snapshot printed in the PDF; the record never changes afterwards."""
+
+    influencer = models.ForeignKey(Influencer, on_delete=models.PROTECT, related_name="rate_amendments")
+    # The signed agreement this amends; null for an influencer activated
+    # directly by an admin, who has no signed agreement on file.
+    agreement = models.ForeignKey(
+        InfluencerAgreement, on_delete=models.PROTECT, null=True, blank=True, related_name="amendments",
+    )
+    reference = models.CharField(max_length=60, unique=True)
+    sequence = models.PositiveSmallIntegerField()
+    old_b2b_commission_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    old_b2c_commission_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    new_b2b_commission_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    new_b2c_commission_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    effective_at = models.DateTimeField()
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    terms = models.JSONField(default=dict)
+    pdf = models.FileField(storage=_private_storage, upload_to=_agreement_path, max_length=255, blank=True)
+    pdf_sha256 = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        ordering = ["-effective_at"]
+
+    def __str__(self):
+        return self.reference

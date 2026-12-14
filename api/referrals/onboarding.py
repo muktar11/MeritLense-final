@@ -35,7 +35,7 @@ from api.audit.request_context import get_client_ip
 from api.audit.services import AuditLogService
 from api.core.constants import AuditLogAction, AuditLogCategory
 
-from .models import Influencer, InfluencerAgreement, InfluencerLink, InfluencerProfile, format_rate, rates_display
+from .models import CommissionRateAmendment, Influencer, InfluencerAgreement, InfluencerLink, InfluencerProfile, format_rate, rates_display
 from .secure_files import encrypt_text, read_decrypted, save_encrypted, sha256_hex
 
 logger = logging.getLogger(__name__)
@@ -277,6 +277,64 @@ def agreement_pdf_bytes(agreement):
     """The fully signed PDF once completed, otherwise the review copy."""
     field = agreement.signed_pdf if agreement.signed_pdf else agreement.draft_pdf
     return read_decrypted(field)
+
+
+def render_rate_amendment_pdf(amendment):
+    from weasyprint import HTML
+
+    from api.payments.invoice_services import _logo_data_uri
+
+    html = render_to_string("referrals/rate_amendment.html", {
+        "t": amendment.terms, "pdf": True, "logo_data_uri": _logo_data_uri(),
+    })
+    return HTML(string=html).write_pdf()
+
+
+def issue_rate_amendment(influencer, old_b2b, old_b2c, *, actor=None):
+    """Records a rate change for a live influencer as a numbered amendment to
+    their signed agreement, with its own PDF (stored encrypted, like the
+    agreement). Returns (amendment, pdf_bytes)."""
+    now = timezone.now()
+    agreement = (
+        influencer.agreements.filter(status=InfluencerAgreement.COMPLETED).order_by("-company_signed_at").first()
+    )
+    sequence = influencer.rate_amendments.count() + 1
+    base = agreement.reference if agreement else f"ML-INF-{influencer.code}"
+    reference = f"{base}-AM{sequence:02d}"
+    while CommissionRateAmendment.objects.filter(reference=reference).exists():
+        sequence += 1
+        reference = f"{base}-AM{sequence:02d}"
+    new_b2b, new_b2c = influencer.b2b_commission_rate, influencer.b2c_commission_rate
+    profile = InfluencerProfile.objects.filter(influencer=influencer).first()
+    terms = {
+        "reference": reference,
+        "sequence": sequence,
+        "issued_at": _stamp(now),
+        "effective_at": _stamp(now),
+        "agreement_reference": agreement.reference if agreement else None,
+        "agreement_version": agreement.version if agreement else None,
+        "agreement_signed_on": _long_date(agreement.company_signed_at) if agreement and agreement.company_signed_at else None,
+        "influencer_name": (profile.full_legal_name if profile else "") or influencer.name,
+        "referral_code": influencer.code,
+        "old_b2b": _optional_rate(old_b2b),
+        "old_b2c": _optional_rate(old_b2c),
+        "new_b2b": _optional_rate(new_b2b),
+        "new_b2c": _optional_rate(new_b2c),
+        "old_rates": rates_display(old_b2b, old_b2c),
+        "new_rates": rates_display(new_b2b, new_b2c),
+        "type_removed": (old_b2b is not None and new_b2b is None) or (old_b2c is not None and new_b2c is None),
+    }
+    amendment = CommissionRateAmendment(
+        influencer=influencer, agreement=agreement, reference=reference, sequence=sequence,
+        old_b2b_commission_rate=old_b2b, old_b2c_commission_rate=old_b2c,
+        new_b2b_commission_rate=new_b2b, new_b2c_commission_rate=new_b2c,
+        effective_at=now, changed_by=actor, terms=terms,
+    )
+    pdf = render_rate_amendment_pdf(amendment)
+    amendment.pdf_sha256 = sha256_hex(pdf)
+    save_encrypted(amendment.pdf, f"{reference}.pdf.bin", pdf)
+    amendment.save()
+    return amendment, pdf
 
 
 def referral_qr_png(influencer):
@@ -574,20 +632,32 @@ class OnboardingService:
         if influencer.onboarding_status in (Influencer.AWAITING_INFLUENCER_SIGNATURE, Influencer.AWAITING_COMPANY_SIGNATURE):
             cls.issue_agreement(influencer, actor=actor, request=request, reason=change)
         elif influencer.is_activated:
-            _audit(influencer, AuditLogAction.INFLUENCER_SAVED, change, actor=actor, request=request,
+            amendment, pdf = issue_rate_amendment(influencer, old_b2b, old_b2c, actor=actor)
+            _audit(influencer, AuditLogAction.INFLUENCER_SAVED,
+                   f"{change} Recorded as amendment {amendment.reference}"
+                   + (f" to agreement {amendment.agreement.reference}." if amendment.agreement_id else "."),
+                   actor=actor, request=request,
                    data={"from": {"b2b": _optional_rate(old_b2b), "b2c": _optional_rate(old_b2c)},
                          "to": {"b2b": _optional_rate(influencer.b2b_commission_rate),
-                                "b2c": _optional_rate(influencer.b2c_commission_rate)}})
-            effective = _long_date(timezone.now())
+                                "b2c": _optional_rate(influencer.b2c_commission_rate)},
+                         "amendment": amendment.reference,
+                         "agreement": amendment.agreement.reference if amendment.agreement_id else None,
+                         "sha256": amendment.pdf_sha256})
             intro = ("Your commission rates under the MeritLense Influencer Referral & Commission Agreement have been "
-                     "updated.")
-            rows = [("Previous rates", rates_display(old_b2b, old_b2c)),
+                     "updated. The attached amendment forms part of your agreement.")
+            rows = [("Amendment reference", amendment.reference),
+                    ("Previous rates", rates_display(old_b2b, old_b2c)),
                     ("New rates", influencer.rates_display),
-                    ("Applies to", f"first purchases made from {effective} onwards")]
+                    ("Applies to", f"first purchases made from {amendment.terms['effective_at']} onwards")]
+            if amendment.agreement_id:
+                rows.insert(1, ("Amends agreement", amendment.agreement.reference))
             blocks = [("p", intro), ("details", rows),
-                      ("p", "Commission already earned keeps the rate that applied when the purchase was made.")]
+                      ("p", "Commission already earned keeps the rate that applied when the purchase was made. "
+                            "Please keep the attached amendment with your agreement.")]
             text = "\n".join([intro, "", *(f"{k}: {v}" for k, v in rows)])
-            _send_on_commit(influencer, "Your MeritLense commission rates have changed", blocks, text)
+            attachments = [(f"MeritLense-rate-amendment-{amendment.reference}.pdf", pdf, "application/pdf")]
+            _send_on_commit(influencer, "Your MeritLense commission rates have changed", blocks, text,
+                            attachments=attachments)
 
     # 5. Signatures ------------------------------------------------------------------
     @classmethod

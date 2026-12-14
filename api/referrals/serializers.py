@@ -2,7 +2,10 @@ import re
 
 from rest_framework import serializers
 
-from .models import Commission, Influencer, InfluencerAgreement, InfluencerProfile, Payout, Referral
+from .models import (
+    Commission, CommissionRateAmendment, Influencer, InfluencerAgreement, InfluencerProfile, Payout, Referral,
+)
+from .models import rates_display as describe_rates
 
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{3,32}$")
 
@@ -187,8 +190,31 @@ class SignSerializer(serializers.Serializer):
         return value
 
 
+class CommissionRateAmendmentSerializer(serializers.ModelSerializer):
+    id = serializers.UUIDField(source="public_id", read_only=True)
+    agreement_reference = serializers.CharField(source="agreement.reference", read_only=True, default=None)
+    changed_by_email = serializers.EmailField(source="changed_by.email", read_only=True, default=None)
+    old_rates = serializers.SerializerMethodField()
+    new_rates = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CommissionRateAmendment
+        fields = [
+            "id", "reference", "sequence", "agreement_reference",
+            "old_b2b_commission_rate", "old_b2c_commission_rate", "new_b2b_commission_rate", "new_b2c_commission_rate",
+            "old_rates", "new_rates", "effective_at", "changed_by_email", "pdf_sha256", "created_at",
+        ]
+
+    def get_old_rates(self, obj):
+        return describe_rates(obj.old_b2b_commission_rate, obj.old_b2c_commission_rate)
+
+    def get_new_rates(self, obj):
+        return describe_rates(obj.new_b2b_commission_rate, obj.new_b2c_commission_rate)
+
+
 class InfluencerAgreementSerializer(serializers.ModelSerializer):
     id = serializers.UUIDField(source="public_id", read_only=True)
+    amendments = CommissionRateAmendmentSerializer(many=True, read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     company_signed_by_email = serializers.EmailField(source="company_signed_by.email", read_only=True, default=None)
 
@@ -199,7 +225,7 @@ class InfluencerAgreementSerializer(serializers.ModelSerializer):
             "commission_rate", "terms",
             "draft_pdf_sha256", "influencer_signature_name", "influencer_signed_at", "influencer_ip",
             "company_representative_name", "company_representative_position", "company_signed_by_email",
-            "company_signed_at", "company_ip", "signed_pdf_sha256", "superseded_reason", "created_at",
+            "company_signed_at", "company_ip", "signed_pdf_sha256", "superseded_reason", "created_at", "amendments",
         ]
 
 

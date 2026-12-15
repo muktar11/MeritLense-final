@@ -24,7 +24,7 @@ from api.core.constants import (
     AgreementMethod, AgreementType, EvaluationType, InterviewEvaluationTier, ReadinessStatus, Roles,
 )
 from api.evaluations.certificate_services import certificate_eligibility
-from api.evaluations.models import Evaluation, EvaluationReadinessCorrection, SessionEvaluationSummary
+from api.evaluations.models import Certificate, Evaluation, EvaluationReadinessCorrection, SessionEvaluationSummary
 from api.evaluations.scoring_services import Week6ScoringService
 from api.interviews.models import InterviewConfiguration
 from api.payments.models import PackageBalance
@@ -211,13 +211,47 @@ class LaunchSafeguardTests(TestCase):
                 evaluation, summary, _ = self._assess("elderly_caregiver", "AR", mode=mode)
                 self.assertEqual(evaluation.review_status, Evaluation.REVIEW_NOT_REQUIRED)
                 if mode == "low_confidence":
-                    self.assertEqual(summary.status, SessionEvaluationSummary.STATUS_PARTIALLY_EVALUATED)
-                    self.assertEqual(summary.evaluated_response_count, summary.total_response_count - 1)
-                    self.assertEqual(summary.incomplete_response_count, 1)
-                    self.assertEqual(evaluation.readiness_status, ReadinessStatus.INCOMPLETE)
+                    # HR-01 (15 Dec 2026): an answer the AI is unsure about is
+                    # scored on what it clearly shows; the result is not left
+                    # Insufficient Evidence because of it.
+                    self.assertNotEqual(summary.status, SessionEvaluationSummary.STATUS_PARTIALLY_EVALUATED)
+                    self.assertEqual(summary.evaluated_response_count, summary.total_response_count)
+                    self.assertNotEqual(evaluation.readiness_status, ReadinessStatus.INCOMPLETE)
                 else:
                     self.assertGreater(summary.evaluated_response_count, 0)
                 self.assertFalse(certificate_eligibility(evaluation, summary)[0])
+
+    def test_a_safety_concern_caps_readiness_instead_of_leaving_it_incomplete(self):
+        """HR-01 (15 Dec 2026): the interpreter's own safety concern on an
+        otherwise complete answer no longer makes the result Insufficient
+        Evidence; the result is decided, but it can never be Ready."""
+        evaluation, summary, total = self._assess("child_caregiver", "EN", mode="free_text_risk")
+        self.assertEqual(summary.status, SessionEvaluationSummary.STATUS_EVALUATED)
+        self.assertEqual(summary.evaluated_response_count, total)
+        concerns = summary.metadata["safety_concern_answers"]
+        self.assertEqual(len(concerns), 1)
+        self.assertEqual(evaluation.readiness_status, ReadinessStatus.PARTIALLY_READY)
+        self.assertIn("Possible safety concern", evaluation.readiness_override_reason)
+
+    def test_report_states_certificate_eligibility(self):
+        from api.reports.services import EvaluationReportService
+
+        evaluation, summary, _ = self._assess("security_guard", "EN", mode="unsafe_with_steps")
+        block = EvaluationReportService._certificate_eligibility_block(evaluation, summary, "en")
+        self.assertFalse(block["eligible"])
+        self.assertTrue(block["display"].startswith("Not eligible – "), block)
+        block_ar = EvaluationReportService._certificate_eligibility_block(evaluation, summary, "ar")
+        self.assertTrue(block_ar["display"].startswith("غير مؤهل – "), block_ar)
+
+        screening, summary, _ = self._assess("security_guard", "EN", tier=InterviewEvaluationTier.SCREENING)
+        block = EvaluationReportService._certificate_eligibility_block(screening, summary, "en")
+        self.assertEqual(block["code"], "SCREENING_NO_CERTIFICATE")
+        self.assertTrue(block["display"].startswith("Not included"))
+
+        ready, summary, _ = self._assess("security_guard", "EN")
+        Certificate.objects.create(evaluation=ready, candidate=ready.candidate, certificate_id="ML-2026-999999")
+        block = EvaluationReportService._certificate_eligibility_block(ready, summary, "en")
+        self.assertEqual((block["eligible"], block["display"]), (True, "Eligible – certificate ML-2026-999999 issued"))
 
     # -- 4/5. Release safeguard ---------------------------------------------
 

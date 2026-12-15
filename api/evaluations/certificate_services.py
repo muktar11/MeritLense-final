@@ -355,6 +355,36 @@ def role_competency_config(role_code, question_set_version="", evaluation_tier="
     )
 
 
+def _has_safety_concern(result):
+    artifact = getattr(result.response, "evaluation_input_artifact", None)
+    if artifact is None:
+        return False
+    if (artifact.metadata or {}).get("safety_concern"):
+        return True
+    # Evidence prepared before the flag existed records it in its reason.
+    return "Possible safety or compliance concern" in (artifact.review_reason or "")
+
+
+def safety_concern_answers(response_results):
+    """HR-01 safety net (15 Dec 2026): answers on which the interpreter
+    raised a safety or compliance concern that is not itself a critical
+    failure. They no longer leave the result incomplete or held, but such a
+    result can never be Ready: readiness is at most Partially Ready and the
+    concern is named in the readiness reason."""
+    answers = []
+    for result in response_results:
+        if result.critical_failure or not _has_safety_concern(result):
+            continue
+        answers.append({
+            "response_id": str(result.response.public_id),
+            "question_order": result.question.question_order,
+            "question_code": (result.metadata or {}).get("question_code", ""),
+            "competency_code": result.competency_code,
+            "competency_name": result.competency_name,
+        })
+    return answers
+
+
 def zero_scored_critical_answers(session, response_results):
     """OUT-07 (manager decision, 8 Dec 2026): answers in a Critical
     competency of the role that scored 0. Such an answer shows the candidate
@@ -362,8 +392,8 @@ def zero_scored_critical_answers(session, response_results):
     when the competency as a whole still meets its pass mark.
 
     Not counted here: an answer with a critical failure (unsafe action -
-    OUT-03 already gives Not Ready), one awaiting human review, and one
-    whose question carries no points. Only sessions on a role profile with
+    OUT-03 already gives Not Ready) and one whose question carries no
+    points. An answer with an AI note is counted like any other (HR-01). Only sessions on a role profile with
     Critical competencies (pooled GOV2.0+ banks, migrated roles) take part;
     legacy sessions have no Critical marking to apply it to."""
     if session is None:
@@ -378,7 +408,7 @@ def zero_scored_critical_answers(session, response_results):
         return []
     answers = []
     for result in response_results:
-        if result.critical_failure or result.requires_human_review:
+        if result.critical_failure:
             continue
         if result.max_score <= 0 or result.score > 0:
             continue
@@ -458,6 +488,12 @@ def evaluate_role_competency_readiness(summary, role_code):
     if zero_critical:
         codes = ", ".join(item.get("question_code") or f"Q{item.get('question_order')}" for item in zero_critical)
         reasons.append(f"Critical question scored 0: {codes}.")
+    # HR-01 safety net: a possible safety concern on an answer caps the
+    # result at Partially Ready.
+    concerns = (summary.metadata or {}).get("safety_concern_answers") or []
+    if concerns:
+        codes = ", ".join(item.get("question_code") or f"Q{item.get('question_order')}" for item in concerns)
+        reasons.append(f"Possible safety concern in an answer: {codes}.")
     if reasons:
         return ReadinessStatus.PARTIALLY_READY, " ".join(reasons)
 

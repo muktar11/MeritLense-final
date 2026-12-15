@@ -983,14 +983,16 @@ class EvaluationInputBuilderService:
             "review_reason": " ".join(review_reasons).strip(),
             "legal_disclaimer": LEGAL_DISCLAIMER_TEXT,
             "metadata": {
-                "score_evidence_reliable": not bool(
-                    (confidence_score is not None and confidence_score < Decimal(str(settings.AI_INTERPRETATION_MIN_CONFIDENCE))
-                     and not non_answer)
-                    or indicators.get("uncertainty_notes")
-                    or indicators.get("transcript_issues")
-                    or response.translation_status == "FAILED"
-                    or indicators.get("indicator_review_ids")
-                ),
+                # HR-01 (15 Dec 2026): only a genuine technical problem - a
+                # failed translation - leaves an answer unscored. Low
+                # confidence, uncertainty notes, the AI's answer notes and
+                # uncertain indicator observations are scored on the evidence
+                # the answer clearly gives: a point not clearly stated is a
+                # point not demonstrated. The notes stay with the answer.
+                "score_evidence_reliable": response.translation_status != "FAILED",
+                # The interpreter's own safety/compliance concern: kept as a
+                # flag so readiness can never be Ready on such an answer.
+                "safety_concern": bool(concerns),
                 "non_answer": non_answer,
                 "question_code": getattr(template, "question_code", ""),
                 "question_version": getattr(template, "question_version", ""),
@@ -1067,13 +1069,8 @@ class EvaluationInputBuilderService:
             "review_reason": " ".join(review_reasons).strip(),
             "legal_disclaimer": LEGAL_DISCLAIMER_TEXT,
             "metadata": {
-                "score_evidence_reliable": not bool(
-                    (confidence_score is not None and confidence_score < Decimal(str(settings.AI_INTERPRETATION_MIN_CONFIDENCE))
-                     and not non_answer)
-                    or interpretation.normalized_indicators.get("uncertainty_notes")
-                    or interpretation.normalized_indicators.get("transcript_issues")
-                    or response.translation_status == "FAILED"
-                ),
+                # HR-01: only a failed translation leaves an answer unscored.
+                "score_evidence_reliable": response.translation_status != "FAILED",
                 "question_code": getattr(template, "question_code", ""),
                 "question_version": getattr(template, "question_version", ""),
                 "rubric_version": response.session.rubric_version,

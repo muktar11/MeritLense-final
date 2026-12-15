@@ -15,6 +15,7 @@ from .certificate_services import (
     evaluate_role_competency_readiness,
     minimum_required_dimensions_for_role,
     required_dimensions_for_role,
+    safety_concern_answers,
     zero_scored_critical_answers,
 )
 from . import rubric_specs
@@ -633,12 +634,12 @@ class Week6ScoringService:
             status = SessionEvaluationSummary.STATUS_EVALUATION_FAILED
         elif not response_results:
             status = SessionEvaluationSummary.STATUS_PENDING
-        elif any(result.requires_human_review for result in response_results):
-            # The evidence exists, but interpretation uncertainty means a
-            # reliable outcome is unavailable. Do not release a guessed
-            # score or turn this into a zero; represent it as incomplete.
-            status = SessionEvaluationSummary.STATUS_PARTIALLY_EVALUATED
         else:
+            # HR-01 (15 Dec 2026): an AI note on an answer (low confidence,
+            # an uncertain point, a possible safety concern) no longer makes
+            # the whole result incomplete. Each answer is scored on what it
+            # clearly shows, the note stays with it, and a safety concern
+            # caps readiness (safety_concern_answers below).
             status = SessionEvaluationSummary.STATUS_EVALUATED
 
         summary, _ = SessionEvaluationSummary.objects.update_or_create(
@@ -683,6 +684,10 @@ class Week6ScoringService:
                     "zero_scored_critical_answers": zero_scored_critical_answers(
                         evaluation.session, response_results,
                     ),
+                    # HR-01 safety net: answers on which the interpreter raised
+                    # a safety or compliance concern - readiness is never
+                    # Ready with one of these.
+                    "safety_concern_answers": safety_concern_answers(response_results),
                 },
                 "generated_at": timezone.now(),
             },
@@ -807,6 +812,13 @@ class Week6ScoringService:
                     failed_names = ", ".join(sorted(failed_required_dimensions))
                     readiness_reason = f"Required competency below threshold: {failed_names}."
                     record_metadata["below_threshold_dimensions"] = sorted(failed_required_dimensions)
+                    evaluation.readiness_override_reason = readiness_reason
+                elif (summary.metadata or {}).get("safety_concern_answers"):
+                    # HR-01 safety net, legacy role path.
+                    evaluation.readiness_status = ReadinessStatus.PARTIALLY_READY
+                    evaluation.readiness_override_applied = True
+                    override_triggered = True
+                    readiness_reason = "Possible safety concern in an answer."
                     evaluation.readiness_override_reason = readiness_reason
                 else:
                     evaluation.readiness_status = ReadinessStatus.READY

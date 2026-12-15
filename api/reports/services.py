@@ -26,6 +26,7 @@ from api.audit.services import AuditLogService
 from api.evaluations.human_review_services import review_record
 from api.core.constants import AgreementStatus, AuditLogAction, AuditLogCategory, AuditLogSeverity
 from api.evaluations.models import (
+    Certificate,
     CompetencyEvaluationResult,
     ResponseEvaluationResult,
     SessionEvaluationSummary,
@@ -685,6 +686,7 @@ class EvaluationReportService:
                 else 'مشتق من تقييمات المقيّم المقدمة.' if language == 'ar' else 'Derived from submitted evaluator ratings.'
             )},
             'suggested_action': action, 'suggested_action_display': action_display,
+            'certificate_eligibility': cls._certificate_eligibility_block(evaluation, summary, language),
             'assessment_scope': 'بقيادة صاحب العمل / تقييم المقيّم' if language == 'ar' else 'Employer-led / Evaluator-rated',
             'evaluation_reliability': 'أدلة أدخلها المقيّم' if language == 'ar' else 'Evaluator-entered evidence',
             'reliability_factors': ['تقييمات وتعليقات قدمها المقيّم المسجل.' if language == 'ar' else 'Ratings and comments supplied by the recorded evaluator.'],
@@ -1870,6 +1872,62 @@ class EvaluationReportService:
             )
         return rows
 
+    # Why a result has no certificate, per certificate_eligibility code
+    # (English, Arabic). "Not included" codes are a package/tier fact, not
+    # a judgement on the candidate.
+    CERTIFICATE_NOT_INCLUDED = {
+        "SCREENING_NO_CERTIFICATE": ("Not included – a Screening assessment does not include a certificate",
+                                     "غير مشمولة – لا يتضمن التقييم المبدئي شهادة"),
+        "CERTIFICATE_DISABLED": ("Not included – the certificate is not part of this package",
+                                 "غير مشمولة – الشهادة ليست ضمن هذه الباقة"),
+    }
+    CERTIFICATE_NOT_ELIGIBLE_REASONS = {
+        "NOT_READY": ("the result is Not Ready", "النتيجة «غير جاهز»"),
+        "REQUIRED_COMPETENCY_BELOW_THRESHOLD": ("a required competency is below its pass mark",
+                                                "كفاءة مطلوبة دون حد النجاح"),
+        "INCOMPLETE": ("the evidence is insufficient for a complete result", "الأدلة غير كافية لنتيجة مكتملة"),
+        "INSUFFICIENT_COMPETENCY_COVERAGE": ("not every required competency was assessed",
+                                             "لم تُقيَّم جميع الكفاءات المطلوبة"),
+        "SUMMARY_REQUIRED": ("the assessment has not been scored", "لم يُحتسب التقييم بعد"),
+        "QUALITY_BELOW_THRESHOLD": ("the assessment quality is below the required level",
+                                    "جودة التقييم دون المستوى المطلوب"),
+        "HUMAN_REVIEW_PENDING": ("the result is awaiting human review", "النتيجة بانتظار المراجعة البشرية"),
+        "EVALUATOR_RATING_PENDING": ("the evaluator has not rated the assessment yet",
+                                     "لم يقيّم المقيّم التقييم بعد"),
+        "VERIFICATION_FAILED": ("the candidate's identity was not verified", "لم يُتحقق من هوية المرشح"),
+        "COMPLETION_UNVERIFIED": ("the assessment was not completed", "لم يكتمل التقييم"),
+        "CONSENT_REQUIRED": ("the candidate's consent is not signed", "لم يوقّع المرشح على الموافقة"),
+    }
+
+    @classmethod
+    def _certificate_eligibility_block(cls, evaluation, summary, language="en"):
+        """Certificate eligibility as the certificate gate decides it, for the
+        Executive Summary (manager's sample-report review, 15 Dec 2026):
+        eligible (and the certificate number once issued), not included in
+        the package, or not eligible with the gate's reason."""
+        from api.evaluations.certificate_services import certificate_eligibility
+
+        ar = language == "ar"
+        try:
+            eligible, code = certificate_eligibility(evaluation, summary)
+        except Exception:  # never let the eligibility line block a report
+            return None
+        if eligible:
+            certificate = Certificate.objects.filter(evaluation=evaluation).first()
+            number = getattr(certificate, "certificate_id", "") or ""
+            if number:
+                display = f"مؤهل – صدرت الشهادة {number}" if ar else f"Eligible – certificate {number} issued"
+            else:
+                display = "مؤهل للحصول على الشهادة" if ar else "Eligible for a certificate"
+            return {"eligible": True, "code": code, "certificate_id": number, "display": display}
+        if code in cls.CERTIFICATE_NOT_INCLUDED:
+            return {"eligible": False, "code": code, "certificate_id": "",
+                    "display": cls.CERTIFICATE_NOT_INCLUDED[code][1 if ar else 0]}
+        reason = cls.CERTIFICATE_NOT_ELIGIBLE_REASONS.get(code)
+        why = reason[1 if ar else 0] if reason else ""
+        display = ("غير مؤهل" if ar else "Not eligible") + (f" – {why}" if why else "")
+        return {"eligible": False, "code": code, "certificate_id": "", "display": display}
+
     @classmethod
     def _actual_human_review_required(cls, evaluation, summary):
         """Management decision A1 point 5 (9 Dec 2026): "Human Review
@@ -2259,6 +2317,7 @@ class EvaluationReportService:
                 # the competency readiness result (management review 10 Dec).
                 "identity_status": identity_verification["status_display"],
                 "identity_note": identity_verification["readiness_note"],
+                "certificate_eligibility": cls._certificate_eligibility_block(evaluation, summary, language),
                 "assessment_scope": "تقييم جاهزية القوى العاملة لما قبل التوظيف فقط" if language == "ar" else "Pre-employment Workforce Readiness Only",
                 "evaluation_reliability": reliability,
                 "reliability_factors": reliability_factors,

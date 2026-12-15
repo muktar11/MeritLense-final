@@ -191,7 +191,7 @@ class EvaluationReportService:
                 response_evidence_summary = composed["response_evidence_summary"]
                 human_review_flags = composed["human_review_flags"]
                 report_payload = composed["report_payload"]
-                requires_human_review = cls._actual_human_review_required(evaluation, summary)
+                requires_human_review = cls._actual_human_review_required(evaluation, summary, human_review_flags)
                 pdf_bytes, pdf_hash = cls._render_employer_pdf(
                     report_payload=report_payload,
                     report_number=report_number,
@@ -818,7 +818,8 @@ class EvaluationReportService:
                 'لم يتم تحديد نقاط قوة جوهرية في هذا التقييم.' if language == 'ar'
                 else 'No significant strengths identified in this assessment.'
             ]
-        return strengths[:3], risks[:3]
+        # Every rating below 60 is listed (manager review, 15 Dec 2026).
+        return strengths[:3], risks
 
     # Rating bands reuse the OUT-01 boundaries (below 40, below 60). They
     # describe each rating in the report only; the readiness outcome is
@@ -1416,8 +1417,47 @@ class EvaluationReportService:
         "none", "none noted", "none identified", "n/a", "na",
         "no issues", "no issues identified", "no issues identified in the transcript",
         "no clear issues", "no clear issues identified", "no transcript issues",
+        "no significant issues", "no significant issues detected", "no significant issues identified",
+        "no issues detected", "no major issues", "no major issues detected",
         "لا توجد مشاكل", "لا توجد مشاكل واضحة في النص",
     }
+
+    SAFETY_CONCERN_PREFIX = "Possible safety or compliance concern"
+    # A safety or compliance concern the interpreter raised, in the raw
+    # reason or in the report wording; it raises the integrity risk level.
+    _SAFETY_CONCERN_RE = re.compile(r"\b(safety|compliance)\b[^.]{0,20}\bconcern|ملاحظة سلامة", re.I)
+
+    @classmethod
+    def _ai_note_message(cls, review_reason, language="en"):
+        """The interpreter's review reason as the employer reads it: what the
+        AI noted about the answer and how the answer was scored (HR-01,
+        sample-report review 15 Dec 2026). The raw reason asked for human
+        review and listed internal indicator ids; neither belongs in a
+        report whose result was released automatically."""
+        ar = language == "ar"
+        text = review_reason or ""
+        notes = []
+        concern = re.search(re.escape(cls.SAFETY_CONCERN_PREFIX) + r":\s*(.+?)(?:\.\s|\.$|$)", text)
+        if concern:
+            detail = concern.group(1).strip()
+            notes.append(f"ملاحظة سلامة محتملة سجّلها الذكاء الاصطناعي في هذه الإجابة: {detail}." if ar
+                         else f"Possible safety concern noted by the AI in this answer: {detail}.")
+        if "Negative indicator evidence" in text:
+            notes.append("سُجّل في هذه الإجابة إجراء غير آمن أو غير صحيح." if ar
+                         else "An unsafe or incorrect action was noted in this answer.")
+        if "Uncertain or incomplete indicator observations" in text:
+            notes.append("تعذّر التأكد بوضوح من بعض النقاط المتوقعة في هذه الإجابة، فلم تُحتسب ضمن ما أظهره المرشح." if ar
+                         else "Some expected points could not be clearly confirmed in this answer, so they were not "
+                              "counted as demonstrated.")
+        if "Interpretation confidence" in text or "uncertainty notes" in text:
+            notes.append("كانت قراءة الذكاء الاصطناعي لهذه الإجابة غير مؤكدة؛ واحتُسبت الإجابة على ما تُظهره بوضوح." if ar
+                         else "The AI's reading of this answer was uncertain; the answer was scored on what it clearly shows.")
+        if "Translation failed" in text:
+            notes.append("تعذّرت ترجمة هذه الإجابة." if ar else "The translation of this answer failed.")
+        if not notes:
+            notes.append("سجّل الذكاء الاصطناعي ملاحظة على هذه الإجابة (للاطلاع فقط)." if ar
+                         else "The AI recorded a note on this answer (information only).")
+        return " ".join(notes)
 
     @classmethod
     def _is_no_issue_placeholder(cls, text):
@@ -1919,7 +1959,25 @@ class EvaluationReportService:
                 display = f"مؤهل – صدرت الشهادة {number}" if ar else f"Eligible – certificate {number} issued"
             else:
                 display = "مؤهل للحصول على الشهادة" if ar else "Eligible for a certificate"
-            return {"eligible": True, "code": code, "certificate_id": number, "display": display}
+            # Manager's review of the sample reports, 15 Dec 2026: a Partially
+            # Ready certificate (Rulebook: certificates go to Ready and
+            # Partially Ready, stating the gaps) says so here, with the gaps
+            # the certificate itself states - including a Critical answer
+            # scored 0 (OUT-07), which caps the result at Partially Ready.
+            from api.evaluations.certificate_services import _readiness_gaps
+
+            try:
+                gaps = _readiness_gaps(evaluation, summary, language)
+            except Exception:
+                gaps = []
+            if gaps:
+                joined = "، ".join(gaps) if ar else ", ".join(gaps)
+                display += (
+                    f" بمستوى «جاهز جزئيًا»؛ تذكر الشهادة الفجوات التي تحتاج إلى تدريب: {joined}."
+                    if ar else
+                    f" as Partially Ready; the certificate states the gaps that need training: {joined}."
+                )
+            return {"eligible": True, "code": code, "certificate_id": number, "display": display, "gaps": gaps}
         if code in cls.CERTIFICATE_NOT_INCLUDED:
             return {"eligible": False, "code": code, "certificate_id": "",
                     "display": cls.CERTIFICATE_NOT_INCLUDED[code][1 if ar else 0]}
@@ -1929,14 +1987,26 @@ class EvaluationReportService:
         return {"eligible": False, "code": code, "certificate_id": "", "display": display}
 
     @classmethod
-    def _actual_human_review_required(cls, evaluation, summary):
+    def _actual_human_review_required(cls, evaluation, summary, human_review_flags=None):
         """Management decision A1 point 5 (9 Dec 2026): "Human Review
         Required" shows whether the result is actually held for review - the
         evaluation's own review status, or a summary awaiting review - not
         whether the AI or the scoring engine left a note. Those notes stay in
-        human_review_flags and are shown as information only."""
+        human_review_flags and are shown as information only.
+
+        Sample-report review, 15 Dec 2026: a genuine technical trigger (a
+        failed translation, an item with no usable answer) also makes it
+        required, by the same rule the Candidate Comparison and the
+        Requires Attention queue use (api/dashboard/review_triggers.py), so
+        the report and the comparison always agree."""
+        from api.dashboard.review_triggers import has_technical_trigger
+
         held = bool(getattr(evaluation, "is_held_for_review", False))
-        return held or summary.status == SessionEvaluationSummary.STATUS_REQUIRES_HUMAN_REVIEW
+        return (
+            held
+            or summary.status == SessionEvaluationSummary.STATUS_REQUIRES_HUMAN_REVIEW
+            or has_technical_trigger(human_review_flags)
+        )
 
     @classmethod
     def _build_human_review_flags(cls, *, evaluation, summary, response_results, competency_results, language="en"):
@@ -1971,11 +2041,7 @@ class EvaluationReportService:
             response = result.response
             evaluation_input = getattr(response, "evaluation_input_artifact", None)
             interpretation = getattr(response, "ai_interpretation", None)
-            review_message = cls._normalize_text(getattr(evaluation_input, "review_reason", ""))
-            if "confidence" in review_message.lower() or "threshold" in review_message.lower():
-                review_message = (
-                    "تتطلب تفسير الإجابة مراجعة يدوية." if language == "ar" else "Response interpretation requires manual review."
-                )
+            raw_review = cls._normalize_text(getattr(evaluation_input, "review_reason", ""))
             if result.requires_human_review:
                 flags.append(
                     {
@@ -1983,8 +2049,11 @@ class EvaluationReportService:
                         "severity": "medium",
                         "source": "ai_processing",
                         "candidate_response_id": str(response.public_id),
-                        "message": review_message
-                        or ("تتطلب هذه الإجابة مراجعة بشرية." if language == "ar" else "Human review is required for this response."),
+                        # HR-01 / HR-02: an AI note is information only. It is
+                        # worded as such, never as "needs human review", and
+                        # never shows internal indicator ids.
+                        "message": cls._ai_note_message(raw_review, language),
+                        "raw_message": raw_review,
                         "requires_review": True,
                     }
                 )
@@ -2014,8 +2083,8 @@ class EvaluationReportService:
                         "source": "translation",
                         "candidate_response_id": str(response.public_id),
                         "message": cls._normalize_text(response.translation_error)
-                        or ("تتطلب ترجمة الإجابة مراجعة يدوية." if language == "ar"
-                            else "Response translation requires manual review."),
+                        or ("تعذّرت ترجمة الإجابة؛ يلزم أن يراجعها شخص." if language == "ar"
+                            else "The answer's translation failed; a person needs to check it."),
                         "requires_review": True,
                     }
                 )
@@ -2159,6 +2228,7 @@ class EvaluationReportService:
             override_triggered=critical_override,
             language=language,
             has_gaps=bool(improvement_plan),
+            gap_names=[card.get("competency") for card in improvement_plan or [] if card.get("competency")],
         )
         suggested_action, suggested_action_display = cls._derive_suggested_action(
             readiness_indicator=readiness_indicator,
@@ -2272,7 +2342,7 @@ class EvaluationReportService:
                 "competencies_required_count": len(critical_competency_status),
                 "competencies_minimum_required": cls._minimum_assessed_competencies(session.role_code),
                 "required_competency_coverage": required_competency_coverage,
-                "human_review_required": cls._actual_human_review_required(evaluation, summary),
+                "human_review_required": cls._actual_human_review_required(evaluation, summary, human_review_flags),
                 # HR-02 (15 Dec 2026): whether a person actually reviewed it.
                 "human_review_record": review_record(evaluation, language),
                 # AI and scoring notes stay listed for the reader, marked as
@@ -2363,7 +2433,7 @@ class EvaluationReportService:
                 "summary_status": summary.status,
                 "scoring_rule_set_name": summary.rule_set.name,
                 "scoring_rule_version": summary.rule_set.version,
-                "requires_human_review": cls._actual_human_review_required(evaluation, summary),
+                "requires_human_review": cls._actual_human_review_required(evaluation, summary, human_review_flags),
             },
         }
         payload["document_integrity"]["hash_value"] = cls._calculate_document_hash(payload)
@@ -2616,9 +2686,8 @@ class EvaluationReportService:
             statement = cls._risk_statement(label, language=language)
             if statement not in risks:
                 risks.append(statement)
-            if len(risks) >= 3:
-                break
-        return strengths[:3], risks[:3]
+        # Every gap is a risk: the list is not capped (manager review, 15 Dec 2026).
+        return strengths[:3], risks
 
     @classmethod
     def _build_evidence_summary(cls, *, response_evidence_summary, competency_breakdown, critical_failures, language="en"):
@@ -2880,19 +2949,24 @@ class EvaluationReportService:
                     else "Insufficient evidence was available to assess integrity risk."
                 ],
             }
-        # DOC-03: only actual integrity concerns set the level. A missing
-        # answer point is a scoring result, not an integrity risk, so it no
-        # longer raises a "High" with no evidence behind it.
-        concern_flags = [
-            flag for flag in human_review_flags
-            if flag.get("flag_type") in {"critical_failure", "low_confidence_interpretation", "transcript_issue"}
-        ]
-        risk_score = max(0, min(100, int(round(100 - float(integrity_percentage or 92)))))
+        # Sample-report review, 15 Dec 2026: the level follows the same score
+        # bands as every other risk block (below 40% High, up to 70% Medium),
+        # raised only by a recorded critical failure or a safety concern in
+        # a Behavioral answer. The AI's notes on an answer's quality are
+        # listed as evidence but never raise the level (HR-01). A real 0% is
+        # a risk score of 100 - it used to be read as "no score" and shown
+        # as 8.
         integrity_percentage = float(integrity_percentage) if integrity_percentage is not None else 100.0
-        below_threshold = bool(integrity_item and integrity_item.get("status") == "BELOW_THRESHOLD")
-        if any(flag.get("requires_review") for flag in concern_flags) or integrity_percentage < 40:
+        risk_score = max(0, min(100, int(round(100 - integrity_percentage))))
+        raising = [
+            flag for flag in human_review_flags
+            if flag.get("flag_type") == "critical_failure"
+            or (flag.get("flag_type") == "low_confidence_interpretation"
+                and cls._SAFETY_CONCERN_RE.search(f"{flag.get('raw_message') or ''} {flag.get('message') or ''}"))
+        ]
+        if raising or integrity_percentage < 40:
             level = "High"
-        elif concern_flags or below_threshold:
+        elif integrity_percentage <= 70:
             level = "Medium"
         else:
             level = "Low"
@@ -3025,6 +3099,8 @@ class EvaluationReportService:
         ar = language == "ar"
         if not improvement_plan:
             return top_risks, ""
+        # Manager review of the sample reports, 15 Dec 2026: Top Risks list
+        # every confirmed gap (no cap), in the plan's order (High first).
         specific = []
         for card in improvement_plan:
             targeted = card.get("targeted_training") or []
@@ -3047,7 +3123,7 @@ class EvaluationReportService:
         # Gap cards first, then any other recorded risk not already covered.
         covered = {card["competency"].lower() for card in improvement_plan}
         others = [r for r in top_risks if not any(name in r.lower() for name in covered)]
-        risks = (specific + others)[:3]
+        risks = specific + others
         real_strengths = [
             s for s in top_strengths
             if s not in {"No significant strengths identified in this assessment.",
@@ -3447,7 +3523,7 @@ class EvaluationReportService:
 
     @classmethod
     def _build_employer_readiness_message(cls, *, readiness_indicator, risk_indicators, override_triggered, language="en",
-                                          has_gaps=False):
+                                          has_gaps=False, gap_names=()):
         if readiness_indicator["code"] == "NOT_INCLUDED":
             return (
                 "لا تشمل هذه الباقة مستوى الجاهزية. نتائج الكفاءات والفجوات أدناه للاطلاع."
@@ -3461,6 +3537,28 @@ class EvaluationReportService:
                 if language == "ar" else
                 "Met the criteria under the rule applied when it was scored; a confirmed gap needs training."
             )
+        # Manager review of the sample reports, 15 Dec 2026: the message names
+        # the competencies with a confirmed gap, so it always matches the
+        # gap list and the Top Risks (it used to say "Safety readiness gap"
+        # whenever the safety risk was High, whatever the gaps were).
+        names = list(dict.fromkeys(gap_names or ()))
+        if names and readiness_indicator["code"] in {"PARTIALLY_READY", "NOT_READY"}:
+            joined = "، ".join(names) if language == "ar" else ", ".join(names)
+            if language == "ar":
+                lead = "لم يتم استيفاء متطلب جاهزية أساسي. " if override_triggered else ""
+                tail = (
+                    "يُنصح بالتدريب على هذه المجالات – راجع خطة التحسين."
+                    if readiness_indicator["code"] == "PARTIALLY_READY"
+                    else "يُنصح بإعادة التقييم بعد التدريب."
+                )
+                return f"{lead}فجوات مؤكدة في: {joined}. {tail}"
+            lead = "A critical readiness requirement was not met. " if override_triggered else ""
+            tail = (
+                "Training in these areas is recommended – see the Improvement Plan."
+                if readiness_indicator["code"] == "PARTIALLY_READY"
+                else "Re-evaluation after training is recommended."
+            )
+            return f"{lead}Confirmed gaps in: {joined}. {tail}"
         if language == "ar":
             if override_triggered:
                 return "لم يتم استيفاء متطلب جاهزية أساسي."

@@ -842,12 +842,15 @@ def certificate_eligibility(evaluation, summary):
     # awaiting review. A reviewer's recorded approval resolves both; the
     # threshold and coverage checks above still apply to the actual scores.
     blocking_flags = [f for f in human_review_flags if f.get("flag_type") not in INFORMATIONAL_REVIEW_FLAG_TYPES]
+    # A Not Ready result is never certified, so that is the reason given -
+    # not a pending review that cannot change it (sample-report review,
+    # 15 Dec 2026: an unsafe answer read "awaiting human review").
+    if not scheduled_evaluator_path and indicator["code"] == "NOT_READY":
+        return False, "NOT_READY"
     if not review_approved and (blocking_flags or _human_review_pending(summary)):
         return False, "HUMAN_REVIEW_PENDING"
     if session and session.is_scheduled_interview and getattr(evaluation, "evaluator_rating", None) is None:
         return False, "EVALUATOR_RATING_PENDING"
-    if not scheduled_evaluator_path and indicator["code"] == "NOT_READY":
-        return False, "NOT_READY"
     # CER-01 / OUT-05: Insufficient Evidence never receives a certificate
     # (full-system review, 14 Dec 2026: a session ended with questions
     # unanswered was certified "Partially Ready").

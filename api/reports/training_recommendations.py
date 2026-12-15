@@ -1106,10 +1106,14 @@ def build_evidence_limit_item(*, dimension, competency, status, language="en"):
             else f"The {competency} result did not show a confirmed gap, but parts of the answers could not be "
             "interpreted with enough confidence to confirm or rule one out."
         )
+        # Sample-report review, 15 Dec 2026: an information-only note, never
+        # a pending human review on an automatic result (HR-01).
         next_step = (
-            "إجراء مراجعة بشرية لإجابات هذه الكفاءة قبل اتخاذ قرار بشأن التدريب."
+            "احتُسبت هذه الإجابات على ما تُظهره بوضوح. تحقّق من هذه الكفاءة عند بدء العمل أو في إعادة "
+            "التقييم قبل اتخاذ قرار بشأن التدريب."
             if ar
-            else "Have a person review the answers for this competency before deciding on training."
+            else "These answers were scored on what they clearly show. Check this competency at onboarding or in a "
+            "reassessment before deciding on training."
         )
     elif status == INSUFFICIENT_EVIDENCE:
         explanation = (

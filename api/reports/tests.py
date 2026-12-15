@@ -2154,7 +2154,7 @@ class ImprovementPlanTrainingRecommendationTests(TestCase):
         (limit,) = self._limits(breakdown, risks)
         self.assertEqual(limit["status_display"], "Evidence Not Conclusive")
         self.assertEqual(
-            limit["next_step"], "Have a person review the answers for this competency before deciding on training.",
+            limit["next_step"], "These answers were scored on what they clearly show. Check this competency at onboarding or in a reassessment before deciding on training.",
         )
 
     def test_communication_below_threshold_stays_a_gap(self):

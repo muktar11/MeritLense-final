@@ -253,6 +253,18 @@ class LaunchSafeguardTests(TestCase):
         block = EvaluationReportService._certificate_eligibility_block(ready, summary, "en")
         self.assertEqual((block["eligible"], block["display"]), (True, "Eligible – certificate ML-2026-999999 issued"))
 
+        # Manager's sample review (15 Dec 2026): a certificate with a gap -
+        # here a Critical answer scored 0 (OUT-07) - says it is Partially
+        # Ready and names the gaps the certificate states.
+        summary.metadata = {**(summary.metadata or {}), "zero_scored_critical_answers": [
+            {"competency_code": "SAFETY", "competency_name": "Safety Awareness", "question_code": "SG-SAF-001"},
+        ]}
+        block = EvaluationReportService._certificate_eligibility_block(ready, summary, "en")
+        self.assertIn("as Partially Ready; the certificate states the gaps that need training: ", block["display"])
+        self.assertTrue(block["gaps"])
+        block_ar = EvaluationReportService._certificate_eligibility_block(ready, summary, "ar")
+        self.assertIn("جاهز جزئيًا", block_ar["display"])
+
     # -- 4/5. Release safeguard ---------------------------------------------
 
     def test_scored_safety_failure_is_visible_but_not_certifiable(self):

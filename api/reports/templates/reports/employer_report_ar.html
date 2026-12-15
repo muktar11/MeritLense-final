@@ -1144,6 +1144,8 @@
                   <span class="status-badge tone-good"><span class="status-dot">R</span>{{ summary.readiness_indicator.value }}</span>
                 {% elif summary.readiness_indicator.code == "PARTIALLY_READY" %}
                   <span class="status-badge tone-warn"><span class="status-dot">P</span>{{ summary.readiness_indicator.value }}</span>
+                {% elif summary.readiness_indicator.code == "NOT_INCLUDED" %}
+                  <span class="status-badge tone-neutral"><span class="status-dot">-</span>مستوى الجاهزية غير مشمول في هذه الباقة</span>
                 {% elif summary.readiness_indicator.code == "INCOMPLETE" %}
                   <span class="status-badge tone-neutral"><span class="status-dot">I</span>{{ summary.readiness_indicator.value }}</span>
                 {% else %}
@@ -1228,6 +1230,8 @@
                   <span class="status-badge tone-good"><span class="status-dot">1</span>جاهز</span>
                 {% elif summary.readiness_indicator.code == "PARTIALLY_READY" %}
                   <span class="status-badge tone-warn"><span class="status-dot">2</span>جاهز جزئيًا</span>
+                {% elif summary.readiness_indicator.code == "NOT_INCLUDED" %}
+                  <span class="status-badge tone-neutral"><span class="status-dot">-</span>مستوى الجاهزية غير مشمول في هذه الباقة</span>
                 {% elif summary.readiness_indicator.code == "INCOMPLETE" %}
                   <span class="status-badge tone-neutral"><span class="status-dot">I</span>أدلة غير كافية</span>
                 {% else %}
@@ -1792,6 +1796,8 @@
                 استوفى المرشح متطلبات الجاهزية الحالية للدور المقيَّم. يمكن لأصحاب العمل المضي قدمًا باستخدام ضوابط التوظيف المعتادة.
               {% elif summary.readiness_indicator.code == "PARTIALLY_READY" %}
                 تم تحديد فجوات في الجاهزية. يُنصح بالنظر في تدريب موجّه ثم إعادة تقييم المرشح مقابل متطلبات الدور.
+              {% elif summary.readiness_indicator.code == "NOT_INCLUDED" %}
+                لا تشمل هذه الباقة مستوى الجاهزية، لذا لا يُتخذ قرار بشأن الجاهزية. استخدم نتائج الكفاءات وأي فجوات مؤكدة أعلاه مع ضوابط التوظيف المعتادة.
               {% elif summary.readiness_indicator.code == "INCOMPLETE" %}
                 التغطية التقييمية غير كافية لتحديد فجوات الجاهزية لهذا الدور - هذه ليست نتيجة تفيد بوجود فجوات، ولا ينبغي اتخاذ أي قرار توظيف بناءً عليها. يُنصح باستكمال التقييم قبل المضي قدمًا.
               {% else %}

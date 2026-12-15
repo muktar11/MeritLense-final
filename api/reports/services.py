@@ -206,7 +206,7 @@ class EvaluationReportService:
                     max_score=summary.max_score,
                     overall_percentage=summary.overall_percentage,
                     readiness_status=evaluation.readiness_status,
-                    readiness_indicator=cls._resolve_readiness_indicator(evaluation, readiness_record)["value"],
+                    readiness_indicator=cls._report_readiness_indicator(evaluation, readiness_record)["value"],
                     readiness_reason=cls._get_readiness_reason(evaluation, readiness_record),
                     override_triggered=cls._get_override_triggered(evaluation, readiness_record),
                     rule_engine_version=cls._get_rule_engine_version(readiness_record),
@@ -565,6 +565,12 @@ class EvaluationReportService:
                 role_code=role_code, language=language,
             )
             if critical_item is not None:
+                # GC-02: the level is High because of the confirmed failure,
+                # not the rating; say so beside it.
+                rated = rating.safety_awareness
+                if rated is not None:
+                    score_level = 'High' if rated < 40 else 'Medium' if rated < 60 else 'Low'
+                    training.explain_raised_risk_level(critical_item, score_level=score_level, language=language)
                 improvement_plan.insert(0, critical_item)
         payload['critical_failures'] = critical_failures
         if language == 'ar':
@@ -2020,7 +2026,7 @@ class EvaluationReportService:
         is_scheduled_interview = bool(session and session.is_scheduled_interview)
         evaluator_rating_payload = cls._build_evaluator_rating(evaluation)
         readiness_record = cls._get_readiness_record(evaluation)
-        readiness_indicator = cls._resolve_readiness_indicator(evaluation, readiness_record)
+        readiness_indicator = cls._report_readiness_indicator(evaluation, readiness_record)
         readiness_reason = cls._get_readiness_reason(evaluation, readiness_record)
         override_triggered = cls._get_override_triggered(evaluation, readiness_record)
         rule_engine_version = cls._get_rule_engine_version(readiness_record)
@@ -2363,6 +2369,26 @@ class EvaluationReportService:
         if evaluation.status == "CANCELLED":
             return "ABANDONED"
         return "IN_PROGRESS"
+
+    @classmethod
+    def _report_readiness_indicator(cls, evaluation, readiness_record):
+        """The readiness shown in the report. When the package does not
+        include the readiness level (readiness switched off for the session:
+        B2B Starter, B2C Basic/Essential, B2B Screening without a package)
+        no level was ever decided, so none is shown - before this the
+        undecided PENDING status read as "Partially Ready" (full-system
+        review RD-01, Dec 2026)."""
+        if not getattr(evaluation, "readiness_indicator_enabled", True):
+            return dict(cls.READINESS_NOT_INCLUDED)
+        return cls._resolve_readiness_indicator(evaluation, readiness_record)
+
+    READINESS_NOT_INCLUDED = {
+        "value": "غير مشمول",
+        "display": "Readiness level not included in this package",
+        "display_ar": "مستوى الجاهزية غير مشمول في هذه الباقة",
+        "code": "NOT_INCLUDED",
+        "level": 0,
+    }
 
     @classmethod
     def _resolve_readiness_indicator(cls, evaluation, readiness_record):
@@ -3142,6 +3168,11 @@ class EvaluationReportService:
                 risk["evidence"] = [reason, *(risk.get("evidence") or [])][:5]
                 card["risk_level"] = priority
                 card["risk_level_display"] = training.risk_level_display(priority, language)
+            # GC-02: say why the level is above what the risk score gives.
+            if risk and isinstance(risk.get("risk_score"), (int, float)):
+                percentage = 100 - risk["risk_score"]
+                score_level = "High" if percentage < 40 else "Medium" if percentage <= 70 else "Low"
+                training.explain_raised_risk_level(card, score_level=score_level, language=language)
             for row in competency_breakdown:
                 if cls._risk_key_for_competency(row.get("competency_code"), row.get("competency_name")) == risk_key:
                     row["gap_confirmed"] = True
@@ -3354,6 +3385,12 @@ class EvaluationReportService:
     @classmethod
     def _build_employer_readiness_message(cls, *, readiness_indicator, risk_indicators, override_triggered, language="en",
                                           has_gaps=False):
+        if readiness_indicator["code"] == "NOT_INCLUDED":
+            return (
+                "لا تشمل هذه الباقة مستوى الجاهزية. نتائج الكفاءات والفجوات أدناه للاطلاع."
+                if language == "ar" else
+                "This package does not include a readiness level. The competency results and gaps below are for information."
+            )
         if readiness_indicator["code"] == "READY" and has_gaps:
             # Only a result scored before OUT-07 can be Ready with a gap.
             return (
@@ -3387,6 +3424,12 @@ class EvaluationReportService:
 
     @classmethod
     def _derive_suggested_action(cls, *, readiness_indicator, override_triggered, language="en", has_gaps=False):
+        if readiness_indicator["code"] == "NOT_INCLUDED":
+            return (
+                ("REVIEW_RESULTS", "مراجعة نتائج الكفاءات والفجوات")
+                if language == "ar" else
+                ("REVIEW_RESULTS", "Review the competency results and gaps")
+            )
         if readiness_indicator["code"] == "READY" and has_gaps and not override_triggered:
             return (
                 ("PROCEED_WITH_TRAINING", "المضي قدمًا مع التدريب على الفجوة المؤكدة")

@@ -787,6 +787,43 @@ def risk_level_display(level, language="en"):
     return _pick(RISK_LEVEL_DISPLAY.get(level, (level, level)), language)
 
 
+_LEVEL_RANK = {"Low": 1, "Medium": 2, "High": 3}
+_RAISED_CAUSE = {
+    "critical": ("a recorded critical failure", "إخفاق حرج مسجَّل"),
+    "zero_scored": ("a Critical answer that scored 0", "إجابة حرجة حصلت على صفر"),
+    "critical_competency": ("a confirmed gap in a Critical competency of this role", "فجوة مؤكدة في كفاءة حرجة لهذا الدور"),
+}
+
+
+def explain_raised_risk_level(card, *, score_level, language="en"):
+    """Full-system review GC-02 (Dec 2026): a card could read "Risk Level:
+    High" beside a low Risk Indicator Score such as 17/100, because a
+    critical failure (or a Critical-competency gap) raises the level above
+    what the score alone gives. When that happens the level states why:
+    "High (raised from Low by a recorded critical failure)". `score_level`
+    is the level the competency's score alone gives. Nothing is re-scored."""
+    level = card.get("risk_level")
+    if level not in _LEVEL_RANK or score_level not in _LEVEL_RANK:
+        return card
+    if _LEVEL_RANK[level] <= _LEVEL_RANK[score_level]:
+        return card
+    if card.get("critical"):
+        cause = "critical"
+    elif card.get("zero_scored_critical"):
+        cause = "zero_scored"
+    else:
+        cause = "critical_competency"
+    reason = _pick(_RAISED_CAUSE[cause], language)
+    shown = risk_level_display(level, language)
+    lower = risk_level_display(score_level, language)
+    card["risk_level_reason"] = reason
+    card["risk_level_display"] = (
+        f"{shown} (رُفع من {lower} بسبب {reason})" if language == "ar"
+        else f"{shown} (raised from {lower} by {reason})"
+    )
+    return card
+
+
 def training_priority(*, critical, risk_level):
     """Training Priority for a confirmed competency gap - always High,
     Medium or Low, never blank. A recorded critical failure is High; any

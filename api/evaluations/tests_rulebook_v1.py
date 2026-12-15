@@ -116,6 +116,26 @@ class RulebookScoringTests(TestCase):
         self.assertEqual(EvaluationReportService._derive_assessment_completeness(summary), 100)
         self.assertEqual(certificate_eligibility(evaluation, summary), (True, "READY"))
 
+    def test_package_without_readiness_level_shows_none_in_the_report(self):
+        # Full-system review RD-01 (Dec 2026): with readiness switched off
+        # for the session the evaluation stays PENDING, which the report
+        # showed as "Partially Ready" - a level that was never decided.
+        def readiness_off(evaluation):
+            evaluation.readiness_indicator_enabled = False
+            evaluation.save(update_fields=["readiness_indicator_enabled"])
+            evaluation.session.readiness_indicator_enabled = False
+            evaluation.session.save(update_fields=["readiness_indicator_enabled"])
+
+        evaluation, summary = self._assess(before_scoring=readiness_off)
+        self.assertEqual(evaluation.readiness_status, "PENDING")
+        report = EvaluationReportService.generate_for_evaluation(evaluation=evaluation, actor=self.owner)
+        executive = report.report_payload["executive_summary"]
+        self.assertEqual(executive["readiness_indicator"]["code"], "NOT_INCLUDED")
+        self.assertEqual(executive["readiness_indicator"]["display"], "Readiness level not included in this package")
+        self.assertEqual(executive["suggested_action"], "REVIEW_RESULTS")
+        self.assertIn("does not include a readiness level", executive["readiness_reason"]["employer_message"])
+        self.assertEqual(report.readiness_indicator, "غير مشمول")
+
     def test_ai_scoring_never_writes_a_scheduled_assessments_outcome(self):
         # SCH-07 / GOV-02: the evaluator's outcome stands; the AI summary of
         # the transcript is reference only.
@@ -219,6 +239,37 @@ class RulebookScoringTests(TestCase):
                                        task_execution=50, behavior_integrity=50, rated_by=self.owner)
         evaluation.refresh_from_db()
         self.assertEqual(certificate_eligibility(evaluation, summary), (True, "PARTIALLY_READY"))
+
+
+class RaisedRiskLevelTests(SimpleTestCase):
+    """GC-02: a raised risk level states why, beside the lower score."""
+
+    def test_critical_failure_explains_high_beside_a_low_score(self):
+        from api.reports import training_recommendations as training
+
+        card = {"risk_level": "High", "risk_score_display": "17/100", "critical": True}
+        training.explain_raised_risk_level(card, score_level="Low", language="en")
+        self.assertEqual(card["risk_level_display"], "High (raised from Low by a recorded critical failure)")
+        card_ar = {"risk_level": "High", "critical": True}
+        training.explain_raised_risk_level(card_ar, score_level="Low", language="ar")
+        self.assertEqual(card_ar["risk_level_display"], "مرتفع (رُفع من منخفض بسبب إخفاق حرج مسجَّل)")
+
+    def test_zero_scored_and_critical_competency_causes(self):
+        from api.reports import training_recommendations as training
+
+        zero = training.explain_raised_risk_level(
+            {"risk_level": "High", "zero_scored_critical": True}, score_level="Medium")
+        self.assertIn("a Critical answer that scored 0", zero["risk_level_display"])
+        gap = training.explain_raised_risk_level({"risk_level": "High"}, score_level="Medium")
+        self.assertIn("a confirmed gap in a Critical competency", gap["risk_level_display"])
+
+    def test_level_matching_the_score_is_left_alone(self):
+        from api.reports import training_recommendations as training
+
+        card = {"risk_level": "High", "risk_level_display": "High", "critical": True}
+        training.explain_raised_risk_level(card, score_level="High")
+        self.assertEqual(card["risk_level_display"], "High")
+        self.assertNotIn("risk_level_reason", card)
 
 
 class IndicatorWeightTests(SimpleTestCase):

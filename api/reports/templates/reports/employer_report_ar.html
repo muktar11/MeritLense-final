@@ -1160,6 +1160,13 @@
               <div class="summary-value">{{ summary.suggested_action_display }}</div>
             </div>
 
+            {% if summary.certificate_eligibility %}
+            <div class="summary-row">
+              <div class="summary-label">أهلية الشهادة</div>
+              <div class="summary-value">{{ summary.certificate_eligibility.display }}</div>
+            </div>
+            {% endif %}
+
             {% if summary.earlier_rule_note %}
             <div class="summary-row">
               <div class="summary-label">القاعدة المطبّقة</div>

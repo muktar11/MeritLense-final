@@ -1123,6 +1123,8 @@
                   <span class="status-badge tone-good"><span class="status-dot">R</span>{{ summary.readiness_indicator.display|default:summary.readiness_indicator.value }}</span>
                 {% elif summary.readiness_indicator.code == "PARTIALLY_READY" %}
                   <span class="status-badge tone-warn"><span class="status-dot">P</span>{{ summary.readiness_indicator.display|default:summary.readiness_indicator.value }}</span>
+                {% elif summary.readiness_indicator.code == "NOT_INCLUDED" %}
+                  <span class="status-badge tone-neutral"><span class="status-dot">-</span>Readiness level not included in this package</span>
                 {% elif summary.readiness_indicator.code == "INCOMPLETE" %}
                   <span class="status-badge tone-neutral"><span class="status-dot">I</span>{{ summary.readiness_indicator.display|default:summary.readiness_indicator.value }}</span>
                 {% else %}
@@ -1207,6 +1209,8 @@
                   <span class="status-badge tone-good"><span class="status-dot">1</span>Ready</span>
                 {% elif summary.readiness_indicator.code == "PARTIALLY_READY" %}
                   <span class="status-badge tone-warn"><span class="status-dot">2</span>Partially Ready</span>
+                {% elif summary.readiness_indicator.code == "NOT_INCLUDED" %}
+                  <span class="status-badge tone-neutral"><span class="status-dot">-</span>Readiness level not included in this package</span>
                 {% elif summary.readiness_indicator.code == "INCOMPLETE" %}
                   <span class="status-badge tone-neutral"><span class="status-dot">I</span>Insufficient Evidence</span>
                 {% else %}
@@ -1763,6 +1767,8 @@
                 The candidate met the current readiness requirements for the assessed role. Employers may proceed using standard hiring controls.
               {% elif summary.readiness_indicator.code == "PARTIALLY_READY" %}
                 Readiness gaps were identified. Consider targeted training and then re-check the candidate against the role requirements.
+              {% elif summary.readiness_indicator.code == "NOT_INCLUDED" %}
+                This package does not include a readiness level, so no readiness decision is made. Use the competency results and any confirmed gaps above, with your standard hiring controls.
               {% elif summary.readiness_indicator.code == "INCOMPLETE" %}
                 Assessment coverage was insufficient to determine readiness for this role - this is not a finding of readiness gaps, and no employment decision should be based on it. Completing the assessment is recommended before proceeding.
               {% else %}

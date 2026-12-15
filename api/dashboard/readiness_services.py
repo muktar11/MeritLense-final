@@ -5,7 +5,7 @@ from api.core.constants import CandidateJobRoles, EvaluationStatus, ReadinessSta
 from api.evaluations.models import Evaluation, SessionEvaluationSummary
 from api.reports.models import EvaluationReport
 
-from .review_triggers import is_gap_only
+from .review_triggers import has_technical_trigger, review_flags
 
 
 def completed_with_current_readiness(evaluations):
@@ -71,21 +71,23 @@ def requires_attention(evaluations, limit=5):
     trigger (and no readiness correction has been recorded since), or there
     wasn't enough evidence to reach any readiness decision.
 
-    A report marked for review only because a competency is below its
-    threshold is not in the queue: a gap is reported in the Improvement
-    Plan, not as a review trigger. It still counts when the scoring engine
-    itself set the session to Requires Human Review, or the result is held.
+    Under manager decision HR-01 (15 Dec 2026) a genuine trigger is a
+    technical or data problem the report recorded (a failed translation, an
+    answer not captured), a result held for review, the scoring engine's
+    own Requires Human Review status, or a report marked for review with no
+    recorded flag (the engine's status when it was written). A competency
+    gap, a failed required point or a critical failure is a scoring outcome
+    reported with the result, not a review trigger.
 
     `evaluations` is the caller's already-scoped queryset (a company's or
     a B2C user's)."""
-    flagged_reports = EvaluationReport.objects.filter(
+    active_reports = EvaluationReport.objects.filter(
         evaluation__in=evaluations,
         report_status=EvaluationReport.STATUS_ACTIVE,
-        requires_human_review=True,
     )
-    gap_only_ids = [
-        pk for pk, flags in flagged_reports.values_list('pk', 'human_review_flags')
-        if is_gap_only(flags)
+    triggered_ids = [
+        pk for pk, flags, marked in active_reports.values_list('pk', 'human_review_flags', 'requires_human_review')
+        if has_technical_trigger(flags) or (marked and not review_flags(flags))
     ]
     engine_review = SessionEvaluationSummary.objects.filter(
         evaluation=OuterRef('evaluation'),
@@ -94,9 +96,8 @@ def requires_attention(evaluations, limit=5):
     flagged_report = EvaluationReport.objects.filter(
         evaluation=OuterRef('pk'),
         report_status=EvaluationReport.STATUS_ACTIVE,
-        requires_human_review=True,
     ).filter(
-        ~Q(pk__in=gap_only_ids)
+        Q(pk__in=triggered_ids)
         | Q(Exists(engine_review))
         | Q(evaluation__review_status=Evaluation.REVIEW_REQUIRED)
     )

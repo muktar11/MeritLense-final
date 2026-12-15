@@ -722,6 +722,12 @@ class EvaluationReportApiTests(TestCase):
         ))
         self.assertFalse(report.report_payload["assessment_context"]["human_review_required"])
         self.assertFalse(report.requires_human_review)
+        # HR-02 (15 Dec 2026): nobody reviewed this result, and the report says so.
+        self.assertEqual(
+            report.report_payload["assessment_context"]["human_review_record"],
+            {"code": "NOT_REVIEWED", "display": "Automatic result – not reviewed by a person.",
+             "reviewer_name": "", "reviewed_on": ""},
+        )
 
     def test_incomplete_assessment_hides_overall_score_from_employer_view(self):
         summary = SessionEvaluationSummary.objects.get(evaluation=self.evaluation, rule_set=self.rule_set)
@@ -1349,6 +1355,11 @@ class EvaluationReportApiTests(TestCase):
         self.assertEqual(rated_response.status_code, 200, rated_response.data)
         payload = rated_response.data["report_payload"]
         self.assertEqual(payload["assessment_context"]["assessment_mode"], "Employer-led / Evaluator-rated")
+        # HR-02: the evaluator's rating is the human review, named and dated.
+        record = payload["assessment_context"]["human_review_record"]
+        self.assertEqual(record["code"], "REVIEWED")
+        self.assertEqual(record["reviewer_name"], self.user.get_full_name())
+        self.assertTrue(record["display"].startswith(f"Reviewed by {self.user.get_full_name()} on "))
         # DOC-03 / DOC-04: a 35 Safety rating is a High risk with a plan item,
         # even though the four-field average still reads Ready.
         self.assertEqual(payload["readiness_status"], "READY")

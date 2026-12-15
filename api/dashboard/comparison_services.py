@@ -1,6 +1,6 @@
 # A competency gap alone is not a review trigger - the same rule the
 # dashboard review queue applies (see review_triggers).
-from api.dashboard.review_triggers import GAP_ONLY_FLAG_TYPES, review_flags
+from api.dashboard.review_triggers import review_flags, technical_flags
 
 
 def _role_display_name(role_code):
@@ -403,18 +403,6 @@ def _gap_priorities(payload, gap_dimensions):
 # Why a human review is required and what the reviewer should look at,
 # per human-review flag type the report records. (English, Arabic).
 REVIEW_REASONS = {
-    "missing_required_indicator": (
-        ("A required point was not found in {n} answer(s).",
-         "لم تُوجد نقطة مطلوبة في {n} من الإجابات."),
-        ("Check those answers against the question's required points.",
-         "مراجعة هذه الإجابات مقابل النقاط المطلوبة في السؤال."),
-    ),
-    "transcript_issue": (
-        ("Issues were recorded in the transcript of {n} answer(s).",
-         "سُجّلت مشكلات في نص {n} من الإجابات."),
-        ("Confirm what the candidate actually said in those answers.",
-         "التأكد مما قاله المرشح فعلاً في هذه الإجابات."),
-    ),
     "translation_issue": (
         ("The translation of {n} answer(s) failed.",
          "تعذّرت ترجمة {n} من الإجابات."),
@@ -461,21 +449,21 @@ WORKFLOW_DISPLAY = {
 }
 REVIEW_STATUS_DISPLAY = {
     "REQUIRED": ("Human review required", "المراجعة البشرية مطلوبة"),
-    "COMPLETED": ("Human review completed by the evaluator", "اكتملت المراجعة البشرية من قِبل المقيّم"),
-    "NOT_REQUIRED": ("No human review required", "لا تلزم مراجعة بشرية"),
 }
-# The review rule each workflow applies, stated once under Human Review Status.
+# The review rule each workflow applies, stated once under Human Review Status
+# (manager decisions HR-01 and HR-02, 15 Dec 2026).
 REVIEW_RULES_NOTE = (
     "Review rules applied: in a scheduled evaluation a human evaluator rates every competency, and that "
-    "rating is the human review the workflow requires. An AI-assisted assessment requires human review only "
-    "for a system-defined trigger - a required point not found, a transcript or translation problem, an "
-    "answer not captured, a result held for review, or the scoring engine's own review status. A competency "
-    "gap alone is not a trigger; it is addressed by the training recommendation.",
+    "rating is the human review the workflow requires. An AI-assisted result is shown as soon as it is "
+    "scored and is not reviewed by a person unless a genuine technical or data problem needs one - an "
+    "answer whose translation failed, an answer that was not captured, or a result held for review. A "
+    "competency gap, a required point not found or a critical failure is a scoring outcome reported with "
+    "the result, not a reason for review. Each result states whether a person actually reviewed it.",
     "قواعد المراجعة المطبّقة: في التقييم المجدول يقيّم مقيّمٌ بشري كل كفاءة، ويُعد هذا التقييم هو المراجعة "
-    "البشرية التي يتطلبها هذا المسار. أما التقييم بمساعدة الذكاء الاصطناعي فلا يتطلب مراجعة بشرية إلا عند "
-    "وجود مُحفِّز يحدده النظام: عدم وجود نقطة مطلوبة، أو مشكلة في النص أو الترجمة، أو عدم تسجيل إجابة، أو "
-    "نتيجة محجوزة للمراجعة، أو حالة المراجعة التي يحددها محرك التقييم. ولا تُعد الفجوة في الكفاءة وحدها "
-    "مُحفِّزًا، إذ تُعالَج من خلال التوصية بالتدريب.",
+    "البشرية التي يتطلبها هذا المسار. أما نتيجة التقييم بمساعدة الذكاء الاصطناعي فتُعرض فور احتسابها، ولا "
+    "يراجعها شخص إلا عند وجود مشكلة تقنية أو مشكلة في البيانات تستدعي ذلك فعلاً: تعذّر ترجمة إجابة، أو عدم "
+    "تسجيل إجابة، أو نتيجة محجوزة للمراجعة. ولا تُعد الفجوة في الكفاءة أو عدم وجود نقطة مطلوبة أو الإخفاق "
+    "الحرج سببًا للمراجعة، بل هي نتائج تقييم تُعرض مع النتيجة. وتوضح كل نتيجة ما إذا كان شخص قد راجعها فعلاً.",
 )
 
 
@@ -518,27 +506,32 @@ def _scheduled_review_summary(*, payload, evaluation, language):
 
 
 def _human_review_status(*, payload, report, summary, evaluation, language):
-    """Whether a person must review this result, and why, under the review
-    rule of the workflow that produced it (manager's final points, 2 Dec
-    2026, point 3):
+    """Whether a person must review this result, whether one actually did,
+    and why, under the workflow that produced it (manager decisions HR-01
+    and HR-02, 15 Dec 2026):
 
     - Scheduled evaluation: the evaluator's rating is the human review the
-      workflow requires, so a rated result reads Completed, with who rated
-      it and when. Only a result held for review is still Required.
-    - AI-assisted assessment: Required only from an actual trigger the
-      assessment recorded (a missing required point, a transcript or
-      translation problem, an uncaptured answer, a held result, or the
-      scoring engine's own review status). A competency gap alone is not a
-      trigger: it is reported under Identified Gaps instead."""
+      workflow requires: "Reviewed by [evaluator] on [date]." Only a result
+      held for review is still Required.
+    - AI-assisted assessment: the result is shown at once. Required only for
+      a genuine technical or data problem (a failed translation, an answer
+      not captured), a held result, or the scoring engine's own review
+      status. A competency gap, a required point not found or a critical
+      failure is a scoring outcome, never a trigger. Otherwise it reads
+      "Automatic result – not reviewed by a person.", or "Reviewed by
+      [name] on [date]." once an admin reviewer has released it."""
+    from api.evaluations.human_review_services import review_record, review_record_for
+
     pick = 1 if language == "ar" else 0
     scheduled = (payload.get("executive_summary") or {}).get("score_source") == "EVALUATOR_ASSESSMENT"
     workflow = "SCHEDULED" if scheduled else "AI"
 
-    def result(status, reasons, summary_text="", details=()):
+    def result(status, reasons, record, summary_text="", details=()):
         return {
             "required": status == "REQUIRED",
             "status": status,
-            "status_display": REVIEW_STATUS_DISPLAY[status][pick],
+            "status_display": REVIEW_STATUS_DISPLAY[status][pick] if status == "REQUIRED" else record["display"],
+            "review_record": record,
             "workflow": workflow,
             "workflow_display": WORKFLOW_DISPLAY[workflow][pick],
             "summary": summary_text,
@@ -547,16 +540,21 @@ def _human_review_status(*, payload, report, summary, evaluation, language):
         }
 
     if scheduled:
+        rating = payload.get("evaluator_rating") or {}
+        record = review_record_for(rating.get("rated_by_name"), rating.get("rated_at") or None, language)
         if evaluation.is_held_for_review:
-            return result("REQUIRED", [{**_review_reason(REVIEW_REASON_HELD, language), "details": []}])
+            return result("REQUIRED", [{**_review_reason(REVIEW_REASON_HELD, language), "details": []}], record)
         text, details = _scheduled_review_summary(payload=payload, evaluation=evaluation, language=language)
-        return result("COMPLETED", [], text, details)
+        return result(record["code"], [], record, text, details)
+
+    record = review_record(evaluation, language)
+    if record["code"] == "REVIEWED" and not evaluation.is_held_for_review:
+        return result("REVIEWED", [], record)
 
     raw_flags = review_flags(payload.get("human_review_flags") or report.human_review_flags)
-    flags = [flag for flag in raw_flags if flag.get("flag_type") not in GAP_ONLY_FLAG_TYPES]
     reasons = []
     by_type = {}
-    for flag in flags:
+    for flag in technical_flags(raw_flags):
         by_type.setdefault(flag.get("flag_type") or "", []).append(flag)
     for flag_type, items in by_type.items():
         reason = _review_reason(REVIEW_REASONS.get(flag_type, REVIEW_REASON_OTHER), language, n=len(items))
@@ -572,20 +570,19 @@ def _human_review_status(*, payload, report, summary, evaluation, language):
     elif not reasons and (
         summary.status == summary.STATUS_REQUIRES_HUMAN_REVIEW
         # Marked for review with no recorded flag: the engine's own status
-        # at the time (a report whose only flags are gaps is not this).
+        # at the time it was written.
         or (report.requires_human_review and not raw_flags)
     ):
         reasons.append({**_review_reason(REVIEW_REASON_ENGINE, language), "details": []})
     if reasons:
-        return result("REQUIRED", reasons)
-    gap_only = bool(raw_flags) and not flags
+        return result("REQUIRED", reasons, record)
     text = (
-        ("لم يسجّل التقييم أي مُحفِّز للمراجعة يحدده النظام." if language == "ar" else
-         "The assessment recorded no system-defined review trigger.")
-        + ((" الفجوة في الكفاءة وحدها ليست مُحفِّزًا للمراجعة." if language == "ar" else
-            " A competency gap alone is not a review trigger.") if gap_only else "")
+        "لم يسجّل التقييم أي مشكلة تقنية أو مشكلة في البيانات تستدعي مراجعة شخص. الفجوات في الكفاءات والنقاط "
+        "المطلوبة غير الموجودة والإخفاقات الحرجة نتائج تقييم تُعرض مع النتيجة." if language == "ar" else
+        "The assessment recorded no technical or data problem that needs a person. Competency gaps, required "
+        "points not found and critical failures are scoring outcomes, reported with the result."
     )
-    return result("NOT_REQUIRED", [], text)
+    return result(record["code"], [], record, text)
 
 
 def _viewer_payload(report, language):

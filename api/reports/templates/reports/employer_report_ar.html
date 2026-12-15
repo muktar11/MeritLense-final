@@ -1369,8 +1369,8 @@
                 <div class="context-value">{{ assessment.assessment_status }}</div>
               </div>
               <div class="context-block">
-                <div class="context-label">مطلوب مراجعة بشرية</div>
-                <div class="context-value">{% if assessment.human_review_required %}نعم{% else %}لا{% endif %}</div>
+                <div class="context-label">المراجعة البشرية</div>
+                <div class="context-value">{% if assessment.human_review_required %}المراجعة البشرية مطلوبة{% elif assessment.human_review_record %}{{ assessment.human_review_record.display }}{% else %}لا{% endif %}</div>
               </div>
               <div class="context-block">
                 <div class="context-label">نوع التقييم</div>

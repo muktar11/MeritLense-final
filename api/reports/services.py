@@ -23,6 +23,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from api.audit.services import AuditLogService
+from api.evaluations.human_review_services import review_record
 from api.core.constants import AgreementStatus, AuditLogAction, AuditLogCategory, AuditLogSeverity
 from api.evaluations.models import (
     CompetencyEvaluationResult,
@@ -669,6 +670,7 @@ class EvaluationReportService:
             ],
             'competencies_assessed_count': rated_count,
             'competencies_required_count': len(dimensions),
+            'human_review_record': review_record(evaluation, language),
             'assessment_type': 'تقييم ما قبل التوظيف' if language == 'ar' else 'Pre-Employment Readiness',
             'assessment_completeness': completeness,
             'assessment_date': (
@@ -2213,6 +2215,8 @@ class EvaluationReportService:
                 "competencies_minimum_required": cls._minimum_assessed_competencies(session.role_code),
                 "required_competency_coverage": required_competency_coverage,
                 "human_review_required": cls._actual_human_review_required(evaluation, summary),
+                # HR-02 (15 Dec 2026): whether a person actually reviewed it.
+                "human_review_record": review_record(evaluation, language),
                 # AI and scoring notes stay listed for the reader, marked as
                 # information only; they do not mean the result is held.
                 "human_review_notes_count": len(human_review_flags),

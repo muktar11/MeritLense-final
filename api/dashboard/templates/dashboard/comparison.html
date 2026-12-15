@@ -137,6 +137,7 @@
         <div style="margin-top:1.5mm;"><span class="badge review">Human Review Required</span></div>
         {% for reason in entry.human_review.reasons %}<div class="review-reason">{{ reason.reason }}</div>{% endfor %}
         {% endif %}
+        {% if entry.human_review.review_record %}<div class="review-reason">{{ entry.human_review.review_record.display }}</div>{% endif %}
       </div>
       {% endfor %}
     </div>
@@ -273,6 +274,7 @@
       <div class="dev-card">
         <div class="dev-title">{{ entry.label }} &ndash; {{ entry.human_review.status_display }}</div>
         <div class="dev-line"><b>Assessment workflow:</b> {{ entry.human_review.workflow_display }}</div>
+        {% if entry.human_review.review_record %}<div class="dev-line">{{ entry.human_review.review_record.display }}</div>{% endif %}
         {% for reason in entry.human_review.reasons %}
         <div class="dev-line"><b>Why:</b> {{ reason.reason }}</div>
         {% if reason.details %}<ul class="dev-list">{% for line in reason.details %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
@@ -280,7 +282,7 @@
         {% endfor %}
       </div>
       {% else %}
-      <div class="none-line"><b>{{ entry.label }} &ndash; {{ entry.human_review.status_display }}</b> ({{ entry.human_review.workflow_display }}).{% if entry.human_review.summary %} {{ entry.human_review.summary }}{% endif %}</div>
+      <div class="none-line"><b>{{ entry.label }} ({{ entry.human_review.workflow_display }}): {{ entry.human_review.status_display }}</b>{% if entry.human_review.summary %} {{ entry.human_review.summary }}{% endif %}</div>
       {% if entry.human_review.details %}<ul class="dev-list">{% for line in entry.human_review.details %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
       {% endif %}
     {% endfor %}

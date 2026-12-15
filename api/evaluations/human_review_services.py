@@ -31,6 +31,66 @@ def is_hidden_from(evaluation, user):
     return bool(evaluation is not None and evaluation.is_held_for_review and not can_see_held_results(user))
 
 
+REVIEW_APPROVED = "APPROVED"  # Evaluation.REVIEW_APPROVED; this module imports models lazily
+REVIEW_RECORD_NOT_REVIEWED = "NOT_REVIEWED"
+REVIEW_RECORD_REVIEWED = "REVIEWED"
+
+
+def review_record(evaluation, language="en"):
+    """Whether a person actually reviewed this result, in the wording the
+    manager approved under HR-02 (15 Dec 2026):
+
+    - "Automatic result – not reviewed by a person." when nobody did;
+    - "Reviewed by [name] on [date]." when somebody did: the admin reviewer
+      who released a held result, or, in a scheduled evaluation, the
+      evaluator who rated it (that rating is the human review).
+
+    Only an actual human act counts; an AI or scoring note never does."""
+    ar = language == "ar"
+    name, when, fallback = "", None, ("مراجع" if ar else "a reviewer")
+    if (
+        evaluation is not None
+        and getattr(evaluation, "review_status", None) == REVIEW_APPROVED
+        and getattr(evaluation, "reviewed_at", None)
+    ):
+        reviewer = evaluation.reviewed_by
+        name = reviewer.get_full_name().strip() if reviewer else ""
+        when = evaluation.reviewed_at
+    elif evaluation is not None and getattr(evaluation, "session_id", None) and evaluation.session.is_scheduled_interview:
+        rating = getattr(evaluation, "evaluator_rating", None)
+        fallback = "المقيّم" if ar else "the evaluator"
+        if rating is not None and rating.rated_at:
+            name = rating.rated_by.get_full_name().strip() if rating.rated_by else ""
+            when = rating.rated_at
+    return review_record_for(name or (fallback if when else ""), when, language)
+
+
+def review_record_for(name, when, language="en"):
+    """The HR-02 review line for a reviewer name and a review date or
+    datetime (None when nobody reviewed the result)."""
+    ar = language == "ar"
+    if not when:
+        return {
+            "code": REVIEW_RECORD_NOT_REVIEWED,
+            "display": "نتيجة آلية – لم يراجعها شخص." if ar else "Automatic result – not reviewed by a person.",
+            "reviewer_name": "",
+            "reviewed_on": "",
+        }
+    if isinstance(when, str):
+        on = when[:10]
+    elif hasattr(when, "hour"):
+        on = (timezone.localtime(when) if timezone.is_aware(when) else when).date().isoformat()
+    else:
+        on = when.isoformat()
+    name = (name or "").strip() or ("المقيّم" if ar else "the evaluator")
+    return {
+        "code": REVIEW_RECORD_REVIEWED,
+        "display": f"راجعها {name} بتاريخ {on}." if ar else f"Reviewed by {name} on {on}.",
+        "reviewer_name": name,
+        "reviewed_on": on,
+    }
+
+
 class HumanReviewService:
     @classmethod
     def review_reasons(cls, evaluation, summary):

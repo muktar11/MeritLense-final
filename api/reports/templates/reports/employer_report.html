@@ -1348,8 +1348,8 @@
                 <div class="context-value">{{ assessment.assessment_status }}</div>
               </div>
               <div class="context-block">
-                <div class="context-label">Human Review Required</div>
-                <div class="context-value">{% if assessment.human_review_required %}Yes{% else %}No{% endif %}</div>
+                <div class="context-label">Human Review</div>
+                <div class="context-value">{% if assessment.human_review_required %}Human review required{% elif assessment.human_review_record %}{{ assessment.human_review_record.display }}{% else %}No{% endif %}</div>
               </div>
               <div class="context-block">
                 <div class="context-label">Assessment Type</div>

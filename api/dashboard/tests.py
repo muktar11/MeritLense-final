@@ -789,16 +789,31 @@ class CandidateComparisonFullFlowApiTests(TestCase):
 
     def test_a_real_trigger_shows_why_and_what_to_review(self):
         flag = {
-            "flag_type": "missing_required_indicator", "severity": "high", "source": "scoring_engine",
-            "message": "Additional evidence is required for assessment question 4.", "requires_review": True,
+            "flag_type": "translation_issue", "severity": "medium", "source": "translation",
+            "message": "Translation service timed out for question 4.", "requires_review": True,
         }
         entries = self._hotel_pair(flags_b=[self.GAP_FLAG, flag], suffix="real")
         review = entries[1]["human_review"]
         self.assertTrue(review["required"])
         self.assertEqual(len(review["reasons"]), 1)
-        self.assertIn("required point", review["reasons"][0]["reason"])
+        self.assertIn("translation", review["reasons"][0]["reason"])
         self.assertIn("question 4", review["reasons"][0]["details"][0])
         self.assertTrue(review["reasons"][0]["review"])
+        self.assertEqual(review["review_record"]["display"], "Automatic result – not reviewed by a person.")
+
+    def test_a_failed_required_point_is_not_a_human_review_hr01(self):
+        flags = [self.GAP_FLAG, {
+            "flag_type": "missing_required_indicator", "severity": "high", "source": "scoring_engine",
+            "message": "Additional evidence is required for assessment question 4.", "requires_review": True,
+        }, {
+            "flag_type": "critical_failure", "severity": "high", "source": "scoring_engine",
+            "message": "Required readiness evidence was not met for Communication Ability.", "requires_review": True,
+        }]
+        b = self._hotel_pair(flags_b=flags, suffix="hr01")[1]
+        self.assertFalse(b["requires_human_review"])
+        self.assertEqual(b["human_review"]["status"], "NOT_REVIEWED")
+        self.assertEqual(b["human_review"]["status_display"], "Automatic result – not reviewed by a person.")
+        self.assertEqual(b["human_review"]["reasons"], [])
 
     def test_the_gap_gets_a_specific_role_training_recommendation(self):
         from api.reports import training_recommendations as training
@@ -1810,10 +1825,11 @@ class B2BDashboardCustomizationApiTests(TestCase):
         gap = {"flag_type": "below_threshold_competency", "severity": "medium",
                "source": "scoring_engine", "message": "Communication is below the required threshold.",
                "requires_review": True}
-        transcript = {"flag_type": "transcript_issue", "severity": "medium",
-                      "source": "ai_processing", "message": "Inaudible.", "requires_review": True}
+        translation = {"flag_type": "translation_issue", "severity": "medium",
+                       "source": "translation", "message": "Translation failed.", "requires_review": True}
         gap_only = self._make_evaluation(readiness="PARTIALLY_READY", human_review=True, flags=[gap, gap])
-        real = self._make_evaluation(readiness="PARTIALLY_READY", human_review=True, flags=[gap, transcript])
+        # A technical trigger counts even though the report itself is not marked.
+        real = self._make_evaluation(readiness="PARTIALLY_READY", human_review=False, flags=[gap, translation])
         # Gap-only flags, but the scoring engine itself asked for review.
         engine = self._make_evaluation(readiness="PARTIALLY_READY", human_review=True, flags=[gap])
         rule_set = ScoringRuleSet.objects.create(
@@ -1836,6 +1852,26 @@ class B2BDashboardCustomizationApiTests(TestCase):
         self.assertEqual(listed, {str(real.public_id), str(engine.public_id), str(held.public_id)})
         self.assertEqual(response.data["human_review"], 3)
         self.assertEqual(response.data["total"], 3)
+
+    def test_requires_attention_ignores_scoring_outcomes_hr01(self):
+        """HR-01 (15 Dec 2026): a failed required point, a critical failure,
+        an AI answer note or a low-confidence note is a scoring outcome, not
+        a review trigger."""
+        outcomes = [
+            {"flag_type": kind, "severity": "high", "source": "scoring_engine", "message": "x",
+             "requires_review": True}
+            for kind in ("missing_required_indicator", "critical_failure", "transcript_issue",
+                         "low_confidence_interpretation")
+        ]
+        self._make_evaluation(readiness="NOT_READY", human_review=True, flags=outcomes)
+        missing = {"flag_type": "incomplete_response", "severity": "medium", "source": "session",
+                   "message": "No usable response was captured.", "requires_review": True}
+        captured = self._make_evaluation(readiness="PARTIALLY_READY", human_review=False, flags=outcomes + [missing])
+
+        self.client.force_authenticate(self.owner)
+        response = self.client.get("/api/v1/dashboard/b2b/requires-attention")
+        self.assertEqual({item["evaluation_id"] for item in response.data["items"]}, {str(captured.public_id)})
+        self.assertEqual(response.data["human_review"], 1)
 
     def test_requires_attention_respects_limit_but_counts_everything(self):
         for _ in range(3):
@@ -2438,7 +2474,8 @@ class BeforeAfterFinalPointsTests(TestCase):
             "executive_summary": {"score_source": "EVALUATOR_ASSESSMENT"},
             "evaluator_rating": {"rated_by_name": "Evaluator One", "rated_at": "2026-11-29T10:22:39+00:00"},
         }, summary_status="REQUIRES_HUMAN_REVIEW")
-        self.assertEqual((review["status"], review["workflow"], review["required"]), ("COMPLETED", "SCHEDULED", False))
+        self.assertEqual((review["status"], review["workflow"], review["required"]), ("REVIEWED", "SCHEDULED", False))
+        self.assertEqual(review["status_display"], "Reviewed by Evaluator One on 2026-11-29.")
         self.assertIn("Evaluator One", review["summary"])
         self.assertIn("2026-11-29", review["summary"])
 
@@ -2449,7 +2486,29 @@ class BeforeAfterFinalPointsTests(TestCase):
     def test_an_ai_gap_alone_does_not_require_review_but_a_trigger_does(self):
         gap = {"flag_type": "below_threshold_competency", "requires_review": True}
         review = self._review({}, flags=[gap])
-        self.assertEqual((review["status"], review["workflow"]), ("NOT_REQUIRED", "AI"))
-        self.assertIn("A competency gap alone is not a review trigger", review["summary"])
-        transcript = {"flag_type": "transcript_issue", "requires_review": True, "message": "Audio cut"}
-        self.assertEqual(self._review({}, flags=[gap, transcript])["status"], "REQUIRED")
+        self.assertEqual((review["status"], review["workflow"]), ("NOT_REVIEWED", "AI"))
+        self.assertEqual(review["status_display"], "Automatic result – not reviewed by a person.")
+        self.assertIn("Competency gaps", review["summary"])
+        # An AI note on the answer is information only (HR-01).
+        transcript = {"flag_type": "transcript_issue", "requires_review": True, "message": "Off-topic"}
+        self.assertEqual(self._review({}, flags=[gap, transcript])["status"], "NOT_REVIEWED")
+        missing = {"flag_type": "incomplete_response", "requires_review": True, "message": "Audio cut"}
+        self.assertEqual(self._review({}, flags=[gap, missing])["status"], "REQUIRED")
+
+    def test_an_ai_result_released_by_a_reviewer_names_them_hr02(self):
+        import datetime
+        from types import SimpleNamespace
+
+        from api.dashboard.comparison_services import _human_review_status
+
+        reviewer = SimpleNamespace(get_full_name=lambda: "Rana Admin")
+        evaluation = SimpleNamespace(
+            is_held_for_review=False, review_status="APPROVED", REVIEW_APPROVED="APPROVED",
+            reviewed_by=reviewer, reviewed_at=datetime.datetime(2026, 12, 15, 9, 0),
+        )
+        report = SimpleNamespace(human_review_flags=[], requires_human_review=False)
+        summary = SimpleNamespace(status="EVALUATED", STATUS_REQUIRES_HUMAN_REVIEW="REQUIRES_HUMAN_REVIEW")
+        review = _human_review_status(payload={}, report=report, summary=summary, evaluation=evaluation,
+                                      language="ar")
+        self.assertEqual(review["status"], "REVIEWED")
+        self.assertEqual(review["status_display"], "راجعها Rana Admin بتاريخ 2026-12-15.")

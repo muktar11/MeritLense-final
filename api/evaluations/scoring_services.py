@@ -920,7 +920,7 @@ class Week6ScoringService:
         if critical_hits:
             parts.append(f"Critical failure indicators detected: {', '.join(critical_hits)}.")
         if requires_human_review:
-            parts.append("Human review is still required for this response.")
+            parts.append(AI_NOTE_EXPLANATION)
         if not parts:
             return "No scoring evidence was available."
         return " ".join(parts)
@@ -938,11 +938,17 @@ class Week6ScoringService:
         return Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+# HR-01 / HR-02: an AI note on an answer is information only. Stored
+# explanations written before 15 Dec 2026 said "Human review is still
+# required"; they are shown with the current wording.
+AI_NOTE_EXPLANATION = "An AI note was recorded for this answer (information only)."
+LEGACY_AI_NOTE_EXPLANATION = "Human review is still required for this response."
+
 # The wording _build_explanation uses, in Arabic. The indicator phrases
 # inside each sentence come from the question bank and stay as written.
 EXPLANATION_WORDING_AR = (
     ("No scoring evidence was available.", "لم تتوفر أدلة للتقييم."),
-    ("Human review is still required for this response.", "لا تزال هذه الإجابة تتطلب مراجعة بشرية."),
+    (AI_NOTE_EXPLANATION, "سجّل الذكاء الاصطناعي ملاحظة على هذه الإجابة (للاطلاع فقط)."),
     ("Rubric band: ", "نطاق التقييم: "),
     ("Matched indicators: ", "المؤشرات المطابقة: "),
     ("Missing indicators: ", "المؤشرات الناقصة: "),
@@ -953,7 +959,10 @@ EXPLANATION_WORDING_AR = (
 
 def localize_scoring_explanation(text, language):
     """A per-answer scoring explanation in the viewer's language."""
-    if language != "ar" or not text:
+    if not text:
+        return text
+    text = text.replace(LEGACY_AI_NOTE_EXPLANATION, AI_NOTE_EXPLANATION)
+    if language != "ar":
         return text
     for english, arabic in EXPLANATION_WORDING_AR:
         text = text.replace(english, arabic)

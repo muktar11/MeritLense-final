@@ -992,7 +992,12 @@ class EvaluationInputBuilderService:
                 "score_evidence_reliable": response.translation_status != "FAILED",
                 # The interpreter's own safety/compliance concern: kept as a
                 # flag so readiness can never be Ready on such an answer.
-                "safety_concern": bool(concerns),
+                # Manager decision, 16 Dec 2026 (Option B): an unsafe or
+                # incorrect action the rubric cannot grade (a bank version
+                # without an executable rubric) no longer waits for a
+                # reviewer either; it is a safety concern - Partially Ready
+                # at most, stated as a High-priority gap.
+                "safety_concern": bool(concerns) or bool(indicators.get("negative_evidence_ids") and not rubric_scored),
                 "non_answer": non_answer,
                 "question_code": getattr(template, "question_code", ""),
                 "question_version": getattr(template, "question_version", ""),

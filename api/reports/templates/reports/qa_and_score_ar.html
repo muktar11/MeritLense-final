@@ -167,8 +167,7 @@
         <span class="score-value">{{ row.score }}&nbsp;/&nbsp;{{ row.max_score }}</span>
         {% if row.critical_failure %}
           <span class="fail">فشل حرج</span>
-        {% elif row.requires_human_review %}
-          <span class="review">يتطلب مراجعة بشرية</span>
+        {# HR-01: an AI note on an answer is information only, not a review status. #}
         {% elif row.required_indicators_passed %}
           <span class="pass">نجاح</span>
         {% else %}

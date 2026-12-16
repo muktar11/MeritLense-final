@@ -3268,17 +3268,24 @@ class CertificateEligibilityTests(TestCase):
             eligible, reason = certificate_eligibility(self.evaluation, summary)
         self.assertTrue(eligible, reason)
 
-    def test_safety_findings_still_block_the_certificate(self):
-        # An unsafe answer stays a certificate barrier until a reviewer
-        # approves, whether recorded as a critical failure or as a concern
-        # on the response (flag type low_confidence_interpretation).
+    def test_ai_notes_never_wait_for_a_person(self):
+        # Manager decision, 16 Dec 2026 (Option B): on the AI path no note
+        # holds the certificate for review - the readiness result decides
+        # (a critical failure or a safety concern is reflected in readiness
+        # itself: Not Ready / Partially Ready). An item with no usable answer
+        # leaves the evidence incomplete.
         from unittest.mock import patch
         summary = self._summary()
         for flag_type in ("critical_failure", "low_confidence_interpretation", "missing_required_indicator"):
             with self.subTest(flag_type=flag_type):
                 finding = [{"flag_type": flag_type, "message": "Possible safety concern", "requires_review": True}]
                 with patch("api.reports.services.EvaluationReportService._build_human_review_flags", return_value=finding):
-                    self.assertEqual(certificate_eligibility(self.evaluation, summary), (False, "HUMAN_REVIEW_PENDING"))
+                    eligible, reason = certificate_eligibility(self.evaluation, summary)
+                    self.assertNotEqual(reason, "HUMAN_REVIEW_PENDING")
+                    self.assertTrue(eligible, reason)
+        missing = [{"flag_type": "incomplete_response", "message": "No usable response", "requires_review": True}]
+        with patch("api.reports.services.EvaluationReportService._build_human_review_flags", return_value=missing):
+            self.assertEqual(certificate_eligibility(self.evaluation, summary), (False, "INCOMPLETE"))
 
     def test_actual_pending_review_still_blocks_the_certificate(self):
         summary = self._summary()

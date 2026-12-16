@@ -23,7 +23,7 @@ from api.contracts.models import Agreement
 from api.core.constants import (
     AgreementMethod, AgreementType, EvaluationType, InterviewEvaluationTier, ReadinessStatus, Roles,
 )
-from api.evaluations.certificate_services import certificate_eligibility
+from api.evaluations.certificate_services import _readiness_gaps, certificate_eligibility
 from api.evaluations.models import Certificate, Evaluation, EvaluationReadinessCorrection, SessionEvaluationSummary
 from api.evaluations.scoring_services import Week6ScoringService
 from api.interviews.models import InterviewConfiguration
@@ -219,7 +219,18 @@ class LaunchSafeguardTests(TestCase):
                     self.assertNotEqual(evaluation.readiness_status, ReadinessStatus.INCOMPLETE)
                 else:
                     self.assertGreater(summary.evaluated_response_count, 0)
-                self.assertFalse(certificate_eligibility(evaluation, summary)[0])
+                eligible, reason = certificate_eligibility(evaluation, summary)
+                # Manager decision, 16 Dec 2026 (Option B): nothing waits for
+                # a person. A safety concern - stated by the AI, or an unsafe
+                # act this bank version's rubric cannot grade - is Partially
+                # Ready, certified with the gap; an unsure reading follows its
+                # score. (A graded unsafe act is a critical failure, Not Ready:
+                # see the cross-role review on the live banks.)
+                self.assertNotEqual(reason, "HUMAN_REVIEW_PENDING")
+                if mode in ("free_text_risk", "unsafe_with_steps"):
+                    self.assertEqual((eligible, reason), (True, "PARTIALLY_READY"))
+                    gaps = _readiness_gaps(evaluation, summary, "en")
+                    self.assertTrue(gaps)
 
     def test_a_safety_concern_caps_readiness_instead_of_leaving_it_incomplete(self):
         """HR-01 (15 Dec 2026): the interpreter's own safety concern on an
@@ -236,7 +247,7 @@ class LaunchSafeguardTests(TestCase):
     def test_report_states_certificate_eligibility(self):
         from api.reports.services import EvaluationReportService
 
-        evaluation, summary, _ = self._assess("security_guard", "EN", mode="unsafe_with_steps")
+        evaluation, summary, _ = self._assess("security_guard", "EN", mode="none")
         block = EvaluationReportService._certificate_eligibility_block(evaluation, summary, "en")
         self.assertFalse(block["eligible"])
         self.assertTrue(block["display"].startswith("Not eligible – "), block)
@@ -252,6 +263,18 @@ class LaunchSafeguardTests(TestCase):
         Certificate.objects.create(evaluation=ready, candidate=ready.candidate, certificate_id="ML-2026-999999")
         block = EvaluationReportService._certificate_eligibility_block(ready, summary, "en")
         self.assertEqual((block["eligible"], block["display"]), (True, "Eligible – certificate ML-2026-999999 issued"))
+
+        # Manager's sample review (15 Dec 2026): a certificate with a gap -
+        # here a Critical answer scored 0 (OUT-07) - says it is Partially
+        # Ready and names the gaps the certificate states.
+        summary.metadata = {**(summary.metadata or {}), "zero_scored_critical_answers": [
+            {"competency_code": "SAFETY", "competency_name": "Safety Awareness", "question_code": "SG-SAF-001"},
+        ]}
+        block = EvaluationReportService._certificate_eligibility_block(ready, summary, "en")
+        self.assertIn("as Partially Ready; the certificate states the gaps that need training: ", block["display"])
+        self.assertTrue(block["gaps"])
+        block_ar = EvaluationReportService._certificate_eligibility_block(ready, summary, "ar")
+        self.assertIn("جاهز جزئيًا", block_ar["display"])
 
     # -- 4/5. Release safeguard ---------------------------------------------
 
@@ -276,7 +299,14 @@ class LaunchSafeguardTests(TestCase):
         self.assertIn(str(report.public_id), [r["id"] for r in listed])
         scores = employer.get("/api/v1/evaluations/candidate-scores").json()
         self.assertIn(str(evaluation.public_id), [s["evaluation_id"] for s in scores])
-        self.assertFalse(certificate_eligibility(evaluation, evaluation.session_summaries.first())[0])
+        # Manager decision, 16 Dec 2026 (Option B): this bank version cannot
+        # grade the unsafe action, so it is a safety concern - never Ready,
+        # certified automatically as Partially Ready with the gap stated.
+        summary = evaluation.session_summaries.first()
+        self.assertEqual(certificate_eligibility(evaluation, summary), (True, "PARTIALLY_READY"))
+        self.assertTrue(_readiness_gaps(evaluation, summary, "en"))
+        payload = report.report_payload
+        self.assertTrue(any(card.get("safety_concern") for card in payload["improvement_plan"]))
 
     def test_only_an_admin_reviewer_can_release_and_release_is_audited(self):
         evaluation, _, _ = self._assess("child_caregiver", "AR", mode="free_text_risk")

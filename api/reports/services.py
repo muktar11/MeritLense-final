@@ -1425,7 +1425,10 @@ class EvaluationReportService:
     SAFETY_CONCERN_PREFIX = "Possible safety or compliance concern"
     # A safety or compliance concern the interpreter raised, in the raw
     # reason or in the report wording; it raises the integrity risk level.
-    _SAFETY_CONCERN_RE = re.compile(r"\b(safety|compliance)\b[^.]{0,20}\bconcern|ملاحظة سلامة", re.I)
+    _SAFETY_CONCERN_RE = re.compile(
+        r"\b(safety|compliance)\b[^.]{0,20}\bconcern|Negative indicator evidence|unsafe or incorrect action"
+        r"|ملاحظة سلامة|إجراء غير آمن", re.I,
+    )
 
     @classmethod
     def _ai_note_message(cls, review_reason, language="en"):
@@ -2162,6 +2165,7 @@ class EvaluationReportService:
         assessment_status = cls._derive_assessment_status(evaluation)
         generated_at = timezone.now()
         zero_scored_critical = cls._zero_scored_critical(evaluation, summary, session)
+        safety_concerns = cls._safety_concerns(evaluation, summary)
         evidence_summary = cls._build_evidence_summary(
             response_evidence_summary=response_evidence_summary,
             competency_breakdown=competency_breakdown,
@@ -2185,6 +2189,7 @@ class EvaluationReportService:
             response_evidence_summary=response_evidence_summary,
             session=session,
             zero_scored_critical=zero_scored_critical,
+            safety_concerns=safety_concerns,
         )
         # Management review, 10 Dec 2026: every indicator agrees with the
         # gap cards - risk level, competency status, strengths and risks.
@@ -2194,6 +2199,7 @@ class EvaluationReportService:
             competency_breakdown=competency_breakdown,
             evidence_summary=evidence_summary,
             zero_scored_critical=zero_scored_critical,
+            safety_concerns=safety_concerns,
             language=language,
         )
         gap_risk_keys = {training.DIMENSION_TO_RISK_KEY.get(card.get("dimension")) for card in improvement_plan}
@@ -2984,7 +2990,7 @@ class EvaluationReportService:
     @classmethod
     def _build_improvement_plan(
         cls, *, readiness_indicator, competency_breakdown, risk_indicators, critical_failures, language="en", role_code="",
-        response_evidence_summary=None, session=None, zero_scored_critical=(),
+        response_evidence_summary=None, session=None, zero_scored_critical=(), safety_concerns=(),
     ):
         """One card per confirmed competency gap (Improvement Plan spec, 28
         Nov 2026). A confirmed gap is what the existing scoring already
@@ -3008,6 +3014,15 @@ class EvaluationReportService:
             cls._risk_key_for_competency(z.get("competency_code"), z.get("competency_name"))
             for z in zero_scored_critical or ()
         }
+        # Manager decision, 16 Dec 2026 (Option B, AI-Assisted Assessment):
+        # a possible safety concern the AI noted on an answer is reported as
+        # a confirmed High-priority gap of that answer's competency - in the
+        # gap card, risk level, Top Risks and the certificate's gaps - in
+        # line with the Partially Ready cap it already causes (#283).
+        safety_orders = {}
+        for answer in safety_concerns or ():
+            key = cls._risk_key_for_competency(answer.get("competency_code"), answer.get("competency_name"))
+            safety_orders.setdefault(key, set()).add(answer.get("question_order"))
         # Manager decision, 8 Dec 2026: every gap in a Critical competency of
         # the role is High priority (a competency below its pass mark used to
         # take its risk level, often Medium, while a single zero answer was
@@ -3039,10 +3054,11 @@ class EvaluationReportService:
             row = breakdown_row(risk_key)
             critical = risk_key in failed_keys
             zero_scored = risk_key in zero_keys
+            concern = risk_key in safety_orders
             below = bool(row) and CompetencyEvaluationResult.STATUS_BELOW_THRESHOLD in {
                 row.get("status"), row.get("assessment_status"),
             }
-            if not (critical or below or zero_scored):
+            if not (critical or below or zero_scored or concern):
                 continue
             risk = risk_indicators.get(risk_key) or {}
             level = risk.get("level") if risk.get("level") in {"High", "Medium", "Low"} else ""
@@ -3056,7 +3072,7 @@ class EvaluationReportService:
                 language=language,
             )
             card_priority = training.training_priority(
-                critical=critical or zero_scored or dimension in critical_dims, risk_level=level,
+                critical=critical or zero_scored or concern or dimension in critical_dims, risk_level=level,
             )
             targeted = cls._targeted_training(
                 risk_key=risk_key,
@@ -3065,6 +3081,7 @@ class EvaluationReportService:
                 card_priority=card_priority,
                 critical_competency=dimension in critical_dims,
                 language=language,
+                safety_orders=safety_orders.get(risk_key, ()),
             )
             item = training.build_plan_item(
                 dimension=dimension,
@@ -3081,6 +3098,7 @@ class EvaluationReportService:
                 # A below-threshold competency keeps its standard wording.
                 zero_scored=zero_scored and not below,
                 targeted=targeted,
+                safety_concern=concern and not critical,
             )
             items.append(item)
         # High-priority gaps first; otherwise the report's dimension order.
@@ -3192,7 +3210,7 @@ class EvaluationReportService:
 
     @classmethod
     def _targeted_training(cls, *, risk_key, response_evidence_summary, session, card_priority, critical_competency,
-                           language="en"):
+                           language="en", safety_orders=()):
         """One targeted training item per answer in this competency that fell
         short (scored below its maximum or had a critical failure), from that
         question's approved task and procedure. Ordered by question."""
@@ -3211,7 +3229,8 @@ class EvaluationReportService:
                 short = score is not None and max_score is not None and float(score) < float(max_score)
             except (TypeError, ValueError):
                 short = False
-            if not (short or row.get("critical_failure")):
+            concern = row.get("question_order") in set(safety_orders or ())
+            if not (short or row.get("critical_failure") or concern):
                 continue
             scored_zero = score is not None and float(score or 0) == 0
             bank = cls._bank_question(row.get("question_code"), session, cache) or {}
@@ -3229,7 +3248,10 @@ class EvaluationReportService:
                 points = cls._normalize_text_list(
                     list(row.get("matched_indicators") or []) + list(row.get("missing_indicators") or [])
                 )
-            priority = "High" if (row.get("critical_failure") or (scored_zero and critical_competency)) else card_priority
+            priority = (
+                "High" if (row.get("critical_failure") or concern or (scored_zero and critical_competency))
+                else card_priority
+            )
             items.append(training.build_targeted_training(
                 question_order=row.get("question_order"),
                 question_code=row.get("question_code"),
@@ -3255,6 +3277,21 @@ class EvaluationReportService:
     _LEVEL_RANK = {"Low": 1, "Medium": 2, "High": 3}
 
     @classmethod
+    def _safety_concerns(cls, evaluation, summary):
+        """Answers on which the AI noted a possible safety or compliance
+        concern (not a critical failure). Summaries scored since #283 record
+        them; for an older summary they are read from the stored answer
+        evidence (nothing is re-scored)."""
+        metadata = summary.metadata or {}
+        if "safety_concern_answers" in metadata:
+            return metadata.get("safety_concern_answers") or []
+        from api.evaluations.certificate_services import safety_concern_answers
+
+        return safety_concern_answers(list(
+            evaluation.response_results.select_related("question", "response", "response__evaluation_input_artifact")
+        ))
+
+    @classmethod
     def _zero_scored_critical(cls, evaluation, summary, session):
         """OUT-07 zero-scored Critical answers. Summaries scored since OUT-07
         record them; for an older summary they are worked out from the
@@ -3272,7 +3309,7 @@ class EvaluationReportService:
     @classmethod
     def _align_indicators_with_gaps(
         cls, *, improvement_plan, risk_indicators, competency_breakdown, evidence_summary, zero_scored_critical,
-        language="en",
+        language="en", safety_concerns=(),
     ):
         """Management review, 10 Dec 2026: one consistent picture per
         competency. Where the improvement plan has a confirmed gap card:
@@ -3287,6 +3324,10 @@ class EvaluationReportService:
         for answer in zero_scored_critical or ():
             key = cls._risk_key_for_competency(answer.get("competency_code"), answer.get("competency_name"))
             zero_orders.setdefault(key, []).append(answer.get("question_order"))
+        concern_orders = {}
+        for answer in safety_concerns or ():
+            key = cls._risk_key_for_competency(answer.get("competency_code"), answer.get("competency_name"))
+            concern_orders.setdefault(key, []).append(answer.get("question_order"))
         for card in improvement_plan:
             risk_key = training.DIMENSION_TO_RISK_KEY.get(card.get("dimension"))
             risk = risk_indicators.get(risk_key) if risk_key else None
@@ -3294,7 +3335,14 @@ class EvaluationReportService:
             if risk and cls._LEVEL_RANK.get(priority, 0) > cls._LEVEL_RANK.get(risk.get("level"), 0):
                 risk["level"] = priority
                 orders = [o for o in zero_orders.get(risk_key, []) if o is not None]
-                if orders and language == "ar":
+                concerns = sorted(o for o in concern_orders.get(risk_key, []) if o is not None)
+                if concerns and language == "ar":
+                    reason = (f"ملاحظة سلامة محتملة في إجابة (السؤال {', '.join(str(o) for o in concerns)}): "
+                              "فجوة مؤكدة بأولوية عالية.")
+                elif concerns:
+                    reason = (f"Possible safety concern in an answer (Question {', '.join(str(o) for o in concerns)}): "
+                              "confirmed gap, High priority.")
+                elif orders and language == "ar":
                     reason = (f"إجابة حرجة حصلت على صفر (السؤال {', '.join(str(o) for o in orders)}): "
                               "فجوة مؤكدة بأولوية عالية (OUT-07).")
                 elif orders:

@@ -13,6 +13,8 @@ with two extra scenarios, and checks every rendered employer report for:
 Extra scenarios:
   MANY_GAPS  60% of every competency's questions unanswered -> every
              competency is a gap (more than three)
+  SAFETY_NOTE one answer with a possible safety concern -> Partially Ready,
+             High gap card, certificate issued stating the gap (Option B)
   AI_NOTES   every answer carries an unsure AI reading -> evaluated, no
              human-review wording, not held
 
@@ -75,11 +77,12 @@ class ReportConsistencyReview(chain.FullSystemChainReview):
     def expected(self, scenario, role_code, questions, modes):
         if scenario == "MANY_GAPS":
             return {"readiness": "NOT_READY", "certificate": False}
+        # Manager decision, 16 Dec 2026 (Option B): AI-Assisted Assessment is
+        # fully automatic - nothing waits for a person.
         if scenario == "SAFETY_NOTE":
-            return {"readiness": "PARTIALLY_READY"}
+            return {"readiness": "PARTIALLY_READY", "certificate": True, "safety_gap": True, "not_held": True}
         if scenario == "AI_NOTES":
-            # Launch safeguard: an unsure AI reading holds the certificate.
-            return {"readiness": "READY", "certificate": False, "not_held": True}
+            return {"readiness": "READY", "certificate": True, "not_held": True}
         return super().expected(scenario, role_code, questions, modes)
 
     def _run(self, role_code, lang, tier, plan):
@@ -95,6 +98,11 @@ class ReportConsistencyReview(chain.FullSystemChainReview):
         p = report.report_payload or {}
         ex = p.get("executive_summary") or {}
         obs["plan_labels"] = [c.get("competency") for c in p.get("improvement_plan") or []]
+        obs["safety_cards"] = [
+            {"competency": c.get("competency"), "priority": c.get("priority"), "risk_level": c.get("risk_level"),
+             "targeted": len(c.get("targeted_training") or [])}
+            for c in p.get("improvement_plan") or [] if c.get("safety_concern")
+        ]
         obs["top_risks_text"] = [r if isinstance(r, str) else json.dumps(r, ensure_ascii=False)
                                  for r in ex.get("top_risks") or []]
         obs["employer_message"] = (ex.get("readiness_reason") or {}).get("employer_message", "")
@@ -137,8 +145,7 @@ class ReportConsistencyReview(chain.FullSystemChainReview):
                 problems.append(f"readiness message does not name {absent}: {msg[:80]}")
         if not obs.get("html_checked"):
             problems.append("employer report HTML not captured")
-        elif [m for m in obs.get("human_review_mentions") or [] if "awaiting human review" not in m
-              and "بانتظار المراجعة البشرية" not in m] and not obs.get("human_review_required"):
+        elif obs.get("human_review_mentions") and not obs.get("human_review_required"):
             problems.append(f"human-review wording in an automatic report: {obs['human_review_mentions']}")
         for key, risk in (obs.get("risks") or {}).items():
             score, level = risk.get("score"), risk.get("level")
@@ -154,6 +161,22 @@ class ReportConsistencyReview(chain.FullSystemChainReview):
             problems.append(f"eligible certificate for {record}")
         if elig.get("eligible") and record == "PARTIALLY_READY" and not elig.get("gaps"):
             problems.append("Partially Ready eligibility line names no gaps")
+        if obs.get("certificate_reason") == "HUMAN_REVIEW_PENDING":
+            problems.append("certificate waits for a human review (Option B: never on the AI path)")
+        if bool(elig.get("eligible")) != bool(obs.get("certificate_eligible")):
+            problems.append("report eligibility line disagrees with the certificate gate")
+        if obs.get("certificate_eligible") and not obs.get("certificate_issued"):
+            problems.append("eligible but no certificate issued")
+        if exp.get("safety_gap"):
+            cards = obs.get("safety_cards") or []
+            if not cards:
+                problems.append("safety concern has no gap card")
+            for card in cards:
+                if card["priority"] not in ("High", "عالية") or card["risk_level"] != "High" or not card["targeted"]:
+                    problems.append(f"safety gap card not High / no targeted training: {card}")
+                cert_gaps = (obs.get("certificate_readiness") or {}).get("gaps") or []
+                if card["competency"] not in cert_gaps and not any(card["competency"] in g for g in cert_gaps):
+                    problems.append(f"certificate does not state the safety gap {card['competency']}: {cert_gaps}")
         if exp.get("not_held") and obs.get("human_review_required"):
             problems.append("AI notes made the report require human review")
         return problems

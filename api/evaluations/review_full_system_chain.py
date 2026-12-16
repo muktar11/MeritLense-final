@@ -326,7 +326,10 @@ class FullSystemChainReview(TestCase):
         record = obs.get("readiness_record")
         if "readiness" in exp and record != exp["readiness"]:
             problems.append(f"readiness record {record}, expected {exp['readiness']} ({obs.get('readiness_reason')})")
-        if obs.get("report") and record and obs.get("report_readiness") not in (record, None):
+        # RD-01 (#281): a package without a readiness level (Screening)
+        # reports NOT_INCLUDED while the record stays PENDING.
+        if obs.get("report") and record and obs.get("report_readiness") not in (record, None) and not (
+                obs.get("report_readiness") == "NOT_INCLUDED" and record == "PENDING"):
             if not (record == "INCOMPLETE" and obs.get("report_readiness") in ("INCOMPLETE", "INSUFFICIENT_EVIDENCE")):
                 problems.append(f"report readiness {obs.get('report_readiness')} != record {record}")
         if not obs.get("report"):

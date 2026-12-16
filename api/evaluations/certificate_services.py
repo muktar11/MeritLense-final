@@ -361,8 +361,10 @@ def _has_safety_concern(result):
         return False
     if (artifact.metadata or {}).get("safety_concern"):
         return True
-    # Evidence prepared before the flag existed records it in its reason.
-    return "Possible safety or compliance concern" in (artifact.review_reason or "")
+    # Evidence prepared before the flag existed records it in its reason
+    # (an ungraded unsafe action too - manager decision, 16 Dec 2026).
+    reason = artifact.review_reason or ""
+    return "Possible safety or compliance concern" in reason or "Negative indicator evidence recorded" in reason
 
 
 def safety_concern_answers(response_results):
@@ -637,6 +639,9 @@ def _readiness_gaps(evaluation, summary, language):
     items = list((summary.below_threshold_competencies if summary else None) or [])
     # OUT-07: a Critical competency with a zero-scored answer is a gap too.
     items += list(((summary.metadata or {}).get("zero_scored_critical_answers") if summary else None) or [])
+    # Manager decision, 16 Dec 2026 (Option B): a possible safety concern in
+    # an answer is one of the gaps the certificate states.
+    items += list(((summary.metadata or {}).get("safety_concern_answers") if summary else None) or [])
     for item in items:
         label = EvaluationReportService._friendly_competency_name(
             item.get("competency_code"), item.get("competency_name"), language=language,
@@ -834,20 +839,25 @@ def certificate_eligibility(evaluation, summary):
             failed_required_dimensions = below_threshold_dimensions(summary) & set(required_dimensions_for_role(role_code))
             if failed_required_dimensions:
                 return False, "REQUIRED_COMPETENCY_BELOW_THRESHOLD"
-    # Management decisions A4/A7 (9 Dec 2026): informational notes
-    # (transcript, translation) are shown on the report but queue nothing,
-    # so they no longer hold the certificate. Substantive findings - a
-    # critical failure, a safety concern on a response, a missing required
-    # indicator, an unusable response - still do, as does a summary actually
-    # awaiting review. A reviewer's recorded approval resolves both; the
-    # threshold and coverage checks above still apply to the actual scores.
-    blocking_flags = [f for f in human_review_flags if f.get("flag_type") not in INFORMATIONAL_REVIEW_FLAG_TYPES]
+    # Manager decision, 16 Dec 2026 (Option B): AI-Assisted Assessment is
+    # fully automatic. Its result and certificate are decided by the Rule
+    # Engine and the certificate rules alone - an AI note (an unsure
+    # reading, a possible safety concern) or a missed required point never
+    # waits for a person. A safety concern caps the result at Partially
+    # Ready and is stated as a gap; a critical failure is Not Ready. An
+    # item with no usable answer leaves the evidence incomplete, as an
+    # unanswered question does. (Scheduled evaluations return above and are
+    # unchanged.)
+    if any(f.get("flag_type") == "incomplete_response" for f in human_review_flags):
+        return False, "INCOMPLETE"
     # A Not Ready result is never certified, so that is the reason given -
     # not a pending review that cannot change it (sample-report review,
     # 15 Dec 2026: an unsafe answer read "awaiting human review").
     if not scheduled_evaluator_path and indicator["code"] == "NOT_READY":
         return False, "NOT_READY"
-    if not review_approved and (blocking_flags or _human_review_pending(summary)):
+    if not review_approved and _human_review_pending(summary):
+        # Only a summary scored before this decision can still carry the
+        # engine's old review status.
         return False, "HUMAN_REVIEW_PENDING"
     if session and session.is_scheduled_interview and getattr(evaluation, "evaluator_rating", None) is None:
         return False, "EVALUATOR_RATING_PENDING"

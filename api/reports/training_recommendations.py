@@ -791,6 +791,7 @@ _LEVEL_RANK = {"Low": 1, "Medium": 2, "High": 3}
 _RAISED_CAUSE = {
     "critical": ("a recorded critical failure", "إخفاق حرج مسجَّل"),
     "zero_scored": ("a Critical answer that scored 0", "إجابة حرجة حصلت على صفر"),
+    "safety_concern": ("a possible safety concern in an answer", "ملاحظة سلامة محتملة في إجابة"),
     "critical_competency": ("a confirmed gap in a Critical competency of this role", "فجوة مؤكدة في كفاءة حرجة لهذا الدور"),
 }
 
@@ -809,6 +810,8 @@ def explain_raised_risk_level(card, *, score_level, language="en"):
         return card
     if card.get("critical"):
         cause = "critical"
+    elif card.get("safety_concern"):
+        cause = "safety_concern"
     elif card.get("zero_scored_critical"):
         cause = "zero_scored"
     else:
@@ -839,7 +842,7 @@ def priority_display(priority, language="en"):
     return _pick(PRIORITY_DISPLAY.get(priority, (priority, priority)), language)
 
 
-def gap_statement(competency, *, critical=False, zero_scored=False, language="en"):
+def gap_statement(competency, *, critical=False, zero_scored=False, language="en", safety_concern=False):
     """Spec section 3 - standard or critical wording, chosen by the existing
     assessment output (a recorded critical failure), never by a new rule.
     `zero_scored`: OUT-07 (8 Dec 2026) - an answer in a Critical competency
@@ -849,6 +852,13 @@ def gap_statement(competency, *, critical=False, zero_scored=False, language="en
             f"{competency}: لم يُستوفَ متطلب أساسي في هذا التقييم."
             if language == "ar"
             else f"{competency}: A critical requirement was not met in this assessment."
+        )
+    if safety_concern:
+        # Manager decision, 16 Dec 2026 (Option B).
+        return (
+            f"{competency}: رُصدت ملاحظة سلامة محتملة في إحدى إجابات المرشح في هذه الكفاءة."
+            if language == "ar"
+            else f"{competency}: A possible safety concern was noted in one of the candidate's answers in this competency."
         )
     if zero_scored:
         return (
@@ -1017,7 +1027,7 @@ def targeted_rationale(targeted, language="en"):
 
 def build_plan_item(
     *, dimension, competency, priority, critical, result, risk_score_display, risk_level, evidence, gap_detail,
-    role_code, language="en", zero_scored=False, targeted=None,
+    role_code, language="en", zero_scored=False, targeted=None, safety_concern=False,
 ):
     """One confirmed competency gap card (spec section 2 field order).
     Every value comes from the existing assessment output: `result` is the
@@ -1046,13 +1056,15 @@ def build_plan_item(
     evidence = [line for line in (evidence or []) if line]
     # Every confirmed gap shows a High / Medium / Low Training Priority.
     # OUT-07: a zero-scored answer in a Critical competency is High.
-    priority = training_priority(critical=critical or zero_scored, risk_level=priority)
+    priority = training_priority(critical=critical or zero_scored or safety_concern, risk_level=priority)
     return {
         "dimension": dimension,
         "competency": competency,
         "critical": bool(critical),
         "zero_scored_critical": bool(zero_scored and not critical),
-        "gap": gap_statement(competency, critical=critical, zero_scored=zero_scored, language=language),
+        "safety_concern": bool(safety_concern and not critical),
+        "gap": gap_statement(competency, critical=critical, zero_scored=zero_scored, language=language,
+                             safety_concern=safety_concern and not critical),
         "result": result or "",
         "risk_score_display": risk_score_display or "",
         "risk_level": risk_level or "",

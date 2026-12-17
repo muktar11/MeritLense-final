@@ -436,6 +436,42 @@ REVIEW_REASON_ENGINE = (
 )
 
 
+# AI-Led Assessment (Option B): a technical issue reported with the result -
+# what happened and what it means - with no Human Review wording.
+AI_TECHNICAL_REASONS = {
+    "translation_issue": (
+        ("The translation of {n} answer(s) failed; those answers were not scored.",
+         "تعذّرت ترجمة {n} من الإجابات، ولم تُحتسب درجة هذه الإجابات."),
+        ("Read the full report; consider reassessing the items concerned.",
+         "اقرأ التقرير الكامل، ويمكن إعادة تقييم البنود المعنية."),
+    ),
+    "incomplete_response": (
+        ("No usable answer was captured for {n} assessment item(s); those items were not scored.",
+         "لم تُسجَّل إجابة صالحة لـ{n} من بنود التقييم، ولم تُحتسب درجة هذه البنود."),
+        ("Read the full report; consider reassessing the items concerned.",
+         "اقرأ التقرير الكامل، ويمكن إعادة تقييم البنود المعنية."),
+    ),
+}
+AI_TECHNICAL_OTHER = (
+    ("The assessment recorded {n} technical issue(s).",
+     "سجّل التقييم {n} من المشكلات التقنية."),
+    ("Read the full report for the items concerned.",
+     "اقرأ التقرير الكامل للاطلاع على البنود المعنية."),
+)
+AI_TECHNICAL_ENGINE = (
+    ("The scoring record of this assessment was marked incomplete when it was written.",
+     "سُجّل محضر احتساب هذا التقييم على أنه غير مكتمل عند إعداده."),
+    ("Read the full report before relying on this result.",
+     "اقرأ التقرير الكامل قبل الاعتماد على هذه النتيجة."),
+)
+AI_ON_HOLD = (
+    ("An administrator has put this result on hold.",
+     "علّق أحد المسؤولين هذه النتيجة."),
+    ("The result is shown once the administrator releases it.",
+     "تُعرض النتيجة بعد أن يعتمدها المسؤول."),
+)
+
+
 def _review_reason(pair, language, n=None):
     (why, what) = pair
     pick = 1 if language == "ar" else 0
@@ -445,25 +481,27 @@ def _review_reason(pair, language, n=None):
 
 WORKFLOW_DISPLAY = {
     "SCHEDULED": ("Scheduled evaluation, evaluator-rated", "تقييم مجدول يقيّمه المقيّم"),
-    "AI": ("AI-assisted assessment", "تقييم بمساعدة الذكاء الاصطناعي"),
+    "AI": ("AI-Led Assessment, fully automatic", "تقييم يقوده الذكاء الاصطناعي، آلي بالكامل"),
 }
 REVIEW_STATUS_DISPLAY = {
     "REQUIRED": ("Human review required", "المراجعة البشرية مطلوبة"),
+    "TECHNICAL_ISSUE": ("Technical issue recorded", "سُجّلت مشكلة تقنية"),
+    "ON_HOLD": ("On hold", "معلّقة"),
 }
-# The review rule each workflow applies, stated once under Human Review Status
-# (manager decisions HR-01 and HR-02, 15 Dec 2026).
+# The rule each workflow applies, stated once under Result Processing and
+# Review (HR-01/HR-02, 15 Dec 2026; Option B, 16 Dec 2026).
 REVIEW_RULES_NOTE = (
-    "Review rules applied: in a scheduled evaluation a human evaluator rates every competency, and that "
-    "rating is the human review the workflow requires. An AI-assisted result is shown as soon as it is "
-    "scored and is not reviewed by a person unless a genuine technical or data problem needs one - an "
-    "answer whose translation failed, an answer that was not captured, or a result held for review. A "
-    "competency gap, a required point not found or a critical failure is a scoring outcome reported with "
-    "the result, not a reason for review. Each result states whether a person actually reviewed it.",
-    "قواعد المراجعة المطبّقة: في التقييم المجدول يقيّم مقيّمٌ بشري كل كفاءة، ويُعد هذا التقييم هو المراجعة "
-    "البشرية التي يتطلبها هذا المسار. أما نتيجة التقييم بمساعدة الذكاء الاصطناعي فتُعرض فور احتسابها، ولا "
-    "يراجعها شخص إلا عند وجود مشكلة تقنية أو مشكلة في البيانات تستدعي ذلك فعلاً: تعذّر ترجمة إجابة، أو عدم "
-    "تسجيل إجابة، أو نتيجة محجوزة للمراجعة. ولا تُعد الفجوة في الكفاءة أو عدم وجود نقطة مطلوبة أو الإخفاق "
-    "الحرج سببًا للمراجعة، بل هي نتائج تقييم تُعرض مع النتيجة. وتوضح كل نتيجة ما إذا كان شخص قد راجعها فعلاً.",
+    "Rules applied: in a scheduled evaluation a human evaluator rates every competency, and that rating is "
+    "the human review the workflow requires. An AI-Led Assessment is fully automatic: its result is shown as "
+    "soon as it is scored and no person reviews it. A technical issue (an answer whose translation failed or "
+    "an answer that was not captured) is reported with the result, and the items concerned are not scored. "
+    "A competency gap, a required point not found or a critical failure is a scoring outcome reported with "
+    "the result.",
+    "القواعد المطبّقة: في التقييم المجدول يقيّم مقيّمٌ بشري كل كفاءة، ويُعد هذا التقييم هو المراجعة البشرية "
+    "التي يتطلبها هذا المسار. أما التقييم الذي يقوده الذكاء الاصطناعي فهو آلي بالكامل: تُعرض نتيجته فور "
+    "احتسابها ولا يراجعها شخص. وتُعرض أي مشكلة تقنية (تعذّر ترجمة إجابة أو عدم تسجيل إجابة) مع النتيجة، ولا "
+    "تُحتسب درجة البنود المعنية. ولا تُعد الفجوة في الكفاءة أو عدم وجود نقطة مطلوبة أو الإخفاق الحرج سببًا "
+    "للمراجعة، بل هي نتائج تقييم تُعرض مع النتيجة.",
 )
 
 
@@ -529,8 +567,11 @@ def _human_review_status(*, payload, report, summary, evaluation, language):
     def result(status, reasons, record, summary_text="", details=()):
         return {
             "required": status == "REQUIRED",
+            # Something the reader should look at (a review a scheduled
+            # evaluation still needs, a technical issue, a result on hold).
+            "attention": status in REVIEW_STATUS_DISPLAY,
             "status": status,
-            "status_display": REVIEW_STATUS_DISPLAY[status][pick] if status == "REQUIRED" else record["display"],
+            "status_display": REVIEW_STATUS_DISPLAY[status][pick] if status in REVIEW_STATUS_DISPLAY else record["display"],
             "review_record": record,
             "workflow": workflow,
             "workflow_display": WORKFLOW_DISPLAY[workflow][pick],
@@ -547,6 +588,12 @@ def _human_review_status(*, payload, report, summary, evaluation, language):
         text, details = _scheduled_review_summary(payload=payload, evaluation=evaluation, language=language)
         return result(record["code"], [], record, text, details)
 
+    # AI-Led Assessment (Option B, 16 Dec 2026; wording per the manager's
+    # review of the AI-Led sample reports, 17 Dec 2026): fully automatic. No
+    # result waits for a person and no Human Review wording is shown. A
+    # genuine technical problem (a failed translation, an answer not
+    # captured) is reported as a technical issue with the result; an
+    # individually held result is shown as on hold.
     record = review_record(evaluation, language)
     if record["code"] == "REVIEWED" and not evaluation.is_held_for_review:
         return result("REVIEWED", [], record)
@@ -557,7 +604,7 @@ def _human_review_status(*, payload, report, summary, evaluation, language):
     for flag in technical_flags(raw_flags):
         by_type.setdefault(flag.get("flag_type") or "", []).append(flag)
     for flag_type, items in by_type.items():
-        reason = _review_reason(REVIEW_REASONS.get(flag_type, REVIEW_REASON_OTHER), language, n=len(items))
+        reason = _review_reason(AI_TECHNICAL_REASONS.get(flag_type, AI_TECHNICAL_OTHER), language, n=len(items))
         details = []
         for item in items:
             message = (item.get("message") or "").strip()
@@ -565,21 +612,21 @@ def _human_review_status(*, payload, report, summary, evaluation, language):
                 details.append(message)
         reason["details"] = details[:3]
         reasons.append(reason)
-    if evaluation.is_held_for_review:
-        reasons.insert(0, {**_review_reason(REVIEW_REASON_HELD, language), "details": []})
-    elif not reasons and (
+    if not reasons and (
         summary.status == summary.STATUS_REQUIRES_HUMAN_REVIEW
-        # Marked for review with no recorded flag: the engine's own status
-        # at the time it was written.
+        # Marked with no recorded flag: the engine's own status at the time
+        # it was written (no longer set since Option B).
         or (report.requires_human_review and not raw_flags)
     ):
-        reasons.append({**_review_reason(REVIEW_REASON_ENGINE, language), "details": []})
+        reasons.append({**_review_reason(AI_TECHNICAL_ENGINE, language), "details": []})
+    if evaluation.is_held_for_review:
+        return result("ON_HOLD", [{**_review_reason(AI_ON_HOLD, language), "details": []}] + reasons, record)
     if reasons:
-        return result("REQUIRED", reasons, record)
+        return result("TECHNICAL_ISSUE", reasons, record)
     text = (
-        "لم يسجّل التقييم أي مشكلة تقنية أو مشكلة في البيانات تستدعي مراجعة شخص. الفجوات في الكفاءات والنقاط "
+        "نتيجة آلية بالكامل. لم يسجّل التقييم أي مشكلة تقنية أو مشكلة في البيانات. الفجوات في الكفاءات والنقاط "
         "المطلوبة غير الموجودة والإخفاقات الحرجة نتائج تقييم تُعرض مع النتيجة." if language == "ar" else
-        "The assessment recorded no technical or data problem that needs a person. Competency gaps, required "
+        "Fully automatic result. The assessment recorded no technical or data problem. Competency gaps, required "
         "points not found and critical failures are scoring outcomes, reported with the result."
     )
     return result(record["code"], [], record, text)
@@ -1086,6 +1133,9 @@ def build_full_comparison(*, owner_type, owner, role_code, language, actor, cand
             "assessment_coverage": coverage_pct,
             # Only a genuine trigger, with its reasons - never a gap alone.
             "requires_human_review": human_review["required"],
+            # Anything to look at: a review a scheduled evaluation still
+            # needs, an AI-Led technical issue or a result on hold.
+            "result_attention": human_review["attention"],
             "human_review": human_review,
             "development": _development_items(
                 report=report, payload=viewer_payload, role_code=role_code, language=language,
@@ -1487,6 +1537,10 @@ def comparison_limitations(entries, language="en"):
         if any(e["requires_human_review"] for e in entries):
             items.append("بعض النتائج تتطلب مراجعة بشرية؛ راجع التقرير الكامل قبل اتخاذ أي قرار." if ar else
                          "Some results require human review. Read the full report before making any decision.")
+        if any(e.get("result_attention") and not e["requires_human_review"] for e in entries):
+            items.append("سُجّلت مشكلة تقنية أو تعليق لبعض النتائج؛ راجع التقرير الكامل قبل اتخاذ أي قرار." if ar else
+                         "A technical issue or hold is recorded for some results. Read the full report before making "
+                         "any decision.")
         items.append("الكفاءات غير المقيّمة في أحد التقييمين تظهر بالرمز «—» ولا تُحسب لها نسبة تغيير." if ar else
                      "Competencies not assessed in either assessment are shown as — and have no change figure.")
         return items
@@ -1497,11 +1551,15 @@ def comparison_limitations(entries, language="en"):
          "This comparison restates recorded assessment results. It does not make a new readiness decision or rank candidates."),
     ]
     if any(e["score_withheld"] for e in entries):
-        items.append("تُحجب الدرجة الإجمالية للنتائج التي تنتظر المراجعة البشرية حتى تكتمل المراجعة." if ar else
-                     "Overall scores awaiting human review are withheld until the review is completed.")
+        items.append("تُحجب الدرجة الإجمالية للنتائج المعلّقة حتى يتم اعتمادها." if ar else
+                     "Overall scores of results on hold are withheld until they are released.")
     if any(e["requires_human_review"] for e in entries):
-        items.append("بعض النتائج تتطلب مراجعة بشرية للأسباب المذكورة في قسم حالة المراجعة البشرية." if ar else
-                     "Some results require human review, for the reasons given under Human Review Status.")
+        items.append("بعض النتائج تتطلب مراجعة بشرية للأسباب المذكورة في قسم معالجة النتائج والمراجعة." if ar else
+                     "Some results require human review, for the reasons given under Result Processing and Review.")
+    if any(e.get("result_attention") and not e["requires_human_review"] for e in entries):
+        items.append("سُجّلت مشكلة تقنية أو تعليق لبعض النتائج، كما هو موضح في قسم معالجة النتائج والمراجعة." if ar else
+                     "A technical issue or hold is recorded for some results, as stated under Result Processing "
+                     "and Review.")
     items.append("الكفاءات غير المقيّمة لمرشح ما تظهر بالرمز «—»." if ar else
                  "Competencies not assessed for a candidate are shown as —.")
     items.append("صاحب العمل هو صاحب القرار النهائي. ويجب مراجعة تقارير التقييم الفردية الكاملة قبل اتخاذ أي قرار توظيف." if ar else

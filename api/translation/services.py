@@ -934,7 +934,7 @@ class EvaluationInputBuilderService:
                 f"{settings.AI_INTERPRETATION_MIN_CONFIDENCE}."
             )
         if indicators.get("uncertainty_notes"):
-            review_reasons.append("Interpretation returned uncertainty notes that need human review.")
+            review_reasons.append("Interpretation returned uncertainty notes (information only).")
         if indicators.get("transcript_issues"):
             review_reasons.append("Transcript issues were detected and should be reviewed by a human.")
         if response.translation_status == "FAILED":
@@ -956,12 +956,12 @@ class EvaluationInputBuilderService:
         # band the note gives it) - not a case for human review (EXC-01).
         if indicators.get("negative_evidence_ids") and not rubric_scored:
             review_reasons.append(
-                "Negative indicator evidence recorded for human review (severity not yet assigned): "
+                "Negative indicator evidence recorded (severity not yet assigned): "
                 + ", ".join(indicators["negative_evidence_ids"]) + "."
             )
         if indicators.get("indicator_review_ids"):
             review_reasons.append(
-                "Uncertain or incomplete indicator observations need human review: "
+                "Uncertain or incomplete indicator observations (information only): "
                 + ", ".join(indicators["indicator_review_ids"]) + "."
             )
         competency_code = ""
@@ -1056,7 +1056,7 @@ class EvaluationInputBuilderService:
                 f"{settings.AI_INTERPRETATION_MIN_CONFIDENCE}."
             )
         if interpretation.normalized_indicators.get("uncertainty_notes"):
-            review_reasons.append("Interpretation returned uncertainty notes that need human review.")
+            review_reasons.append("Interpretation returned uncertainty notes (information only).")
         if interpretation.normalized_indicators.get("transcript_issues"):
             review_reasons.append("Transcript issues were detected and should be reviewed by a human.")
         if response.translation_status == "FAILED":

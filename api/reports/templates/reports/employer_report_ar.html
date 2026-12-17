@@ -1376,8 +1376,13 @@
                 <div class="context-value">{{ assessment.assessment_status }}</div>
               </div>
               <div class="context-block">
+                {% if assessment.result_processing %}
+                <div class="context-label">{{ assessment.result_processing.label }}</div>
+                <div class="context-value">{{ assessment.result_processing.display }}</div>
+                {% else %}
                 <div class="context-label">المراجعة البشرية</div>
                 <div class="context-value">{% if assessment.human_review_required %}المراجعة البشرية مطلوبة{% elif assessment.human_review_record %}{{ assessment.human_review_record.display }}{% else %}لا{% endif %}</div>
+                {% endif %}
               </div>
               <div class="context-block">
                 <div class="context-label">نوع التقييم</div>
@@ -1584,6 +1589,8 @@
         </div>
       </div>
 
+      {# Only a scheduled, evaluator-rated assessment has evaluator ratings; an AI-Led Assessment report never shows this block (17 Dec 2026). #}
+      {% if report.evaluator_rating or assessment.assessment_mode == "مقابلة مجدولة (يجريها مقيّم)" %}
       <div class="card section-shell" style="margin-top: 8px;">
         <div class="list-card-title">تقييمات المقيِّم (تقييم يدوي)</div>
         {% if report.evaluator_rating %}
@@ -1619,6 +1626,7 @@
           <p class="tiny-copy">لم يتم تقييمه بعد من قبل مقيّم.</p>
         {% endif %}
       </div>
+      {% endif %}
     </div>
 
     <div class="footer">

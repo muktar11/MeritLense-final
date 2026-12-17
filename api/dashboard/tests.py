@@ -593,7 +593,10 @@ class CandidateComparisonFullFlowApiTests(TestCase):
 
         self.assertEqual(bob_entry["readiness_display"], "Partially Ready")
         self.assertEqual(bob_entry["assessment_coverage"], 75)
-        self.assertTrue(bob_entry["requires_human_review"])
+        # An AI-Led result: its technical issue or hold is flagged for
+        # attention, never as a human review (Option B, 17 Dec 2026).
+        self.assertFalse(bob_entry["requires_human_review"])
+        self.assertTrue(bob_entry["result_attention"])
 
         labels = {row["label"] for row in alice_entry["competencies"]}
         self.assertNotIn(DIMENSION_LABELS["HYGIENE"], labels)
@@ -794,12 +797,17 @@ class CandidateComparisonFullFlowApiTests(TestCase):
         }
         entries = self._hotel_pair(flags_b=[self.GAP_FLAG, flag], suffix="real")
         review = entries[1]["human_review"]
-        self.assertTrue(review["required"])
+        # AI-Led (17 Dec 2026): a technical issue, not a human review.
+        self.assertFalse(review["required"])
+        self.assertEqual((review["status"], review["attention"]), ("TECHNICAL_ISSUE", True))
+        self.assertEqual(review["status_display"], "Technical issue recorded")
+        self.assertNotIn("human review", str(review).lower())
         self.assertEqual(len(review["reasons"]), 1)
         self.assertIn("translation", review["reasons"][0]["reason"])
         self.assertIn("question 4", review["reasons"][0]["details"][0])
         self.assertTrue(review["reasons"][0]["review"])
-        self.assertEqual(review["review_record"]["display"], "Automatic result – not reviewed by a person.")
+        self.assertEqual(review["review_record"]["display"], "Fully automatic AI-Led Assessment result.")
+        self.assertEqual(review["review_record"]["label"], "Result Processing")
 
     def test_a_failed_required_point_is_not_a_human_review_hr01(self):
         flags = [self.GAP_FLAG, {
@@ -812,7 +820,7 @@ class CandidateComparisonFullFlowApiTests(TestCase):
         b = self._hotel_pair(flags_b=flags, suffix="hr01")[1]
         self.assertFalse(b["requires_human_review"])
         self.assertEqual(b["human_review"]["status"], "NOT_REVIEWED")
-        self.assertEqual(b["human_review"]["status_display"], "Automatic result – not reviewed by a person.")
+        self.assertEqual(b["human_review"]["status_display"], "Fully automatic AI-Led Assessment result.")
         self.assertEqual(b["human_review"]["reasons"], [])
 
     def test_the_gap_gets_a_specific_role_training_recommendation(self):
@@ -2232,7 +2240,10 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
         held_entry, clean_entry = response.data["candidates"]
         self.assertIsNone(held_entry["overall_score"])
         self.assertTrue(held_entry["score_withheld"])
-        self.assertTrue(held_entry["requires_human_review"])
+        # An AI-Led result on hold is shown as on hold, not as a human review.
+        self.assertFalse(held_entry["requires_human_review"])
+        self.assertEqual(held_entry["human_review"]["status"], "ON_HOLD")
+        self.assertTrue(held_entry["result_attention"])
         self.assertEqual(held_entry["critical_indicators"],
                          {"failed_count": 2, "failed_topics": ["Road Safety"], "high_risk_topics": [],
                           "override_triggered": True})
@@ -2242,7 +2253,7 @@ class CompareCandidatesByAssessmentApiTests(TestCase):
         self.assertEqual(len(response.data["limitations"]), 6)
         self.assertIn("final decision-maker", response.data["limitations"][-1])
         # A held result is a genuine review trigger, and says why.
-        self.assertIn("held for human review", held_entry["human_review"]["reasons"][0]["reason"])
+        self.assertIn("on hold", held_entry["human_review"]["reasons"][0]["reason"])
 
         pdf = self._get("pdf", role_code="driver", evaluation_ids=f"{held.public_id},{clean.public_id}", lang="ar")
         self.assertEqual(pdf.status_code, 200)
@@ -2487,13 +2498,15 @@ class BeforeAfterFinalPointsTests(TestCase):
         gap = {"flag_type": "below_threshold_competency", "requires_review": True}
         review = self._review({}, flags=[gap])
         self.assertEqual((review["status"], review["workflow"]), ("NOT_REVIEWED", "AI"))
-        self.assertEqual(review["status_display"], "Automatic result – not reviewed by a person.")
+        self.assertEqual(review["status_display"], "Fully automatic AI-Led Assessment result.")
         self.assertIn("Competency gaps", review["summary"])
         # An AI note on the answer is information only (HR-01).
         transcript = {"flag_type": "transcript_issue", "requires_review": True, "message": "Off-topic"}
         self.assertEqual(self._review({}, flags=[gap, transcript])["status"], "NOT_REVIEWED")
         missing = {"flag_type": "incomplete_response", "requires_review": True, "message": "Audio cut"}
-        self.assertEqual(self._review({}, flags=[gap, missing])["status"], "REQUIRED")
+        # A missing answer is a technical issue on the AI path, never a human review.
+        self.assertEqual(self._review({}, flags=[gap, missing])["status"], "TECHNICAL_ISSUE")
+        self.assertEqual(self._review({}, held=True)["status"], "ON_HOLD")
 
     def test_an_ai_result_released_by_a_reviewer_names_them_hr02(self):
         import datetime
@@ -2511,4 +2524,4 @@ class BeforeAfterFinalPointsTests(TestCase):
         review = _human_review_status(payload={}, report=report, summary=summary, evaluation=evaluation,
                                       language="ar")
         self.assertEqual(review["status"], "REVIEWED")
-        self.assertEqual(review["status_display"], "راجعها Rana Admin بتاريخ 2026-12-15.")
+        self.assertEqual(review["status_display"], "اعتمدها Rana Admin بتاريخ 2026-12-15.")

@@ -40,14 +40,22 @@ def review_record(evaluation, language="en"):
     """Whether a person actually reviewed this result, in the wording the
     manager approved under HR-02 (15 Dec 2026):
 
-    - "Automatic result – not reviewed by a person." when nobody did;
     - "Reviewed by [name] on [date]." when somebody did: the admin reviewer
       who released a held result, or, in a scheduled evaluation, the
       evaluator who rated it (that rating is the human review).
 
+    Manager review of the AI-Led sample reports, 17 Dec 2026 (Option B): an
+    AI-Led Assessment result carries no Human Review wording. Its row is
+    labelled "Result Processing" and reads "Fully automatic AI-Led
+    Assessment result."; only a scheduled evaluation keeps the Human Review
+    label.
+
     Only an actual human act counts; an AI or scoring note never does."""
     ar = language == "ar"
     name, when, fallback = "", None, ("مراجع" if ar else "a reviewer")
+    scheduled = bool(
+        evaluation is not None and getattr(evaluation, "session_id", None) and evaluation.session.is_scheduled_interview
+    )
     if (
         evaluation is not None
         and getattr(evaluation, "review_status", None) == REVIEW_APPROVED
@@ -56,23 +64,37 @@ def review_record(evaluation, language="en"):
         reviewer = evaluation.reviewed_by
         name = reviewer.get_full_name().strip() if reviewer else ""
         when = evaluation.reviewed_at
-    elif evaluation is not None and getattr(evaluation, "session_id", None) and evaluation.session.is_scheduled_interview:
+    elif scheduled:
         rating = getattr(evaluation, "evaluator_rating", None)
         fallback = "المقيّم" if ar else "the evaluator"
         if rating is not None and rating.rated_at:
             name = rating.rated_by.get_full_name().strip() if rating.rated_by else ""
             when = rating.rated_at
-    return review_record_for(name or (fallback if when else ""), when, language)
+    return review_record_for(name or (fallback if when else ""), when, language, automatic=not scheduled)
 
 
-def review_record_for(name, when, language="en"):
+def review_record_for(name, when, language="en", automatic=False):
     """The HR-02 review line for a reviewer name and a review date or
-    datetime (None when nobody reviewed the result)."""
+    datetime (None when nobody reviewed the result). `automatic`: the
+    result comes from an AI-Led Assessment (Option B), whose row is labelled
+    Result Processing, never Human Review."""
     ar = language == "ar"
+    if automatic:
+        label = "معالجة النتيجة" if ar else "Result Processing"
+    else:
+        label = "المراجعة البشرية" if ar else "Human Review"
     if not when:
+        if automatic:
+            display = (
+                "نتيجة تقييم آلي بالكامل يقوده الذكاء الاصطناعي." if ar
+                else "Fully automatic AI-Led Assessment result."
+            )
+        else:
+            display = "بانتظار تقييم المقيّم." if ar else "Awaiting the evaluator's rating."
         return {
             "code": REVIEW_RECORD_NOT_REVIEWED,
-            "display": "نتيجة آلية – لم يراجعها شخص." if ar else "Automatic result – not reviewed by a person.",
+            "label": label,
+            "display": display,
             "reviewer_name": "",
             "reviewed_on": "",
         }
@@ -83,9 +105,15 @@ def review_record_for(name, when, language="en"):
     else:
         on = when.isoformat()
     name = (name or "").strip() or ("المقيّم" if ar else "the evaluator")
+    if automatic:
+        # An administrator released an individually held AI-Led result.
+        display = f"اعتمدها {name} بتاريخ {on}." if ar else f"Released by {name} on {on}."
+    else:
+        display = f"راجعها {name} بتاريخ {on}." if ar else f"Reviewed by {name} on {on}."
     return {
         "code": REVIEW_RECORD_REVIEWED,
-        "display": f"راجعها {name} بتاريخ {on}." if ar else f"Reviewed by {name} on {on}.",
+        "label": label,
+        "display": display,
         "reviewer_name": name,
         "reviewed_on": on,
     }

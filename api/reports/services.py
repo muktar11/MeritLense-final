@@ -1545,6 +1545,48 @@ class EvaluationReportService:
         return f"{', '.join(cleaned[:-1])}, and {cleaned[-1]}"
 
     @classmethod
+    def _credit_points_text(cls, groups, language="en"):
+        """The points an approved rule needs before any credit, as a phrase:
+        groups joined by "and", equivalent points within a group by "or"."""
+        ar = language == "ar"
+        parts = []
+        for group in groups or ():
+            phrases = [cls._humanize_indicator_phrase(p) for p in (group.get("points") or [])]
+            phrases = [p for p in phrases if p]
+            if ar:
+                phrases, _dropped = cls._arabic_indicator_phrases(phrases)
+            if phrases:
+                parts.append((" أو ".join(phrases)) if ar else " or ".join(f"“{p}”" for p in phrases))
+        if not parts:
+            return ""
+        return ("؛ ".join(parts)) if ar else " and ".join(parts)
+
+    @classmethod
+    def _zero_score_note(cls, item, language="en"):
+        """For an answer that showed some approved points but scored 0 under
+        its approved rule: the score and the reason, in one sentence."""
+        groups = item.get("credit_points_missing") or []
+        if not groups:
+            return ""
+        try:
+            max_score = cls._rounded_whole(item.get("max_score"))
+        except Exception:
+            max_score = item.get("max_score")
+        points = cls._credit_points_text(groups, language)
+        if language == "ar":
+            return (
+                f"الدرجة 0/{max_score}: وفق قاعدة الاحتساب المعتمدة لا تُمنح الإجابة أي درجة ما لم تتضمن: {points}."
+                if points else
+                f"الدرجة 0/{max_score}: لم تبلغ الإجابة الحد الأدنى المطلوب وفق قاعدة الاحتساب المعتمدة."
+            )
+        return (
+            f"Scored 0/{max_score}: under the approved scoring rule an answer earns credit only if it includes "
+            f"{points}."
+            if points else
+            f"Scored 0/{max_score}: the answer did not reach the minimum the approved scoring rule requires for credit."
+        )
+
+    @classmethod
     def _employer_evidence_finding(cls, item, language="en"):
         """The sentence scaffolding is translated, and (unlike an unmapped
         competency label - see COMPETENCY_LABEL_TRANSLATIONS_AR's docstring)
@@ -1557,14 +1599,19 @@ class EvaluationReportService:
         matched = cls._normalize_text_list(item.get("matched_indicators") or item.get("observed_indicators") or [])
         missing = cls._normalize_text_list(item.get("missing_indicators") or [])
         if matched and missing:
+            # 17 Dec 2026: an answer that showed some points but scored 0
+            # says so and why, in line with its Improvement Plan entry.
+            zero_note = cls._zero_score_note(item, language)
             if language == "ar":
                 return (
                     f"أظهر المرشح: {cls._format_indicator_list(matched, language)}. "
                     f"الأدلة المتوفرة غير كافية بشأن: {cls._format_indicator_list(missing, language)}."
+                    + (f" {zero_note}" if zero_note else "")
                 )
             return (
                 f"Candidate demonstrated {cls._format_indicator_list(matched, language)}. "
                 f"Additional evidence is needed to {cls._format_indicator_list(missing, language)}."
+                + (f" {zero_note}" if zero_note else "")
             )
         if missing:
             if language == "ar":
@@ -1848,6 +1895,41 @@ class EvaluationReportService:
         }
 
     @classmethod
+    def _credit_points_missing(cls, result):
+        """For an answer scored 0 that still showed some approved points: the
+        Must Include points (bank order, as groups of equivalent points) its
+        approved rule requires before any credit, which the answer did not
+        show. [] for any other answer. Manager review of the AI-Led sample
+        reports, 17 Dec 2026: the Evidence Summary and Improvement Plan must
+        agree with the candidate's actual answer and its recorded score."""
+        from api.evaluations import rubric_specs
+
+        try:
+            if result.score is None or Decimal(str(result.score)) != 0 or result.critical_failure:
+                return []
+        except Exception:
+            return []
+        matched_set = {str(i).strip().lower() for i in (result.matched_indicators or []) if str(i).strip()}
+        if not matched_set or not result.rule_id:
+            return []
+        expected = []
+        for item in result.rule.expected_indicators or []:
+            if isinstance(item, dict):
+                item = item.get("code") or item.get("indicator") or item.get("name") or item.get("value")
+            if item not in (None, "") and str(item).strip():
+                expected.append(str(item).strip())
+        ordinals = [n for n, phrase in enumerate(expected, start=1) if phrase.lower() in matched_set]
+        question_code = (result.metadata or {}).get("question_code") or result.rule.question_code or ""
+        version = getattr(result.rule_set, "question_set_version", "") or ""
+        if not (ordinals and question_code and version):
+            return []
+        groups = rubric_specs.credit_groups_missing(version, question_code, ordinals)
+        return [
+            {"ordinals": group, "points": [expected[o - 1] for o in group if 0 < o <= len(expected)]}
+            for group in groups
+        ]
+
+    @classmethod
     def _build_response_evidence(cls, response_results, language="en"):
         rows = []
         for result in response_results:
@@ -1877,6 +1959,10 @@ class EvaluationReportService:
                     "observed_indicators": result.observed_indicators,
                     "matched_indicators": result.matched_indicators,
                     "missing_indicators": result.missing_indicators,
+                    # An answer that showed some points but scored 0: the
+                    # points the approved rule needs before any credit
+                    # (17 Dec 2026; explains the score, never changes it).
+                    "credit_points_missing": cls._credit_points_missing(result),
                     "required_indicators_passed": result.passed_required_indicators,
                     "critical_failure": result.critical_failure,
                     "critical_indicators_detected": (
@@ -2010,6 +2096,45 @@ class EvaluationReportService:
             or summary.status == SessionEvaluationSummary.STATUS_REQUIRES_HUMAN_REVIEW
             or has_technical_trigger(human_review_flags)
         )
+
+    @classmethod
+    def _result_processing(cls, evaluation, summary, human_review_flags, *, scheduled, language="en"):
+        """The Assessment Context row that says how the result was produced.
+
+        Manager review of the AI-Led sample reports, 17 Dec 2026 (Option B):
+        an AI-Led Assessment report carries no Human Review or manual
+        evaluator wording. Its row is "Result Processing: Fully automatic
+        AI-Led Assessment result." A genuine technical issue (a failed
+        translation, an answer not captured) is stated as such - the items
+        concerned are not scored - never as a human review. A scheduled
+        evaluation keeps its Human Review row (the evaluator's rating)."""
+        from api.dashboard.review_triggers import technical_flags
+        from api.evaluations.human_review_services import review_record
+
+        ar = language == "ar"
+        record = review_record(evaluation, language)
+        label = record.get("label") or ("المراجعة البشرية" if ar else "Human Review")
+        if scheduled:
+            required = cls._actual_human_review_required(evaluation, summary, human_review_flags)
+            display = ("المراجعة البشرية مطلوبة" if ar else "Human review required") if required else record["display"]
+            return {"label": label, "display": display, "technical_issue": False}
+        issues = technical_flags(human_review_flags)
+        if not issues:
+            return {"label": label, "display": record["display"], "technical_issue": False}
+        failed = sum(1 for flag in issues if flag.get("flag_type") == "translation_issue")
+        missing = len(issues) - failed
+        parts = []
+        if failed:
+            parts.append(f"تعذّرت ترجمة {failed} من الإجابات" if ar else f"the translation of {failed} answer(s) failed")
+        if missing:
+            parts.append(f"لم تُسجَّل إجابة صالحة لـ{missing} من البنود" if ar
+                         else f"no usable answer was captured for {missing} item(s)")
+        joined = "؛ ".join(parts) if ar else "; ".join(parts)
+        display = (
+            f"{record['display']} سُجّلت مشكلة تقنية: {joined}، ولم تُحتسب درجة البنود المعنية." if ar
+            else f"{record['display']} Technical issue recorded: {joined}; the items concerned were not scored."
+        )
+        return {"label": label, "display": display, "technical_issue": True}
 
     @classmethod
     def _build_human_review_flags(cls, *, evaluation, summary, response_results, competency_results, language="en"):
@@ -2170,6 +2295,7 @@ class EvaluationReportService:
             response_evidence_summary=response_evidence_summary,
             competency_breakdown=competency_breakdown,
             critical_failures=summary.critical_failures,
+            safety_concerns=safety_concerns,
             language=language,
         )
         risk_indicators = cls._build_risk_indicators(
@@ -2351,6 +2477,12 @@ class EvaluationReportService:
                 "human_review_required": cls._actual_human_review_required(evaluation, summary, human_review_flags),
                 # HR-02 (15 Dec 2026): whether a person actually reviewed it.
                 "human_review_record": review_record(evaluation, language),
+                # The Assessment Context row (17 Dec 2026): "Result
+                # Processing" on an AI-Led Assessment, "Human Review" only on
+                # a scheduled evaluation.
+                "result_processing": cls._result_processing(
+                    evaluation, summary, human_review_flags, scheduled=is_scheduled_interview, language=language,
+                ),
                 # AI and scoring notes stay listed for the reader, marked as
                 # information only; they do not mean the result is held.
                 "human_review_notes_count": len(human_review_flags),
@@ -2696,8 +2828,13 @@ class EvaluationReportService:
         return strengths[:3], risks
 
     @classmethod
-    def _build_evidence_summary(cls, *, response_evidence_summary, competency_breakdown, critical_failures, language="en"):
+    def _build_evidence_summary(cls, *, response_evidence_summary, competency_breakdown, critical_failures, language="en",
+                                safety_concerns=()):
         items = []
+        # 17 Dec 2026: a possible safety concern is a confirmed gap (Option
+        # B), so its answer always has an Evidence Summary line, even when
+        # the answer showed every approved point.
+        concern_orders = {a.get("question_order") for a in safety_concerns or () if a.get("question_order") is not None}
         for failure in critical_failures:
             items.append(
                 {
@@ -2713,13 +2850,21 @@ class EvaluationReportService:
                 }
             )
         for item in response_evidence_summary:
-            if item.get("missing_indicators"):
+            concern = item.get("question_order") in concern_orders and not item.get("critical_failure")
+            if item.get("missing_indicators") or concern:
+                finding = cls._employer_evidence_finding(item, language=language)
+                if concern:
+                    note = (
+                        "رُصدت ملاحظة سلامة محتملة في هذه الإجابة (فجوة مؤكدة، انظر خطة التحسين)." if language == "ar"
+                        else "Possible safety concern noted in this answer (confirmed gap; see the Improvement Plan)."
+                    )
+                    finding = f"{note} {finding}" if finding else note
                 items.append(
                     {
                         "category": item.get("display_name") or item.get("competency_name") or item.get("competency_code"),
-                        "finding": cls._employer_evidence_finding(item, language=language),
+                        "finding": finding,
                         "source": f"السؤال {item.get('question_order')}" if language == "ar" else f"Question {item.get('question_order')}",
-                        "severity": "High" if item.get("critical_failure") else "Medium",
+                        "severity": "High" if item.get("critical_failure") or concern else "Medium",
                     }
                 )
         deduped = []
@@ -2730,7 +2875,11 @@ class EvaluationReportService:
                 continue
             seen.add(key)
             deduped.append(item)
-        return deduped[:10]
+        # No cap (manager review of the AI-Led sample reports, 17 Dec 2026):
+        # a cap of 10 left whole gap competencies (e.g. Behavioral
+        # Indicators) without any evidence line behind their Improvement
+        # Plan card.
+        return deduped
 
     @classmethod
     def _build_risk_indicators(cls, *, competency_breakdown, response_evidence_summary, human_review_flags, critical_failures, language="en"):
@@ -3268,6 +3417,8 @@ class EvaluationReportService:
                 priority=priority,
                 language=language,
                 critical_points=cls._report_language_points(row.get("critical_indicators_detected") or [], language),
+                matched_any=bool(cls._normalize_text_list(row.get("matched_indicators") or [])),
+                credit_points_missing=row.get("credit_points_missing") or (),
             ))
         return items
 

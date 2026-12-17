@@ -52,9 +52,13 @@ class Extractor:
         indicators = payload["question"].get("indicators") or []
         mi = [i for i in indicators if i["type"] == "must_include"]
         ni = [i for i in indicators if i["type"] == "negative"]
+        # all_but_last: every approved point except the last one (often the
+        # question's central point, so the answer can score 0 while showing
+        # most points - the Driver sample of 15 Dec 2026).
+        shown = mi[:-1] if self.mode == "all_but_last" and len(mi) > 1 else mi
         obs = [] if self.mode in ("none", "non_answer") else [
             {"indicator_id": i["id"], "polarity": "affirmative", "attribution": "self", "quote": "(words)",
-             "source_language": "ar", "uncertain": False} for i in mi]
+             "source_language": "ar", "uncertain": False} for i in shown]
         safety = []
         if self.mode == "unsafe_with_steps" and self.calls == 1 and ni:
             obs.append({"indicator_id": ni[0]["id"], "polarity": "affirmative", "attribution": "self",

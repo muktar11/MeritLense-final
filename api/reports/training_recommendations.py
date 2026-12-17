@@ -861,10 +861,12 @@ def gap_statement(competency, *, critical=False, zero_scored=False, language="en
             else f"{competency}: A possible safety concern was noted in one of the candidate's answers in this competency."
         )
     if zero_scored:
+        # 17 Dec 2026: an answer can score 0 under its approved rule while
+        # showing some points, so the statement no longer says "none".
         return (
-            f"{competency}: لم تتضمن إحدى إجابات المرشح في هذه الكفاءة الحرجة أيًّا من الإجراءات المتوقعة."
+            f"{competency}: حصلت إحدى إجابات المرشح في هذه الكفاءة الحرجة على درجة 0 وفق قاعدة الاحتساب المعتمدة."
             if language == "ar"
-            else f"{competency}: One of the candidate's answers in this Critical competency included none of the expected actions."
+            else f"{competency}: One of the candidate's answers in this Critical competency scored 0 under the approved scoring rule."
         )
     return (
         f"{competency}: جاءت نتيجة تقييم المرشح دون المستوى المتوقع لهذه الوظيفة."
@@ -904,6 +906,7 @@ def _norm_point(text):
 def build_targeted_training(
     *, question_order, question_code, task_text, approved_points, approved_points_en=None, missing_points_en=(),
     critical_failure=False, scored_zero=False, score_display="", priority="", language="en", critical_points=(),
+    matched_any=None, credit_points_missing=(),
 ):
     """Gap-to-training alignment (management review, 12 Dec 2026): the
     training for one answer that fell short, built from that question's own
@@ -915,6 +918,14 @@ def build_targeted_training(
     `approved_points_en` are the English points in the same order as
     `approved_points` (bank order); they let the English `missing_points_en`
     recorded by the scoring engine be matched to the report-language points.
+
+    Manager review of the AI-Led sample reports, 17 Dec 2026: an answer that
+    scored 0 but showed some approved points (`matched_any`) is not "none
+    demonstrated". Its points are marked from the scoring record like any
+    other answer, and the outcome says which points the approved rule needs
+    before any credit (`credit_points_missing`: groups of 1-based bank
+    positions with their English points), so the card agrees with the
+    Evidence Summary and the recorded score. The score is never changed.
     """
     ar = language == "ar"
     def tidy(point):
@@ -927,11 +938,15 @@ def build_targeted_training(
     # The scoring record names missed points in English (bank order). They
     # map onto report-language points one to one only when both lists have
     # the same number of points; otherwise no point is marked (None) rather
-    # than guessed. A zero-scored answer demonstrated none of them.
+    # than guessed. A zero-scored answer with no point matched demonstrated
+    # none of them.
     mappable = len(en_points) == len(points)
+    if matched_any is None:
+        matched_any = bool(points and missing) and mappable and any(_norm_point(p) not in missing for p in en_points)
+    partial_zero = bool(scored_zero and matched_any and not critical_failure)
     covers = []
     for index, point in enumerate(points):
-        if scored_zero:
+        if scored_zero and not partial_zero:
             demonstrated = False
         elif mappable:
             demonstrated = _norm_point(en_points[index]) not in missing
@@ -939,6 +954,20 @@ def build_targeted_training(
             demonstrated = None
         covers.append({"point": point, "demonstrated": demonstrated})
     not_demonstrated = [item["point"] for item in covers if item["demonstrated"] is False]
+    shown = sum(1 for item in covers if item["demonstrated"] is True)
+    # The points the approved rule needs before any credit, in the report
+    # language (bank position when mappable; the English point otherwise,
+    # never in an Arabic report).
+    credit = []
+    for group in credit_points_missing or ():
+        names = []
+        for position, english in zip(group.get("ordinals") or [], group.get("points") or []):
+            if mappable and 0 < position <= len(points):
+                names.append(points[position - 1])
+            elif not ar:
+                names.append(tidy(english))
+        if names:
+            credit.append(names)
     task = (task_text or "").strip()
     # Inside the title the question's own closing full stop is dropped, so
     # the sentence does not end in ".”." (question marks are kept).
@@ -951,7 +980,17 @@ def build_targeted_training(
             summary = f"{title}."
         else:
             summary = f"{title}. يغطي التدريب الإجراء المعتمد: {'؛ '.join(points)}."
-        if scored_zero:
+        if partial_zero:
+            outcome = (f"تضمّنت الإجابة {shown} من أصل {len(points)} من خطوات الإجراء المعتمد." if shown
+                       else "تضمّنت الإجابة بعض خطوات الإجراء المعتمد.")
+            if not_demonstrated:
+                outcome += f" لم تُظهر الإجابة: {'؛ '.join(not_demonstrated)}."
+            if credit:
+                needed = "؛ ".join(" أو ".join(names) for names in credit)
+                outcome += f" وفق قاعدة الاحتساب المعتمدة لا تُمنح الإجابة أي درجة ما لم تتضمن: {needed}، لذلك كانت درجتها 0."
+            else:
+                outcome += " ولم تبلغ الإجابة الحد الأدنى المطلوب وفق قاعدة الاحتساب المعتمدة، لذلك كانت درجتها 0."
+        elif scored_zero:
             outcome = "لم تتضمن الإجابة أيًّا من خطوات الإجراء المعتمد."
         elif critical_failure:
             outcome = (f"تضمّنت الإجابة نقطة إخفاق حرجة: {'؛ '.join(hits)}." if hits
@@ -969,7 +1008,18 @@ def build_targeted_training(
             summary = f"{title}."
         else:
             summary = f"{title}. The training covers the approved procedure: {'; '.join(points)}."
-        if scored_zero:
+        if partial_zero:
+            outcome = (f"The answer included {shown} of {len(points)} approved procedure steps." if shown
+                       else "The answer included some of the approved procedure steps.")
+            if not_demonstrated:
+                outcome += f" Not demonstrated in the answer: {'; '.join(not_demonstrated)}."
+            if credit:
+                needed = " and ".join(" or ".join(f"“{n}”" for n in names) for names in credit)
+                outcome += (f" Under the approved scoring rule an answer earns credit only if it includes {needed}, "
+                            "so it scored 0.")
+            else:
+                outcome += " Under the approved scoring rule this is below the minimum for credit, so it scored 0."
+        elif scored_zero:
             outcome = "The answer included none of the approved procedure steps."
         elif critical_failure:
             outcome = (f"The answer included a critical failure point: {'; '.join(hits)}." if hits

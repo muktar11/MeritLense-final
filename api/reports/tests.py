@@ -725,8 +725,14 @@ class EvaluationReportApiTests(TestCase):
         # HR-02 (15 Dec 2026): nobody reviewed this result, and the report says so.
         self.assertEqual(
             report.report_payload["assessment_context"]["human_review_record"],
-            {"code": "NOT_REVIEWED", "display": "Automatic result – not reviewed by a person.",
-             "reviewer_name": "", "reviewed_on": ""},
+            {"code": "NOT_REVIEWED", "label": "Result Processing",
+             "display": "Fully automatic AI-Led Assessment result.", "reviewer_name": "", "reviewed_on": ""},
+        )
+        # 17 Dec 2026: the AI-Led context row carries no Human Review wording.
+        self.assertEqual(
+            report.report_payload["assessment_context"]["result_processing"],
+            {"label": "Result Processing", "display": "Fully automatic AI-Led Assessment result.",
+             "technical_issue": False},
         )
 
     def test_incomplete_assessment_hides_overall_score_from_employer_view(self):

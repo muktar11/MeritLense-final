@@ -320,7 +320,7 @@ class ResultTests(_BankMixin, TestCase):
         self.assertEqual(driver["gaps"][0]["priority"], "High")
         self.assertTrue(driver["gaps"][0]["training_area"])
         self.assertTrue(driver["gaps"][0]["zero_scored_critical"])
-        self.assertIn("included none of the expected actions", driver["gaps"][0]["gap"])
+        self.assertIn("scored 0 under the approved scoring rule", driver["gaps"][0]["gap"])
         self.assertEqual(guard["readiness_status"], "READY")
         self.assertEqual(guard["gaps"], [])
 
@@ -512,7 +512,7 @@ class ResultTests(_BankMixin, TestCase):
         self.assertEqual((driver["score"], driver["assessed_text"]), (f"{detail['roles'][0]['overall_percentage']:.2f}%", "2 of 2"))
         self.assertEqual([g["role"] for g in context["gaps"]], ["Driver"])
         self.assertTrue(context["gaps"][0]["priority_text"].startswith("High"))
-        self.assertEqual(context["human_review"], "Not required for any role")
+        self.assertEqual(context["human_review"], "Fully automatic AI-Led Assessment for every role")
         self.assertEqual(len(context["verify_roles"]), 2)
         task = next(r for r in context["rows"] if r["code"] == "task_execution")
         self.assertEqual(task["cells"][0]["css"], "gap")

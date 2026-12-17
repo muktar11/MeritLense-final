@@ -121,7 +121,7 @@
         <div class="summary-name">{{ entry.candidate_name }}</div>
         <div class="meta-line">{% if entry.candidate_reference %}{{ entry.candidate_reference }} &middot; {% endif %}{{ entry.evaluation_tier_display }} &middot; {{ entry.assessment_date }}</div>
         <div class="summary-line">Overall Score</div>
-        <div class="score-big">{% if entry.overall_score is not None %}{{ entry.overall_score|floatformat:0 }}%{% elif entry.score_withheld %}<span class="meta-line">Withheld pending human review</span>{% else %}&mdash;{% endif %}</div>
+        <div class="score-big">{% if entry.overall_score is not None %}{{ entry.overall_score|floatformat:0 }}%{% elif entry.score_withheld %}<span class="meta-line">Withheld while on hold</span>{% else %}&mdash;{% endif %}</div>
         <div class="summary-line">Readiness Level</div>
         <span class="badge {% if entry.readiness_status == 'READY' %}ready{% elif entry.readiness_status == 'PARTIALLY_READY' %}partial{% elif entry.readiness_status == 'NOT_READY' %}notready{% else %}pending{% endif %}">{{ entry.readiness_display }}</span>
         <div class="summary-line" style="margin-top:2mm;">Assessment Coverage &mdash; <b>{{ entry.assessment_coverage }}%</b></div>
@@ -133,8 +133,8 @@
         {% else %}
         <div class="critical-ok">All met</div>
         {% endif %}
-        {% if entry.requires_human_review %}
-        <div style="margin-top:1.5mm;"><span class="badge review">Human Review Required</span></div>
+        {% if entry.result_attention %}
+        <div style="margin-top:1.5mm;"><span class="badge review">{{ entry.human_review.status_display }}</span></div>
         {% for reason in entry.human_review.reasons %}<div class="review-reason">{{ reason.reason }}</div>{% endfor %}
         {% endif %}
         {% if entry.human_review.review_record %}<div class="review-reason">{{ entry.human_review.review_record.display }}</div>{% endif %}
@@ -268,9 +268,9 @@
     {% endfor %}
     {% endif %}
 
-    <div class="section-title">Human Review Status</div>
+    <div class="section-title">Result Processing and Review</div>
     {% for entry in entries %}
-      {% if entry.requires_human_review %}
+      {% if entry.result_attention %}
       <div class="dev-card">
         <div class="dev-title">{{ entry.label }} &ndash; {{ entry.human_review.status_display }}</div>
         <div class="dev-line"><b>Assessment workflow:</b> {{ entry.human_review.workflow_display }}</div>
@@ -278,7 +278,7 @@
         {% for reason in entry.human_review.reasons %}
         <div class="dev-line"><b>Why:</b> {{ reason.reason }}</div>
         {% if reason.details %}<ul class="dev-list">{% for line in reason.details %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
-        <div class="dev-line"><b>What to review:</b> {{ reason.review }}</div>
+        <div class="dev-line"><b>{% if entry.requires_human_review %}What to review:{% else %}What to do:{% endif %}</b> {{ reason.review }}</div>
         {% endfor %}
       </div>
       {% else %}

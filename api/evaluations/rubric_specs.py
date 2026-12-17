@@ -154,6 +154,27 @@ def active_rule(spec_set, question_code):
     return rule if rule is not None and not acceptance_gaps(rule) else None
 
 
+def credit_groups_missing(question_set_version, question_code, matched_ordinals):
+    """Why an answer that showed some approved points still scored 0: the
+    groups of Must Include positions (1-based; a group lists equivalent
+    points, any one suffices) that the question's approved rule needs before
+    any credit is given - its prerequisites and its partial (central) band -
+    and that the answer did not show. Read only: explains a recorded score,
+    never changes it (manager review of the sample reports, 17 Dec 2026)."""
+    entry = spec_for(question_set_version, question_code)
+    rule = entry[1].get("rule") if entry else None
+    if not rule:
+        return []
+    matched = set(matched_ordinals or ())
+    # A conditional point whose condition is not established counts as met.
+    satisfied = matched | (set(rule.get("conditional") or []) - matched)
+    groups = [[o] for o in rule.get("prerequisites") or [] if o not in satisfied]
+    for group in rule.get("partial") or rule.get("full") or []:
+        if not any(o in satisfied for o in group) and list(group) not in groups:
+            groups.append(list(group))
+    return groups
+
+
 def template_rule(classification, question_code):
     entry = classification["questions"][question_code]
     mapping = entry.get("mapping") or {}

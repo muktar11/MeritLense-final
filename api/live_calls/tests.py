@@ -128,6 +128,9 @@ class LiveCallApiTests(APITestCase):
 @override_settings(
     WEBRTC_STUN_URLS=["stun:stun.example.test:3478"],
     CHANNEL_LAYERS={"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}},
+    # The provider call itself is mocked; a key only has to be present so the
+    # service doesn't refuse as unconfigured on machines without a .env.
+    STT_API_KEY="test-stt-key",
 )
 class LiveCallSegmentViewTests(APITestCase):
     """The STT provider (Whisper) doesn't recognize every language this app

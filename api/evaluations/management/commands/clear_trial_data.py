@@ -71,6 +71,43 @@ FORBIDDEN_MODELS = {"accounts.user", "accounts.company", "audit.auditlog", "paym
                     "payments.packagebalance", "payments.payment", "interviews.interviewconfiguration"}
 
 
+def _disable_delete_triggers():
+    """Turn off the protected DELETE triggers inside the current transaction.
+
+    PostgreSQL disables them in place. SQLite (the test database) cannot
+    disable a trigger, so each one is dropped and its definition kept for
+    _enable_delete_triggers to recreate before commit. Returns what that
+    function needs."""
+    with connection.cursor() as cursor:
+        if connection.vendor == "postgresql":
+            # ALTER TABLE is refused while deferred FK checks are pending; run them now.
+            cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+            for table, trigger in PROTECTED_DELETE_TRIGGERS:
+                cursor.execute(f'ALTER TABLE "{table}" DISABLE TRIGGER "{trigger}"')
+            return []
+        if connection.vendor == "sqlite":
+            saved = []
+            for _table, trigger in PROTECTED_DELETE_TRIGGERS:
+                cursor.execute("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = %s", [trigger])
+                row = cursor.fetchone()
+                if row:
+                    saved.append(row[0])
+                    cursor.execute(f'DROP TRIGGER "{trigger}"')
+            return saved
+    return []
+
+
+def _enable_delete_triggers(saved):
+    with connection.cursor() as cursor:
+        if connection.vendor == "postgresql":
+            cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+            for table, trigger in PROTECTED_DELETE_TRIGGERS:
+                cursor.execute(f'ALTER TABLE "{table}" ENABLE TRIGGER "{trigger}"')
+        elif connection.vendor == "sqlite":
+            for sql in saved:
+                cursor.execute(sql)
+
+
 class Command(BaseCommand):
     help = "Clear trial assessment data of confirmed test accounts (dry run unless --execute)."
 
@@ -180,13 +217,7 @@ class Command(BaseCommand):
             raise CommandError(f"--confirm-evaluations must equal the dry-run count ({evaluations.count()}).")
 
         with transaction.atomic():
-            if connection.vendor == "postgresql":
-                with connection.cursor() as cursor:
-                    # ALTER TABLE is refused while deferred FK checks are
-                    # pending; run them now.
-                    cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
-                    for table, trigger in PROTECTED_DELETE_TRIGGERS:
-                        cursor.execute(f'ALTER TABLE "{table}" DISABLE TRIGGER "{trigger}"')
+            saved_triggers = _disable_delete_triggers()
             # Reports point at readiness records through a PROTECT key, so
             # they go first. Their queryset refuses delete() by design; this
             # sanctioned clear deliberately uses the base implementation.
@@ -196,11 +227,7 @@ class Command(BaseCommand):
             MultiRoleAssessment.objects.filter(pk__in=multi_role_ids).delete()
             sessions.delete()
             candidates.delete()
-            if connection.vendor == "postgresql":
-                with connection.cursor() as cursor:
-                    cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
-                    for table, trigger in PROTECTED_DELETE_TRIGGERS:
-                        cursor.execute(f'ALTER TABLE "{table}" ENABLE TRIGGER "{trigger}"')
+            _enable_delete_triggers(saved_triggers)
             if everything:
                 description = "Trial assessment data cleared: every assessment in the system (all internal tests)."
             elif passport_ids is None:

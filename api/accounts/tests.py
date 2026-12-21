@@ -830,6 +830,23 @@ class AccountsWeek2Tests(APITestCase):
         fresh_me_response = self.client.get("/api/v1/auth/me")
         self.assertEqual(fresh_me_response.status_code, status.HTTP_200_OK)
 
+    def test_token_without_password_claim_is_still_rejected_after_a_password_change(self):
+        """Tokens minted before the "pwc" claim existed fall back to the "iat" check."""
+        from datetime import timedelta
+
+        from rest_framework_simplejwt.tokens import AccessToken
+
+        from api.accounts.utils import invalidate_user_sessions
+
+        user = self.create_verified_b2c_user(email="legacy-token@example.com")
+        legacy = AccessToken.for_user(user)  # no "pwc" claim, like a pre-deploy token
+        legacy["iat"] = int((timezone.now() - timedelta(minutes=5)).timestamp())
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {legacy}")
+        self.assertEqual(self.client.get("/api/v1/auth/me").status_code, status.HTTP_200_OK)
+
+        invalidate_user_sessions(user)
+        self.assertEqual(self.client.get("/api/v1/auth/me").status_code, status.HTTP_401_UNAUTHORIZED)
+
     def test_profile_me_get_and_patch_updates_user_and_profile_fields(self):
         user = self.create_verified_b2c_user(email="profile@example.com")
         self.authenticate(user.email, "Password123!")

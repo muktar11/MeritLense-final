@@ -15,6 +15,14 @@ def has_approved_company_license(user):
     )
 
 
+def password_changed_claim(user):
+    """password_changed_at as whole microseconds since the epoch, or 0 if never changed."""
+    changed_at = getattr(user, "password_changed_at", None)
+    if not changed_at:
+        return 0
+    return int(changed_at.timestamp()) * 1_000_000 + changed_at.microsecond
+
+
 class PasswordChangeAwareJWTAuthentication(JWTAuthentication):
     """Rejects an access token issued before the user's most recent password
     change/reset.
@@ -30,18 +38,26 @@ class PasswordChangeAwareJWTAuthentication(JWTAuthentication):
         user = super().get_user(validated_token)
 
         password_changed_at = getattr(user, "password_changed_at", None)
-        issued_at = validated_token.get("iat")
-        if password_changed_at and issued_at is not None:
-            # "iat" is a whole-second Unix timestamp while password_changed_at
-            # has microsecond precision - floor the threshold to whole
-            # seconds so a token minted in the same wall-clock second as the
-            # password change (e.g. an immediate re-login) isn't rejected.
-            changed_at_epoch = int(password_changed_at.timestamp())
-            if issued_at < changed_at_epoch:
-                raise AuthenticationFailed(
-                    "This session is no longer valid because the password was changed. Please log in again.",
-                    code="password_changed",
-                )
+        if not password_changed_at:
+            return user
+
+        token_pwc = validated_token.get("pwc")
+        if token_pwc is not None:
+            # Exact: the token is valid only if it was minted after the current
+            # password was set. A token from the same wall-clock second as the
+            # change is still rejected, while an immediate re-login is accepted.
+            stale = int(token_pwc) < password_changed_claim(user)
+        else:
+            # Tokens minted before the "pwc" claim existed: fall back to "iat",
+            # which has whole-second precision only. These expire within a day.
+            issued_at = validated_token.get("iat")
+            stale = issued_at is not None and issued_at < int(password_changed_at.timestamp())
+
+        if stale:
+            raise AuthenticationFailed(
+                "This session is no longer valid because the password was changed. Please log in again.",
+                code="password_changed",
+            )
 
         return user
 

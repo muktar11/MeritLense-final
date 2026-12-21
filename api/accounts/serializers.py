@@ -13,7 +13,21 @@ import random
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     username_field = "email"
-    
+
+    @classmethod
+    def get_token(cls, user):
+        """Every login (password, OAuth, invitation) mints its tokens here.
+
+        The "pwc" claim records which password the token was issued under, to the
+        microsecond; PasswordChangeAwareJWTAuthentication rejects it once the
+        password changes. Access tokens made from this refresh token inherit it.
+        """
+        from .authentication import password_changed_claim
+
+        token = super().get_token(user)
+        token["pwc"] = password_changed_claim(user)
+        return token
+
     def validate(self, attrs):
         data = super().validate(attrs)
 

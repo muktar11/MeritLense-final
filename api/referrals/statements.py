@@ -16,7 +16,7 @@ Per influencer, for [start, end] (dates, inclusive):
 import csv
 import io
 from datetime import datetime, time
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.db.models import F, Sum
 from django.db.models.functions import Coalesce
@@ -42,6 +42,12 @@ def _sum(qs, field):
     return qs.aggregate(total=Sum(field))["total"] or ZERO
 
 
+def _money(value):
+    """Two decimal places whatever the database returns. SQLite drops the scale on
+    aggregates ("100" for 100.00), so statements must not rely on it."""
+    return str(Decimal(value or 0).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
 def influencer_summary(influencer, start, end):
     start_dt, end_dt = _bounds(start, end)
     earned = Commission.objects.filter(
@@ -58,18 +64,18 @@ def influencer_summary(influencer, start, end):
             influencer=influencer, created_at__gte=start_dt, created_at__lte=end_dt,
         ).count(),
         "purchasing_customers": earned.count(),
-        "list_value": str(earned.aggregate(total=Sum(Coalesce("list_amount", F("purchase_amount"))))["total"] or ZERO),
-        "discount_total": str(_sum(earned, "discount_amount")),
-        "total_purchase_value": str(_sum(earned, "purchase_amount")),
-        "commission_earned": str(_sum(earned, "amount")),
-        "commission_paid": str(_sum(
+        "list_value": _money(earned.aggregate(total=Sum(Coalesce("list_amount", F("purchase_amount"))))["total"]),
+        "discount_total": _money(_sum(earned, "discount_amount")),
+        "total_purchase_value": _money(_sum(earned, "purchase_amount")),
+        "commission_earned": _money(_sum(earned, "amount")),
+        "commission_paid": _money(_sum(
             Payout.objects.filter(influencer=influencer, paid_on__gte=start, paid_on__lte=end), "amount",
         )),
-        "outstanding": str(_sum(
+        "outstanding": _money(_sum(
             Commission.objects.filter(influencer=influencer, status=Commission.PENDING, purchased_at__lte=end_dt),
             "amount",
         )),
-        "to_recover": str(_sum(Commission.objects.filter(influencer=influencer, status=Commission.TO_RECOVER), "amount")),
+        "to_recover": _money(_sum(Commission.objects.filter(influencer=influencer, status=Commission.TO_RECOVER), "amount")),
     }
 
 
@@ -99,7 +105,7 @@ def build_statement(influencer, start, end):
         ]
     keys = ["list_value", "discount_total", "total_purchase_value", "commission_earned", "commission_paid",
             "outstanding", "to_recover"]
-    totals = {k: str(sum((Decimal(r[k]) for r in rows), ZERO)) for k in keys}
+    totals = {k: _money(sum((Decimal(r[k]) for r in rows), ZERO)) for k in keys}
     totals["referred_registrations"] = sum(r["referred_registrations"] for r in rows)
     totals["purchasing_customers"] = sum(r["purchasing_customers"] for r in rows)
 
@@ -118,13 +124,13 @@ def build_statement(influencer, start, end):
                 "invoice_number": c.invoice_number,
                 "purchased_at": c.purchased_at.date().isoformat(),
                 "customer_type": c.customer_type or c.referral.customer_type,
-                "list_amount": str(c.list_amount if c.list_amount is not None else c.purchase_amount),
-                "discount_amount": str(c.discount_amount),
+                "list_amount": _money(c.list_amount if c.list_amount is not None else c.purchase_amount),
+                "discount_amount": _money(c.discount_amount),
                 "discount_label": c.discount_label,
-                "purchase_amount": str(c.purchase_amount),
+                "purchase_amount": _money(c.purchase_amount),
                 "currency": c.currency.upper(),
                 "commission_rate": str(c.commission_rate),
-                "amount": str(c.amount),
+                "amount": _money(c.amount),
                 "status": c.effective_status,
                 "paid_on": c.payout.paid_on.isoformat() if c.payout_id else None,
                 "payout_reference": c.payout.reference if c.payout_id else "",

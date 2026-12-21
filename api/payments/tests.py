@@ -3795,10 +3795,15 @@ class PackageRequestEndpointTests(APITestCase):
         approved = self._approve_via_endpoint()
         self._login(self.superadmin)
 
-        response = self.client.post(
-            f"/api/v1/payments/admin/package-requests/{approved.id}/confirm-bank-transfer",
-            {"note": "Confirmed against October bank statement."}, format="json",
-        )
+        # Activation looks up the company's Stripe customer; keep it off the network.
+        with patch(
+            "api.payments.services.StripeService.get_or_create_customer",
+            return_value=Customer.objects.get(user=self.owner),
+        ):
+            response = self.client.post(
+                f"/api/v1/payments/admin/package-requests/{approved.id}/confirm-bank-transfer",
+                {"note": "Confirmed against October bank statement."}, format="json",
+            )
 
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data["status"], "PAID")

@@ -1,7 +1,16 @@
 from rest_framework import serializers
 from .models import Candidate
-from api.core.constants import Roles
+from api.core.constants import CandidateJobRoles, Roles
 from api.core.serializers import PublicIdModelSerializer
+
+
+def _selectable_job_role(value):
+    """"Other" is kept only for old records (23 Dec 2026, manager): a
+    candidate is always given one of the 22 roles the platform assesses."""
+    if value not in CandidateJobRoles.SELECTABLE:
+        raise serializers.ValidationError("Choose one of the listed job roles.")
+    return value
+
 
 class CandidateSerializer(PublicIdModelSerializer):
     full_name = serializers.SerializerMethodField()
@@ -117,7 +126,10 @@ class CandidateCreateSerializer(serializers.ModelSerializer):
             })
 
         return attrs
-    
+
+    def validate_job_role(self, value):
+        return _selectable_job_role(value)
+
     def validate_core_skills(self, value):
         if value:
             skills = [skill.strip() for skill in value.split(',')]
@@ -206,7 +218,13 @@ class CandidateUpdateSerializer(serializers.ModelSerializer):
             })
 
         return attrs
-    
+
+    def validate_job_role(self, value):
+        # An existing legacy "Other" candidate can still be saved unchanged.
+        if self.instance is not None and value == self.instance.job_role:
+            return value
+        return _selectable_job_role(value)
+
     def validate_core_skills(self, value):
         if value:
             skills = [skill.strip() for skill in value.split(',')]

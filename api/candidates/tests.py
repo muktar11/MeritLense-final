@@ -232,6 +232,42 @@ class CandidatesWeek2Tests(APITestCase):
         candidate = self.create_candidate(company_admin, email="allowed-candidate@example.com")
         self.assertEqual(candidate.company_id, company.id)
 
+    def test_all_22_roles_selectable_and_other_rejected(self):
+        """23 Dec 2026 (manager): every assessed role can be chosen on Add
+        Candidate, each maps to an interview configuration, and "Other" is
+        no longer accepted for a new candidate."""
+        self.assertEqual(len(candidateJobRoles.SELECTABLE), 22)
+        self.assertNotIn(candidateJobRoles.OTHER, candidateJobRoles.SELECTABLE)
+        for code in candidateJobRoles.SELECTABLE:
+            self.assertTrue(candidateJobRoles.INTERVIEW_ROLE_NAME_MAP.get(code), code)
+
+        company_admin, _company = self.create_b2b_company(
+            "roles-admin@example.com", "RolesCo", "ROLES-1"
+        )
+        candidate = self.create_candidate(
+            company_admin, email="cook@example.com", job_role=candidateJobRoles.COOKING
+        )
+        self.assertEqual(candidate.get_job_role_display(), "Cooking (Household)")
+
+        self.authenticate(company_admin)
+        response = self.client.post(
+            "/api/v1/candidates/candidates",
+            {
+                "first_name": "Jane",
+                "last_name": "Other",
+                "email": "other-role@example.com",
+                "passport_id": "PASS-OTHER-1",
+                "job_role": candidateJobRoles.OTHER,
+                "core_skills": "communication",
+                "preferred_language": Languages.ENGLISH,
+                "passport_document": make_file("other-passport.pdf"),
+            },
+            format="multipart",
+        )
+        self.client.credentials()
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, response.data)
+        self.assertIn("job_role", response.data)
+
     def test_candidate_creation_persists_location_localization_fields_when_supplied(self):
         # Country of residence, target market, and timezone are all optional
         # (client-side detected/suggested at add-time, never forced) - this

@@ -464,17 +464,58 @@ class CandidateJobRoles:
     ELDERCOMPANION = 'EC'
     KITCHENASSISTANT = 'KA'
     MAINTAINANCEWORKER = 'MW'
+    # 23 Dec 2026 (manager): the Add Candidate role list must offer every
+    # role the platform assesses - the 21 governance-bank roles plus Cooking
+    # (Household) = 22 - and no "Other". The six original codes keep their
+    # values (existing candidates and evaluations store them) but now carry
+    # the name of the bank they were already assessed against.
+    NURSING_ASSISTANT = 'NS'
+    HOME_CARE_ASSISTANT = 'HC'
+    ELDERLY_MEDICAL_SUPPORT = 'EM'
+    BASIC_PATIENT_SUPPORT = 'BP'
+    SPECIAL_NEEDS_CAREGIVER = 'SN'
+    HOTEL_HOUSEKEEPER = 'HH'
+    FRONT_DESK_AGENT = 'FD'
+    COMMERCIAL_CLEANER = 'CC'
+    INDUSTRIAL_CLEANER = 'IC'
+    SECURITY_GUARD = 'SG'
+    EVENT_SECURITY = 'ES'
+    WAREHOUSE_STAFF = 'WS'
+    GENERAL_LABOR = 'GL'
+    FARM_WORKER = 'FW'
+    LIVESTOCK_SUPPORT = 'LS'
+    COOKING = 'CK'
+    # Legacy only: kept so old records still load; no longer selectable.
     OTHER = 'OT'
-    
+
     CHOICES = [
-        (NANNY, 'Nanny'),
-        (DRIVER, 'Driver'),
         (HOUSEKEEPER, 'Housekeeper'),
-        (ELDERCOMPANION, 'Elder Companion'),
-        (KITCHENASSISTANT, 'Kitchen Assistant'),
-        (MAINTAINANCEWORKER, 'Maintenance Worker'),
+        (COOKING, 'Cooking (Household)'),
+        (NANNY, 'Child Caregiver'),
+        (ELDERCOMPANION, 'Elderly Caregiver'),
+        (SPECIAL_NEEDS_CAREGIVER, 'Special Needs Caregiver'),
+        (NURSING_ASSISTANT, 'Nursing Assistant'),
+        (HOME_CARE_ASSISTANT, 'Home Care Assistant'),
+        (ELDERLY_MEDICAL_SUPPORT, 'Elderly Medical Support'),
+        (BASIC_PATIENT_SUPPORT, 'Basic Patient Support'),
+        (HOTEL_HOUSEKEEPER, 'Hotel Housekeeper'),
+        (FRONT_DESK_AGENT, 'Front Desk Agent'),
+        (KITCHENASSISTANT, 'Restaurant Staff'),
+        (SECURITY_GUARD, 'Security Guard'),
+        (EVENT_SECURITY, 'Event Security'),
+        (COMMERCIAL_CLEANER, 'Commercial Cleaner'),
+        (INDUSTRIAL_CLEANER, 'Industrial Cleaner'),
+        (WAREHOUSE_STAFF, 'Warehouse Staff'),
+        (DRIVER, 'Driver'),
+        (GENERAL_LABOR, 'General Labor'),
+        (MAINTAINANCEWORKER, 'Skilled Trades'),
+        (FARM_WORKER, 'Farm Worker'),
+        (LIVESTOCK_SUPPORT, 'Livestock Support'),
         (OTHER, 'Other'),
     ]
+
+    # The roles a candidate can be given (everything but the legacy "Other").
+    SELECTABLE = [choice[0] for choice in CHOICES[:-1]]  # all but OTHER (last)
 
     # Maps each candidate role code to the InterviewConfiguration.role_name it
     # should be evaluated against. Matching used to rely on an exact string
@@ -502,6 +543,22 @@ class CandidateJobRoles:
         ELDERCOMPANION: ('Elderly Caregiver',),
         KITCHENASSISTANT: ('Restaurant Staff',),
         MAINTAINANCEWORKER: ('Skilled Trades', 'Skilled Trades & Maintenance'),
+        NURSING_ASSISTANT: ('Nursing Assistant',),
+        HOME_CARE_ASSISTANT: ('Home Care Assistant',),
+        ELDERLY_MEDICAL_SUPPORT: ('Elderly Medical Support',),
+        BASIC_PATIENT_SUPPORT: ('Basic Patient Support',),
+        SPECIAL_NEEDS_CAREGIVER: ('Special Needs Caregiver',),
+        HOTEL_HOUSEKEEPER: ('Hotel Housekeeper',),
+        FRONT_DESK_AGENT: ('Front Desk Agent', 'Front Desk & Guest Service'),
+        COMMERCIAL_CLEANER: ('Commercial Cleaner',),
+        INDUSTRIAL_CLEANER: ('Industrial Cleaner',),
+        SECURITY_GUARD: ('Security Guard',),
+        EVENT_SECURITY: ('Event Security',),
+        WAREHOUSE_STAFF: ('Warehouse Staff',),
+        GENERAL_LABOR: ('General Labor',),
+        FARM_WORKER: ('Farm Worker',),
+        LIVESTOCK_SUPPORT: ('Livestock Support',),
+        COOKING: ('Cooking (Household)',),
         OTHER: None,
     }
 
